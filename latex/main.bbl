@@ -1,0 +1,177 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated as
+% required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+\datalist[entry]{none/global//global/global/global}
+  \entry{sommerville2016se}{book}{}{}
+    \name{author}{1}{}{%
+      {{hash=SI}{%
+         family={Sommerville},
+         familyi={S\bibinitperiod},
+         given={Ian},
+         giveni={I\bibinitperiod},
+      }}%
+    }
+    \list{publisher}{1}{%
+      {Pearson Education}%
+    }
+    \strng{namehash}{SI1}
+    \strng{fullhash}{SI1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{edition}{10th}
+    \field{isbn}{978-0-13-394303-0}
+    \field{title}{Software Engineering}
+    \field{year}{2016}
+  \endentry
+
+  \entry{pressman2019se}{book}{}{}
+    \name{author}{2}{}{%
+      {{hash=PRS}{%
+         family={Pressman},
+         familyi={P\bibinitperiod},
+         given={Roger\bibnamedelima S.},
+         giveni={R\bibinitperiod\bibinitdelim S\bibinitperiod},
+      }}%
+      {{hash=MBR}{%
+         family={Maxim},
+         familyi={M\bibinitperiod},
+         given={Bruce\bibnamedelima R.},
+         giveni={B\bibinitperiod\bibinitdelim R\bibinitperiod},
+      }}%
+    }
+    \list{publisher}{1}{%
+      {McGraw-Hill Education}%
+    }
+    \strng{namehash}{PRSMBR1}
+    \strng{fullhash}{PRSMBR1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{edition}{9th}
+    \field{isbn}{978-1-259-87297-6}
+    \field{title}{Software Engineering: A Practitioner's Approach}
+    \field{year}{2019}
+  \endentry
+
+  \entry{ptit2020cnpm}{book}{}{}
+    \name{author}{1}{}{%
+      {{hash=HNM}{%
+         family={Hùng},
+         familyi={H\bibinitperiod},
+         given={Nguyễn\bibnamedelima Mạnh},
+         giveni={N\bibinitperiod\bibinitdelim M\bibinitperiod},
+      }}%
+    }
+    \list{publisher}{1}{%
+      {Học viện Công nghệ Bưu chính Viễn thông (PTIT)}%
+    }
+    \strng{namehash}{HNM1}
+    \strng{fullhash}{HNM1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{title}{Giáo trình Nhập môn Công nghệ phần mềm}
+    \list{location}{1}{%
+      {Hà Nội}%
+    }
+    \field{year}{2020}
+  \endentry
+
+  \entry{oracle_jdk17}{manual}{}{}
+    \name{author}{1}{}{%
+      {{hash=O}{%
+         family={{Oracle Corporation}},
+         familyi={O\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{O1}
+    \strng{fullhash}{O1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{title}{Java SE 17 Documentation -- Swing and JDBC API}
+    \verb{url}
+    \verb https://docs.oracle.com/en/java/javase/17/docs/api/
+    \endverb
+    \field{year}{2021}
+  \endentry
+
+  \entry{mysql84}{manual}{}{}
+    \name{author}{1}{}{%
+      {{hash=O}{%
+         family={{Oracle Corporation}},
+         familyi={O\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{O1}
+    \strng{fullhash}{O1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{title}{MySQL 8.4 Reference Manual}
+    \verb{url}
+    \verb https://dev.mysql.com/doc/refman/8.4/en/
+    \endverb
+    \field{year}{2024}
+  \endentry
+
+  \entry{maven_docs}{manual}{}{}
+    \name{author}{1}{}{%
+      {{hash=T}{%
+         family={{The Apache Software Foundation}},
+         familyi={T\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{T1}
+    \strng{fullhash}{T1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{title}{Apache Maven Project Documentation}
+    \verb{url}
+    \verb https://maven.apache.org/guides/
+    \endverb
+    \field{year}{2024}
+  \endentry
+
+  \entry{junit4}{manual}{}{}
+    \name{author}{3}{}{%
+      {{hash=BK}{%
+         family={Beck},
+         familyi={B\bibinitperiod},
+         given={Kent},
+         giveni={K\bibinitperiod},
+      }}%
+      {{hash=GE}{%
+         family={Gamma},
+         familyi={G\bibinitperiod},
+         given={Erich},
+         giveni={E\bibinitperiod},
+      }}%
+      {{hash=J}{%
+         family={{JUnit Team}},
+         familyi={J\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{BK+1}
+    \strng{fullhash}{BKGEJ1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{title}{JUnit 4 -- A Programmer-Oriented Testing Framework for Java}
+    \verb{url}
+    \verb https://junit.org/junit4/
+    \endverb
+    \field{year}{2021}
+  \endentry
+\enddatalist
+\endinput

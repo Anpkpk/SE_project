@@ -1,0 +1,85 @@
+% Chương 3
+
+\chapter{Cài đặt, Kiểm thử và Đánh giá}
+\label{Chapter3}
+%----------------------------------------------------------------------------------------
+
+\section{Tổ chức mã nguồn và các cải tiến kỹ thuật đã triển khai}
+
+Dự án được cài đặt hoàn chỉnh theo cấu trúc chuẩn của giáo trình \cite{ptit2020cnpm} và bổ sung nhiều cải tiến thực tế về biên dịch, tự động hóa script và kiểm thử:
+
+\begin{enumerate}
+    \item \textbf{Khắc phục các điểm thiếu sót từ bản mẫu giáo trình:}
+    \begin{itemize}
+        \item \texttt{UserDAO.checkLogin()}: bổ sung đầy đủ cột \texttt{id, name, position} trong câu lệnh \texttt{SELECT} và gán lại cho đối tượng \texttt{User}.
+        \item \texttt{RoomDAO.updateRoom()}: kiểm tra \texttt{affectedRows > 0} thay vì luôn trả về \texttt{true}, giúp phát hiện chính xác trường hợp cập nhật phòng không tồn tại.
+        \item \texttt{BookingDAO.addBooking()}: tự động nhận diện giao dịch bên ngoài (\texttt{!con.getAutoCommit()}), nhờ đó vừa \texttt{commit()} thật khi chạy ứng dụng Swing, vừa hỗ trợ \texttt{rollback()} sạch khi chạy JUnit mà không cần sửa mã nguồn thủ công.
+        \item Hoàn thiện toàn bộ 8 màn hình giao diện bài tập sinh viên (\texttt{SellerHomeFrm}, \texttt{SearchFreeRoomFrm}, \texttt{SearchClientFrm}, \texttt{AddClientFrm}, \texttt{ConfirmFrm}, \texttt{SelectStatFrm}, \texttt{RoomStatFrm}, \texttt{RoomDetailFrm}) và các lớp \texttt{BillDAO}, \texttt{ClientDaoTest}, \texttt{BillDaoTest}.
+    \end{itemize}
+    \item \textbf{Nâng cấp cấu hình Build và Script đa nền tảng:}
+    \begin{itemize}
+        \item Nâng cấp \texttt{pom.xml} lên **Java 17 LTS**, tách phạm vi biên dịch \texttt{main} và \texttt{test}, đặt \texttt{junit} ở \texttt{<scope>test</scope>} và cấu hình \texttt{Main-Class} cho \texttt{maven-jar-plugin}.
+        \item Chuẩn hóa toàn bộ 6 script Windows (\texttt{.bat}) để tự động sử dụng \texttt{JAVA\_HOME}, \texttt{MAVEN\_HOME}, \texttt{MYSQL\_HOME}, \texttt{PATH} thay vì gán cứng đường dẫn máy cá nhân; bổ sung kiểm tra mã lỗi \texttt{errorlevel} và fallback dùng \texttt{javac} + \texttt{JUnitCore} khi chưa cài Maven.
+        \item Bổ sung bộ script cho Linux/macOS gồm \texttt{run\_app.sh}, \texttt{run\_tests.sh} (hỗ trợ tùy chọn \texttt{--model-only} chạy không cần MySQL) và \texttt{init\_db.sh} (hỗ trợ nạp nhanh bộ dữ liệu \texttt{junit} hoặc \texttt{blackbox}).
+    \end{itemize}
+\end{enumerate}
+
+\section{Kiểm thử đơn vị (Unit Testing với JUnit 4)}
+
+Để giảm trùng lặp mã quản lý giao dịch trong các bài test có ghi dữ liệu, dự án tách lớp nền \texttt{DaoTestSupport} cung cấp phương thức \texttt{runInRollbackTransaction(...)} và hàm tạo ngày \texttt{date(year, month, day)}. Mọi test thêm/sửa dữ liệu đều chạy trong giao dịch chưa commit và tự động \texttt{rollback()} ở khối \texttt{finally}, đảm bảo bộ dữ liệu kiểm thử (\texttt{sql/hotel\_data\_junit.sql}) luôn giữ nguyên trạng thái ban đầu.
+
+Bộ kiểm thử đơn vị gồm **7 lớp test với tổng cộng 44 test cases**, được tổng hợp trong Bảng~\ref{tab:unit_tests}.
+
+\begin{table}[htbp]
+\centering
+\caption{Tổng hợp bộ kiểm thử đơn vị JUnit 4}
+\label{tab:unit_tests}
+\begin{tabularx}{\textwidth}{|l|c|X|}
+\hline
+\textbf{Lớp kiểm thử} & \textbf{Số test} & \textbf{Phạm vi kiểm thử} \\ \hline
+\texttt{ModelCalculationTest} & 6 & Pure unit test (không cần MySQL): tính số ngày ở, trường hợp biên (\texttt{null}, cùng ngày, ngày ngược), tổng dịch vụ, tổng phòng và tổng đơn nhiều phòng có giảm giá. \\ \hline
+\texttt{UserDaoTest} & 5 & Đăng nhập thành công vai trò \texttt{manager}, \texttt{seller}; sai mật khẩu; tài khoản không tồn tại; tham số \texttt{null}. \\ \hline
+\texttt{RoomDaoTest} & 12 & Tìm phòng theo tên (2 ngoại lệ, 2 chuẩn), cập nhật phòng (có rollback), cập nhật phòng không tồn tại, 6 kịch bản tìm phòng trống theo các mốc giao nhau của ngày. \\ \hline
+\texttt{ClientDaoTest} & 3 & Tìm khách hàng (chuẩn và không tồn tại), thêm mới khách hàng và kiểm tra tự động sinh khóa chính (có rollback). \\ \hline
+\texttt{BookingDaoTest} & 12 & Đặt phòng trùng lịch, đặt trùng cùng phòng trong 1 đơn, đặt 1 phòng/2 phòng thành công, lỗi khóa ngoại khách hàng/phòng, 6 kịch bản truy vấn chi tiết lượt thuê theo phòng. \\ \hline
+\texttt{RoomStatDaoTest} & 3 & Thống kê doanh thu phòng trong khoảng ngắn, khoảng dài (sắp xếp giảm dần theo doanh thu/số ngày) và khoảng không có dữ liệu. \\ \hline
+\texttt{BillDaoTest} & 3 & Truy vấn hóa đơn theo đơn đặt phòng (có và không có dữ liệu) và thêm hóa đơn mới (có rollback). \\ \hline
+\textbf{Tổng cộng} & \textbf{44} & \textbf{Bao phủ toàn bộ các DAO chính và logic tính toán tầng Model.} \\ \hline
+\end{tabularx}
+\end{table}
+
+Kết quả thực thi bằng \texttt{./run\_tests.sh --model-only} xác nhận toàn bộ mã nguồn \texttt{src} và \texttt{src/test} biên dịch thành công ở chuẩn Java 17 và đạt \textbf{6/6 test pass} cho \texttt{ModelCalculationTest} trong 0{,}036 giây. Toàn bộ 38 test DAO còn lại chạy trực tiếp với bộ dữ liệu \texttt{sql/hotel\_data\_junit.sql}.
+
+\section{Kiểm thử chức năng hộp đen (Blackbox Testing)}
+
+Song song với kiểm thử đơn vị, dự án xây dựng kế hoạch kiểm thử chức năng hộp đen trên giao diện Swing sử dụng bộ dữ liệu riêng \texttt{sql/hotel\_data\_blackbox.sql} (tài liệu chi tiết tại \texttt{docs/BlackboxTestCases.md}). Bảng~\ref{tab:blackbox_tests} liệt kê 11 kịch bản kiểm thử chức năng cho cả 3 phân hệ.
+
+\begin{table}[htbp]
+\centering
+\caption{Kế hoạch kiểm thử chức năng hộp đen cho 3 phân hệ}
+\label{tab:blackbox_tests}
+\begin{tabularx}{\textwidth}{|c|l|X|}
+\hline
+\textbf{TT} & \textbf{Phân hệ} & \textbf{Trường hợp kiểm thử} \\ \hline
+1 & Sửa thông tin phòng & Sửa một phòng đã có trong CSDL (kiểm tra cập nhật \texttt{tblRoom}). \\ \hline
+2 & Sửa thông tin phòng & Tìm/sửa một phòng chưa có trong CSDL (bảng rỗng, không lỗi). \\ \hline
+3 & Sửa thông tin phòng & Sửa liên tiếp hai lần cùng một phòng đã có trong CSDL. \\ \hline
+4 & Đặt phòng & Có phòng trống và đã có khách hàng trong hệ thống. \\ \hline
+5 & Đặt phòng & Có phòng trống và chưa có khách hàng (thêm mới khách hàng qua \texttt{AddClientFrm}). \\ \hline
+6 & Đặt phòng & Không có phòng trống trong khoảng ngày yêu cầu. \\ \hline
+7 & Đặt phòng & Đặt 2 lần liên tiếp cùng phòng, cùng ngày khi chỉ còn 1 phòng trống duy nhất. \\ \hline
+8 & Thống kê phòng & Lượt thuê nằm gọn trong khoảng thống kê ($\text{startDate} < \text{checkin} < \text{checkout} < \text{endDate}$). \\ \hline
+9 & Thống kê phòng & Lượt thuê giao đầu kỳ ($\text{checkin} < \text{startDate} < \text{checkout}$). \\ \hline
+10 & Thống kê phòng & Lượt thuê giao cuối kỳ ($\text{checkin} < \text{endDate} < \text{checkout}$). \\ \hline
+11 & Thống kê phòng & Không có dữ liệu đặt phòng trong khoảng thời gian thống kê. \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsection{Ví dụ kịch bản kiểm thử chuẩn -- Phân hệ Đặt phòng}
+
+\begin{enumerate}
+    \item Khởi chạy \texttt{view.user.LoginFrm}, đăng nhập bằng tài khoản \texttt{seller} / \texttt{seller} $\rightarrow$ mở \texttt{SellerHomeFrm}.
+    \item Chọn \textbf{Book room} $\rightarrow$ nhập \texttt{Check-in = 30/04/2020}, \texttt{Check-out = 01/05/2020}, nhấn \textbf{Search} $\rightarrow$ hệ thống hiển thị các phòng còn trống (\texttt{201}, \texttt{202}).
+    \item Chọn phòng \texttt{202} $\rightarrow$ tìm khách hàng với từ khóa \texttt{An} $\rightarrow$ chọn khách hàng \textit{Lê Văn An} $\rightarrow$ mở màn hình xác nhận \texttt{ConfirmFrm}.
+    \item Nhấn \textbf{Confirm} $\rightarrow$ hiển thị thông báo \texttt{Booking successfully!}, quay về \texttt{SellerHomeFrm} và ghi nhận bản ghi mới trong \texttt{tblBooking} cùng \texttt{tblBookedRoom}.
+\end{enumerate}
