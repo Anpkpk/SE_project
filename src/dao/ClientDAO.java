@@ -1,0 +1,79 @@
+package dao;
+
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.util.ArrayList;
+import model.Client;
+
+public class ClientDAO extends DAO {
+
+    public ClientDAO() {
+        super();
+    }
+
+    /**
+     * Search all clients in tblClient whose name contains the key.
+     *
+     * @param key search keyword
+     * @return list of matching clients
+     */
+    public ArrayList<Client> searchClient(String key) {
+        ArrayList<Client> result = new ArrayList<Client>();
+        if (con == null || key == null) {
+            return result;
+        }
+        String sql = "SELECT * FROM tblClient WHERE name LIKE ? ORDER BY id ASC";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, "%" + key + "%");
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Client client = new Client();
+                    client.setId(rs.getInt("id"));
+                    client.setName(rs.getString("name"));
+                    client.setIdCard(rs.getString("idcard"));
+                    client.setAddress(rs.getString("address"));
+                    client.setTel(rs.getString("tel"));
+                    client.setEmail(rs.getString("email"));
+                    client.setNote(rs.getString("note"));
+                    result.add(client);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return result;
+    }
+
+    /**
+     * Insert a new client into tblClient and set its generated ID.
+     *
+     * @param client client to add
+     * @return true if inserted successfully, false otherwise
+     */
+    public boolean addClient(Client client) {
+        if (con == null || client == null) {
+            return false;
+        }
+        String sql = "INSERT INTO tblClient(name, idcard, address, tel, email, note) VALUES(?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, client.getName());
+            ps.setString(2, client.getIdCard());
+            ps.setString(3, client.getAddress());
+            ps.setString(4, client.getTel());
+            ps.setString(5, client.getEmail());
+            ps.setString(6, client.getNote());
+            ps.executeUpdate();
+
+            try (ResultSet generatedKeys = ps.getGeneratedKeys()) {
+                if (generatedKeys.next()) {
+                    client.setId(generatedKeys.getInt(1));
+                }
+            }
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+}

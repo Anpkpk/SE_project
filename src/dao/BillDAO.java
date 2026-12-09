@@ -1,0 +1,153 @@
+package dao;
+
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import model.Bill;
+import model.Booking;
+import model.User;
+
+public class BillDAO extends DAO {
+
+    public BillDAO() {
+        super();
+    }
+
+    /**
+     * Insert a new payment bill into tblBill.
+     *
+     * @param bill bill to persist
+     * @return true if inserted successfully, false otherwise
+     */
+    public boolean addBill(Bill bill) {
+        if (con == null || bill == null || bill.getBooking() == null || bill.getCreator() == null) {
+            return false;
+        }
+        String sql = "INSERT INTO tblBill(idbooking, iduser, paymentdate, amount, paymenttype, note) "
+                + "VALUES(?, ?, ?, ?, ?, ?)";
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        Date paymentDate = bill.getPaymentDate() != null ? bill.getPaymentDate() : new Date();
+        try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, bill.getBooking().getId());
+            ps.setInt(2, bill.getCreator().getId());
+            ps.setString(3, sdf.format(paymentDate));
+            ps.setFloat(4, bill.getAmount());
+            ps.setString(5, bill.getPaymentType());
+            ps.setString(6, bill.getNote() != null ? bill.getNote() : "");
+            ps.executeUpdate();
+
+            try (ResultSet generatedKeys = ps.getGeneratedKeys()) {
+                if (generatedKeys.next()) {
+                    bill.setId(generatedKeys.getInt(1));
+                }
+            }
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    /**
+     * Get all bills associated with a specific booking.
+     *
+     * @param idBooking booking ID
+     * @return list of bills
+     */
+    public ArrayList<Bill> getBillByBooking(int idBooking) {
+        ArrayList<Bill> result = new ArrayList<Bill>();
+        if (con == null) {
+            return result;
+        }
+        String sql = "SELECT bl.id, bl.paymentdate, bl.amount, bl.paymenttype, bl.note, "
+                + "bl.idbooking, u.id AS iduser, u.name AS username_full, u.position "
+                + "FROM tblBill bl "
+                + "JOIN tblUser u ON u.id = bl.iduser "
+                + "WHERE bl.idbooking = ? "
+                + "ORDER BY bl.paymentdate ASC, bl.id ASC";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idBooking);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Bill bill = new Bill();
+                    bill.setId(rs.getInt("id"));
+                    bill.setPaymentDate(rs.getTimestamp("paymentdate"));
+                    bill.setAmount(rs.getFloat("amount"));
+                    bill.setPaymentType(rs.getString("paymenttype"));
+                    bill.setNote(rs.getString("note"));
+
+                    Booking booking = new Booking();
+                    booking.setId(rs.getInt("idbooking"));
+                    bill.setBooking(booking);
+
+                    User creator = new User();
+                    creator.setId(rs.getInt("iduser"));
+                    creator.setName(rs.getString("username_full"));
+                    creator.setPosition(rs.getString("position"));
+                    bill.setCreator(creator);
+
+                    result.add(bill);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return result;
+    }
+
+    /**
+     * Get all bills for bookings that used a specific room within [startDate, endDate].
+     *
+     * @param idRoom    room ID
+     * @param startDate period start date
+     * @param endDate   period end date
+     * @return list of bills
+     */
+    public ArrayList<Bill> getBillByRoom(int idRoom, Date startDate, Date endDate) {
+        ArrayList<Bill> result = new ArrayList<Bill>();
+        if (con == null || startDate == null || endDate == null) {
+            return result;
+        }
+        String sql = "SELECT DISTINCT bl.id, bl.paymentdate, bl.amount, bl.paymenttype, bl.note, "
+                + "bl.idbooking, u.id AS iduser, u.name AS username_full "
+                + "FROM tblBill bl "
+                + "JOIN tblBookedRoom br ON br.idbooking = bl.idbooking "
+                + "JOIN tblUser u ON u.id = bl.iduser "
+                + "WHERE br.idroom = ? AND br.ischeckin = 1 "
+                + "AND br.checkout > ? AND br.checkin < ? "
+                + "ORDER BY bl.paymentdate ASC, bl.id ASC";
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idRoom);
+            ps.setString(2, sdf.format(startDate));
+            ps.setString(3, sdf.format(endDate));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Bill bill = new Bill();
+                    bill.setId(rs.getInt("id"));
+                    bill.setPaymentDate(rs.getTimestamp("paymentdate"));
+                    bill.setAmount(rs.getFloat("amount"));
+                    bill.setPaymentType(rs.getString("paymenttype"));
+                    bill.setNote(rs.getString("note"));
+
+                    Booking booking = new Booking();
+                    booking.setId(rs.getInt("idbooking"));
+                    bill.setBooking(booking);
+
+                    User creator = new User();
+                    creator.setId(rs.getInt("iduser"));
+                    creator.setName(rs.getString("username_full"));
+                    bill.setCreator(creator);
+
+                    result.add(bill);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return result;
+    }
+}
