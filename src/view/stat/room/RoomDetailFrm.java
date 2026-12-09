@@ -1,81 +1,82 @@
 package view.stat.room;
 
-import java.awt.Component;
-import java.awt.Dimension;
+import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.table.DefaultTableModel;
+import javax.swing.SwingConstants;
 import model.BookedRoom;
 import model.Booking;
 import model.RoomStat;
 import model.User;
 import service.BookingService;
 import view.common.BackgroundTask;
+import view.common.ThemeManager;
+import view.common.UIHelper;
 import view.user.ManagerHomeFrm;
 
-public class RoomDetailFrm extends JFrame implements ActionListener {
+public class RoomDetailFrm extends JFrame {
     private static final long serialVersionUID = 1L;
 
-    private User user;
+    private final User user;
     private JTable tblBill;
-    private JButton btnOK;
-    private JButton btnBack;
+    private JLabel lblSummary;
 
     public RoomDetailFrm(User user, RoomStat roomStat, LocalDateTime startDate, LocalDateTime endDate) {
-        super("Room detail statistic");
+        super("Room Detail Statistics");
         this.user = user;
+        UIHelper.initFrame(this, 860, 520);
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-        JPanel pnMain = new JPanel();
-        pnMain.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
-        pnMain.setLayout(new BoxLayout(pnMain, BoxLayout.Y_AXIS));
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(ThemeManager.BG_APP);
+        root.add(UIHelper.createHeaderBar(
+                "Room " + roomStat.getName() + " (" + roomStat.getType() + ") \u2022 Booking Details",
+                "Period: " + startDate.format(formatter) + " \u2013 " + endDate.format(formatter),
+                user), BorderLayout.NORTH);
 
-        JLabel lblTitle = new JLabel("Room detail statistic: Room " + roomStat.getName());
-        lblTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
-        lblTitle.setFont(lblTitle.getFont().deriveFont(20.0f));
-        pnMain.add(lblTitle);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 6)));
+        JPanel body = new JPanel(new BorderLayout(0, 12));
+        body.setOpaque(false);
+        body.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
 
-        JLabel lblRange = new JLabel("Period: " + startDate.format(formatter) + " - " + endDate.format(formatter));
-        lblRange.setAlignmentX(Component.CENTER_ALIGNMENT);
-        pnMain.add(lblRange);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 12)));
-
+        JPanel card = UIHelper.createCardPanel(new BorderLayout(0, 10));
         tblBill = new JTable();
-        JScrollPane scrollPane = new JScrollPane(tblBill);
-        scrollPane.setPreferredSize(new Dimension(640, 230));
-        pnMain.add(scrollPane);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 12)));
+        UIHelper.styleTable(tblBill);
+        card.add(UIHelper.wrapTable(tblBill), BorderLayout.CENTER);
 
-        btnOK = new JButton("OK");
-        btnBack = new JButton("Back");
-        btnOK.addActionListener(this);
-        btnBack.addActionListener(this);
+        lblSummary = new JLabel("Loading booking records...");
+        lblSummary.setFont(ThemeManager.FONT_BODY_BOLD);
+        lblSummary.setForeground(ThemeManager.PRIMARY);
+        card.add(lblSummary, BorderLayout.SOUTH);
+        body.add(card, BorderLayout.CENTER);
 
-        JPanel pnButtons = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
-        pnButtons.add(btnOK);
-        pnButtons.add(btnBack);
-        pnMain.add(pnButtons);
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        footer.setOpaque(false);
+        JButton btnBack = UIHelper.createSecondaryButton("\u2190 Back to Room Statistics");
+        JButton btnOK = UIHelper.createPrimaryButton("Manager Dashboard");
+        btnBack.addActionListener(e -> {
+            new RoomStatFrm(user).setVisible(true);
+            dispose();
+        });
+        btnOK.addActionListener(e -> {
+            new ManagerHomeFrm(user).setVisible(true);
+            dispose();
+        });
+        footer.add(btnBack);
+        footer.add(btnOK);
+        body.add(footer, BorderLayout.SOUTH);
 
-        this.setContentPane(pnMain);
-        this.setSize(700, 400);
-        this.setLocationRelativeTo(null);
-        this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        root.add(body, BorderLayout.CENTER);
+        setContentPane(root);
 
         BackgroundTask.run(this,
                 () -> new BookingService().getBookingOfRoom(roomStat.getId(), startDate, endDate),
@@ -84,8 +85,8 @@ public class RoomDetailFrm extends JFrame implements ActionListener {
 
     private void showBookings(ArrayList<Booking> listBooking) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-        String[] columnNames = { "No.", "Client", "Start", "End", "Price", "Days", "Income" };
-        String[][] data = new String[listBooking.size() + 1][7];
+        String[] columnNames = { "No.", "Guest", "Check-in", "Check-out", "Rate", "Nights", "Revenue" };
+        Object[][] data = new Object[listBooking.size() + 1][7];
         int totalDays = 0;
         BigDecimal totalIncome = BigDecimal.ZERO;
 
@@ -97,47 +98,33 @@ public class RoomDetailFrm extends JFrame implements ActionListener {
             totalDays += days;
             totalIncome = totalIncome.add(income);
 
-            data[i][0] = String.valueOf(i + 1);
+            data[i][0] = i + 1;
             data[i][1] = b.getClient() != null ? b.getClient().getName() : "";
             data[i][2] = br.getCheckin() != null ? br.getCheckin().format(formatter) : "";
             data[i][3] = br.getCheckout() != null ? br.getCheckout().format(formatter) : "";
-            data[i][4] = br.getPrice().toPlainString();
-            data[i][5] = String.valueOf(days);
-            data[i][6] = income.toPlainString();
+            data[i][4] = UIHelper.formatMoney(br.getPrice());
+            data[i][5] = days;
+            data[i][6] = UIHelper.formatMoney(income);
         }
 
-        // Summary row
         int summaryIdx = listBooking.size();
         data[summaryIdx][0] = "";
-        data[summaryIdx][1] = "Total";
+        data[summaryIdx][1] = "TOTAL";
         data[summaryIdx][2] = "";
         data[summaryIdx][3] = "";
         data[summaryIdx][4] = "";
-        data[summaryIdx][5] = String.valueOf(totalDays);
-        data[summaryIdx][6] = totalIncome.toPlainString();
+        data[summaryIdx][5] = totalDays;
+        data[summaryIdx][6] = UIHelper.formatMoney(totalIncome);
 
-        tblBill.setModel(new DefaultTableModel(data, columnNames) {
-            private static final long serialVersionUID = 1L;
+        tblBill.setModel(UIHelper.readOnlyTableModel(data, columnNames));
+        UIHelper.alignColumn(tblBill, 0, SwingConstants.CENTER);
+        UIHelper.alignColumn(tblBill, 2, SwingConstants.CENTER);
+        UIHelper.alignColumn(tblBill, 3, SwingConstants.CENTER);
+        UIHelper.alignColumn(tblBill, 4, SwingConstants.RIGHT);
+        UIHelper.alignColumn(tblBill, 5, SwingConstants.CENTER);
+        UIHelper.alignColumn(tblBill, 6, SwingConstants.RIGHT);
 
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        });
-    }
-
-    @Override
-    public void actionPerformed(ActionEvent e) {
-        if (!(e.getSource() instanceof JButton)) {
-            return;
-        }
-        JButton btnClicked = (JButton) e.getSource();
-        if (btnClicked.equals(btnOK)) {
-            (new ManagerHomeFrm(user)).setVisible(true);
-            this.dispose();
-        } else if (btnClicked.equals(btnBack)) {
-            (new RoomStatFrm(user)).setVisible(true);
-            this.dispose();
-        }
+        lblSummary.setText(listBooking.size() + " checked-in stay(s) \u2022 " + totalDays
+                + " total nights \u2022 Total Revenue: " + UIHelper.formatMoney(totalIncome));
     }
 }

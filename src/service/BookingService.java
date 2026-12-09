@@ -25,11 +25,33 @@ public class BookingService {
         booking.setSaleoff(saleoff);
         booking.setNote(note);
         if (!bookingDAO.addBooking(booking)) {
-            throw new BusinessException("Booking failed! The selected room may no longer be available.");
+            throw new BusinessException("Booking failed! One or more selected rooms may no longer be available.");
         }
     }
 
     public ArrayList<Booking> getBookingOfRoom(int roomId, LocalDateTime startDate, LocalDateTime endDate) {
         return bookingDAO.getBookingOfRoom(roomId, startDate, endDate);
+    }
+
+    public ArrayList<Booking> searchBookings(String keyword) {
+        return bookingDAO.searchBookings(keyword);
+    }
+
+    public void checkInBookedRoom(int bookedRoomId) {
+        if (!bookingDAO.checkInBookedRoom(bookedRoomId)) {
+            throw new BusinessException("This room is already checked in or no longer exists.");
+        }
+    }
+
+    public void checkInBooking(int bookingId) {
+        if (!bookingDAO.checkInBooking(bookingId)) {
+            throw new BusinessException("All rooms in this booking are already checked in.");
+        }
+    }
+
+    public void cancelBooking(int bookingId) {
+        if (!bookingDAO.cancelBooking(bookingId)) {
+            throw new BusinessException("Cannot cancel booking! It may already be checked in or have payment bills.");
+        }
     }
 }

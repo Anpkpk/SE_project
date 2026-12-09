@@ -1,137 +1,131 @@
 package view.booking;
 
-import java.awt.Component;
-import java.awt.Dimension;
+import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.table.DefaultTableModel;
+import javax.swing.SwingConstants;
 import model.Booking;
 import model.Client;
 import service.ClientService;
 import view.common.BackgroundTask;
+import view.common.ThemeManager;
+import view.common.UIHelper;
 
-public class SearchClientFrm extends JFrame implements ActionListener {
+public class SearchClientFrm extends JFrame {
     private static final long serialVersionUID = 1L;
 
-    private Booking booking;
-    private ArrayList<Client> listClient;
+    private final Booking booking;
+    private ArrayList<Client> listClient = new ArrayList<Client>();
     private JTextField txtKey;
     private JButton btnSearch;
+    private JButton btnSelect;
     private JButton btnAddClient;
     private JButton btnBack;
     private JTable tblClient;
-    private SearchClientFrm mainFrm;
 
     public SearchClientFrm(Booking booking) {
-        super("Search client");
+        super("Book Room - Step 2: Select Client");
         this.booking = booking;
-        this.mainFrm = this;
-        this.listClient = new ArrayList<Client>();
+        UIHelper.initFrame(this, 860, 540);
 
-        JPanel pnMain = new JPanel();
-        pnMain.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
-        pnMain.setLayout(new BoxLayout(pnMain, BoxLayout.Y_AXIS));
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(ThemeManager.BG_APP);
+        int roomCount = booking.getBookedRoom().size();
+        String sub = roomCount + (roomCount == 1 ? " room" : " rooms")
+                + " in cart \u2022 Estimated subtotal: " + UIHelper.formatMoney(booking.getSubtotal());
+        root.add(UIHelper.createHeaderBar("Book Room \u2022 Step 2 of 3", sub, booking.getCreator()),
+                BorderLayout.NORTH);
 
-        JLabel lblTitle = new JLabel("Search client");
-        lblTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
-        lblTitle.setFont(lblTitle.getFont().deriveFont(20.0f));
-        pnMain.add(lblTitle);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 15)));
+        JPanel body = new JPanel(new BorderLayout(0, 12));
+        body.setOpaque(false);
+        body.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
 
-        JPanel pnSearch = new JPanel();
-        pnSearch.setLayout(new BoxLayout(pnSearch, BoxLayout.X_AXIS));
-        pnSearch.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
-        pnSearch.add(new JLabel("Client name: "));
-        txtKey = new JTextField();
-        pnSearch.add(txtKey);
-        pnSearch.add(Box.createRigidArea(new Dimension(8, 0)));
-        btnSearch = new JButton("Search");
-        btnSearch.addActionListener(this);
-        pnSearch.add(btnSearch);
-        pnMain.add(pnSearch);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 10)));
+        JPanel card = UIHelper.createCardPanel(new BorderLayout(0, 12));
+        JPanel pnSearch = new JPanel(new BorderLayout(10, 0));
+        pnSearch.setOpaque(false);
+
+        JPanel searchLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        searchLeft.setOpaque(false);
+        searchLeft.add(UIHelper.createFieldLabel("Client Name:"));
+        txtKey = new JTextField(22);
+        UIHelper.setPlaceholder(txtKey, "Enter client name keyword...");
+        searchLeft.add(txtKey);
+        btnSearch = UIHelper.createPrimaryButton("Search");
+        btnSearch.addActionListener(e -> doSearch());
+        searchLeft.add(btnSearch);
+
+        btnAddClient = UIHelper.createSuccessButton("+ Add New Client");
+        btnAddClient.addActionListener(e -> {
+            new AddClientFrm(booking).setVisible(true);
+            dispose();
+        });
+
+        pnSearch.add(searchLeft, BorderLayout.WEST);
+        pnSearch.add(btnAddClient, BorderLayout.EAST);
+        card.add(pnSearch, BorderLayout.NORTH);
 
         tblClient = new JTable();
-        JScrollPane scrollPane = new JScrollPane(tblClient);
-        scrollPane.setPreferredSize(new Dimension(640, 220));
-        tblClient.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                int row = tblClient.rowAtPoint(e.getPoint());
-                int col = tblClient.columnAtPoint(e.getPoint());
-                if (row >= 0 && row < listClient.size()
-                        && col >= 0 && col < tblClient.getColumnCount()) {
-                    booking.setClient(listClient.get(row));
-                    (new ConfirmFrm(booking)).setVisible(true);
-                    mainFrm.dispose();
-                }
-            }
+        UIHelper.styleTable(tblClient);
+        tblClient.getSelectionModel().addListSelectionListener(
+                e -> btnSelect.setEnabled(tblClient.getSelectedRow() >= 0));
+        UIHelper.onDoubleClick(tblClient, row -> selectClient());
+        card.add(UIHelper.wrapTable(tblClient), BorderLayout.CENTER);
+
+        JLabel hint = new JLabel("Tip: Double-click a client row or click 'Select Client' to continue.");
+        hint.setFont(ThemeManager.FONT_SMALL);
+        hint.setForeground(ThemeManager.TEXT_MUTED);
+        card.add(hint, BorderLayout.SOUTH);
+        body.add(card, BorderLayout.CENTER);
+
+        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        bottom.setOpaque(false);
+        btnBack = UIHelper.createSecondaryButton("\u2190 Back to Rooms");
+        btnBack.addActionListener(e -> {
+            new SearchFreeRoomFrm(booking).setVisible(true);
+            dispose();
         });
-        pnMain.add(scrollPane);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 10)));
+        btnSelect = UIHelper.createPrimaryButton("Select Client \u2192");
+        btnSelect.setEnabled(false);
+        btnSelect.addActionListener(e -> selectClient());
+        bottom.add(btnBack);
+        bottom.add(btnSelect);
+        body.add(bottom, BorderLayout.SOUTH);
 
-        JPanel pnBottom = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-        btnAddClient = new JButton("Add new client");
-        btnAddClient.addActionListener(this);
-        btnBack = new JButton("Back");
-        btnBack.addActionListener(this);
-        pnBottom.add(btnAddClient);
-        pnBottom.add(btnBack);
-        pnMain.add(pnBottom);
-
-        this.setContentPane(pnMain);
-        this.setSize(700, 400);
-        this.setLocationRelativeTo(null);
-        this.getRootPane().setDefaultButton(btnSearch);
-        this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        root.add(body, BorderLayout.CENTER);
+        setContentPane(root);
+        getRootPane().setDefaultButton(btnSearch);
     }
 
-    @Override
-    public void actionPerformed(ActionEvent e) {
-        if (!(e.getSource() instanceof JButton)) {
-            return;
-        }
-        JButton btnClicked = (JButton) e.getSource();
-        if (btnClicked.equals(btnBack)) {
-            (new SearchFreeRoomFrm(booking.getCreator())).setVisible(true);
-            this.dispose();
-            return;
-        }
-        if (btnClicked.equals(btnAddClient)) {
-            (new AddClientFrm(booking)).setVisible(true);
-            this.dispose();
-            return;
-        }
-        if (btnClicked.equals(btnSearch)) {
-            String key = txtKey.getText();
-            BackgroundTask.run(this, () -> new ClientService().searchClient(key),
-                    clients -> showClients(key, clients), btnSearch);
+    private void doSearch() {
+        String key = txtKey.getText();
+        BackgroundTask.run(this, () -> new ClientService().searchClient(key),
+                clients -> showClients(key, clients), btnSearch);
+    }
+
+    private void selectClient() {
+        int row = tblClient.getSelectedRow();
+        if (row >= 0 && row < listClient.size()) {
+            booking.setClient(listClient.get(row));
+            new ConfirmFrm(booking).setVisible(true);
+            dispose();
         }
     }
 
     private void showClients(String key, ArrayList<Client> clients) {
         listClient = clients;
-
-        String[] columnNames = { "Id", "Name", "ID Card", "Address", "Email", "Tel", "Note" };
-        String[][] value = new String[listClient.size()][7];
+        String[] columnNames = { "ID", "Name", "ID Card / CCCD", "Address", "Email", "Telephone", "Note" };
+        Object[][] value = new Object[listClient.size()][7];
         for (int i = 0; i < listClient.size(); i++) {
             Client c = listClient.get(i);
-            value[i][0] = String.valueOf(c.getId());
+            value[i][0] = c.getId();
             value[i][1] = c.getName();
             value[i][2] = c.getIdCard();
             value[i][3] = c.getAddress();
@@ -139,19 +133,13 @@ public class SearchClientFrm extends JFrame implements ActionListener {
             value[i][5] = c.getTel();
             value[i][6] = c.getNote();
         }
-        DefaultTableModel model = new DefaultTableModel(value, columnNames) {
-            private static final long serialVersionUID = 1L;
-
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-        tblClient.setModel(model);
+        tblClient.setModel(UIHelper.readOnlyTableModel(value, columnNames));
+        UIHelper.alignColumn(tblClient, 0, SwingConstants.CENTER);
+        btnSelect.setEnabled(false);
 
         if (listClient.isEmpty()) {
             JOptionPane.showMessageDialog(this,
-                    "No client found matching \"" + key.trim() + "\". You can add a new client.");
+                    "No client found matching \"" + key.trim() + "\". You can click '+ Add New Client'.");
         }
     }
 }

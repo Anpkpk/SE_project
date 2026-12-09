@@ -1,14 +1,11 @@
 package view.booking;
 
-import java.awt.Component;
-import java.awt.Dimension;
+import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.awt.GridLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -19,11 +16,13 @@ import model.Booking;
 import model.Client;
 import service.ClientService;
 import view.common.BackgroundTask;
+import view.common.ThemeManager;
+import view.common.UIHelper;
 
-public class AddClientFrm extends JFrame implements ActionListener {
+public class AddClientFrm extends JFrame {
     private static final long serialVersionUID = 1L;
 
-    private Booking booking;
+    private final Booking booking;
     private JTextField txtName;
     private JTextField txtIdCard;
     private JTextField txtAddress;
@@ -35,99 +34,116 @@ public class AddClientFrm extends JFrame implements ActionListener {
     private JButton btnBack;
 
     public AddClientFrm(Booking booking) {
-        super("Add new client");
+        super("Add New Client");
         this.booking = booking;
+        UIHelper.initFrame(this, 580, 480);
 
-        JPanel pnMain = new JPanel();
-        pnMain.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
-        pnMain.setLayout(new BoxLayout(pnMain, BoxLayout.Y_AXIS));
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(ThemeManager.BG_APP);
+        root.add(UIHelper.createHeaderBar("Add New Client",
+                "Register a new guest profile with validated ID card, phone & email", booking.getCreator()),
+                BorderLayout.NORTH);
 
-        JLabel lblTitle = new JLabel("Add new client");
-        lblTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
-        lblTitle.setFont(lblTitle.getFont().deriveFont(20.0f));
-        pnMain.add(lblTitle);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 15)));
+        JPanel body = new JPanel(new BorderLayout(0, 14));
+        body.setOpaque(false);
+        body.setBorder(BorderFactory.createEmptyBorder(18, 24, 18, 24));
+
+        JPanel card = UIHelper.createCardPanel(new BorderLayout(0, 12));
+        JPanel form = new JPanel(new GridBagLayout());
+        form.setOpaque(false);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(7, 6, 7, 6);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.anchor = GridBagConstraints.WEST;
 
         txtName = new JTextField(20);
+        UIHelper.setPlaceholder(txtName, "e.g. Nguyen Van An");
         txtIdCard = new JTextField(20);
+        UIHelper.setPlaceholder(txtIdCard, "6-20 alphanumeric chars (e.g. 001200012345)");
         txtAddress = new JTextField(20);
+        UIHelper.setPlaceholder(txtAddress, "City / Street address");
         txtTel = new JTextField(20);
+        UIHelper.setPlaceholder(txtTel, "9-15 digits (e.g. 0901234567)");
         txtEmail = new JTextField(20);
+        UIHelper.setPlaceholder(txtEmail, "e.g. guest@example.com");
         txtNote = new JTextField(20);
+        UIHelper.setPlaceholder(txtNote, "VIP preferences, special requests...");
 
-        JPanel pnForm = new JPanel(new GridLayout(6, 2, 10, 8));
-        pnForm.add(new JLabel("Full name (*):"));
-        pnForm.add(txtName);
-        pnForm.add(new JLabel("ID Card (*):"));
-        pnForm.add(txtIdCard);
-        pnForm.add(new JLabel("Address:"));
-        pnForm.add(txtAddress);
-        pnForm.add(new JLabel("Telephone:"));
-        pnForm.add(txtTel);
-        pnForm.add(new JLabel("Email:"));
-        pnForm.add(txtEmail);
-        pnForm.add(new JLabel("Note:"));
-        pnForm.add(txtNote);
-        pnMain.add(pnForm);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 15)));
+        addRow(form, gbc, 0, "Full Name (*)", txtName);
+        addRow(form, gbc, 1, "ID Card / CCCD (*)", txtIdCard);
+        addRow(form, gbc, 2, "Address", txtAddress);
+        addRow(form, gbc, 3, "Telephone", txtTel);
+        addRow(form, gbc, 4, "Email", txtEmail);
+        addRow(form, gbc, 5, "Note", txtNote);
 
-        btnSave = new JButton("Save");
-        btnReset = new JButton("Reset");
-        btnBack = new JButton("Back");
-        btnSave.addActionListener(this);
-        btnReset.addActionListener(this);
-        btnBack.addActionListener(this);
+        card.add(form, BorderLayout.CENTER);
 
-        JPanel pnButtons = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
-        pnButtons.add(btnSave);
-        pnButtons.add(btnReset);
-        pnButtons.add(btnBack);
-        pnMain.add(pnButtons);
+        JLabel note = new JLabel("(*) Required fields. Phone and email are validated when provided.");
+        note.setFont(ThemeManager.FONT_SMALL);
+        note.setForeground(ThemeManager.TEXT_MUTED);
+        card.add(note, BorderLayout.SOUTH);
+        body.add(card, BorderLayout.CENTER);
 
-        this.setContentPane(pnMain);
-        this.setSize(520, 350);
-        this.setLocationRelativeTo(null);
-        this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        actions.setOpaque(false);
+        btnBack = UIHelper.createSecondaryButton("\u2190 Back");
+        btnReset = UIHelper.createSecondaryButton("Reset");
+        btnSave = UIHelper.createSuccessButton("Save & Continue \u2192");
+
+        btnBack.addActionListener(e -> {
+            new SearchClientFrm(booking).setVisible(true);
+            dispose();
+        });
+        btnReset.addActionListener(e -> resetForm());
+        btnSave.addActionListener(e -> saveClient());
+
+        actions.add(btnBack);
+        actions.add(btnReset);
+        actions.add(btnSave);
+        body.add(actions, BorderLayout.SOUTH);
+
+        root.add(body, BorderLayout.CENTER);
+        setContentPane(root);
+        getRootPane().setDefaultButton(btnSave);
     }
 
-    @Override
-    public void actionPerformed(ActionEvent e) {
-        if (!(e.getSource() instanceof JButton)) {
-            return;
-        }
-        JButton btnClicked = (JButton) e.getSource();
-        if (btnClicked.equals(btnReset)) {
-            txtName.setText("");
-            txtIdCard.setText("");
-            txtAddress.setText("");
-            txtTel.setText("");
-            txtEmail.setText("");
-            txtNote.setText("");
-            return;
-        }
-        if (btnClicked.equals(btnBack)) {
-            (new SearchClientFrm(booking)).setVisible(true);
-            this.dispose();
-            return;
-        }
-        if (btnClicked.equals(btnSave)) {
-            Client client = new Client();
-            client.setName(txtName.getText().trim());
-            client.setIdCard(txtIdCard.getText().trim());
-            client.setAddress(txtAddress.getText().trim());
-            client.setTel(txtTel.getText().trim());
-            client.setEmail(txtEmail.getText().trim());
-            client.setNote(txtNote.getText().trim());
+    private void addRow(JPanel panel, GridBagConstraints gbc, int row, String label, java.awt.Component comp) {
+        gbc.gridx = 0;
+        gbc.gridy = row;
+        gbc.weightx = 0;
+        panel.add(UIHelper.createFieldLabel(label), gbc);
+        gbc.gridx = 1;
+        gbc.weightx = 1;
+        panel.add(comp, gbc);
+    }
 
-            BackgroundTask.run(this, () -> {
-                new ClientService().addClient(client);
-                return null;
-            }, ignored -> {
-                booking.setClient(client);
-                JOptionPane.showMessageDialog(this, "Client added successfully!");
-                (new ConfirmFrm(booking)).setVisible(true);
-                this.dispose();
-            }, btnSave, btnReset, btnBack);
-        }
+    private void resetForm() {
+        txtName.setText("");
+        txtIdCard.setText("");
+        txtAddress.setText("");
+        txtTel.setText("");
+        txtEmail.setText("");
+        txtNote.setText("");
+        txtName.requestFocusInWindow();
+    }
+
+    private void saveClient() {
+        Client client = new Client();
+        client.setName(txtName.getText().trim());
+        client.setIdCard(txtIdCard.getText().trim());
+        client.setAddress(txtAddress.getText().trim());
+        client.setTel(txtTel.getText().trim());
+        client.setEmail(txtEmail.getText().trim());
+        client.setNote(txtNote.getText().trim());
+
+        BackgroundTask.run(this, () -> {
+            new ClientService().addClient(client);
+            return null;
+        }, ignored -> {
+            booking.setClient(client);
+            JOptionPane.showMessageDialog(this, "Client registered successfully!");
+            new ConfirmFrm(booking).setVisible(true);
+            dispose();
+        }, btnSave, btnReset, btnBack);
     }
 }

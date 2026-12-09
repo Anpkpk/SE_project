@@ -1,76 +1,95 @@
 package view.stat.room;
 
-import java.awt.Component;
-import java.awt.Dimension;
+import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.awt.GridLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import model.User;
+import view.common.ThemeManager;
+import view.common.UIHelper;
 import view.user.ManagerHomeFrm;
 
-public class SelectStatFrm extends JFrame implements ActionListener {
+public class SelectStatFrm extends JFrame {
     private static final long serialVersionUID = 1L;
 
-    private User user;
+    private final User user;
     private JComboBox<String> cbxObject;
     private JComboBox<String> cbxType;
     private JButton btnStat;
     private JButton btnBack;
 
     public SelectStatFrm(User user) {
-        super("Select statistic type");
+        super("Statistics & Analytics");
         this.user = user;
+        UIHelper.initFrame(this, 560, 360);
 
-        JPanel pnMain = new JPanel();
-        pnMain.setBorder(BorderFactory.createEmptyBorder(15, 25, 15, 25));
-        pnMain.setLayout(new BoxLayout(pnMain, BoxLayout.Y_AXIS));
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(ThemeManager.BG_APP);
+        root.add(UIHelper.createHeaderBar("Statistics & Reports",
+                "Choose a report category and metric to analyze hotel performance", user), BorderLayout.NORTH);
 
-        JLabel lblTitle = new JLabel("Select statistic configuration");
-        lblTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
-        lblTitle.setFont(lblTitle.getFont().deriveFont(20.0f));
-        pnMain.add(lblTitle);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 20)));
+        JPanel body = new JPanel(new BorderLayout(0, 14));
+        body.setOpaque(false);
+        body.setBorder(BorderFactory.createEmptyBorder(20, 24, 18, 24));
 
-        String[] objects = { "Hotel", "Room", "Service", "Client", "Income" };
+        JPanel card = UIHelper.createCardPanel(new BorderLayout(0, 12));
+        JPanel form = new JPanel(new GridBagLayout());
+        form.setOpaque(false);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(8, 6, 8, 6);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.anchor = GridBagConstraints.WEST;
+
+        String[] objects = { "Room", "Service", "Client", "Income", "Hotel" };
         cbxObject = new JComboBox<String>(objects);
-        cbxObject.addActionListener(this);
+        cbxObject.addActionListener(e -> updateTypeOptions((String) cbxObject.getSelectedItem()));
 
         cbxType = new JComboBox<String>();
-        updateTypeOptions("Hotel");
+        updateTypeOptions("Room");
 
-        JPanel pnForm = new JPanel(new GridLayout(2, 2, 10, 12));
-        pnForm.add(new JLabel("Statistic object:"));
-        pnForm.add(cbxObject);
-        pnForm.add(new JLabel("Statistic type:"));
-        pnForm.add(cbxType);
-        pnMain.add(pnForm);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 20)));
+        gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0;
+        form.add(UIHelper.createFieldLabel("Report Category:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1;
+        form.add(cbxObject, gbc);
 
-        btnStat = new JButton("View statistic");
-        btnBack = new JButton("Back");
-        btnStat.addActionListener(this);
-        btnBack.addActionListener(this);
+        gbc.gridx = 0; gbc.gridy = 1; gbc.weightx = 0;
+        form.add(UIHelper.createFieldLabel("Metric / Grouping:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1;
+        form.add(cbxType, gbc);
 
-        JPanel pnButtons = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
-        pnButtons.add(btnStat);
-        pnButtons.add(btnBack);
-        pnMain.add(pnButtons);
+        card.add(form, BorderLayout.CENTER);
+        JLabel hint = new JLabel("All categories include interactive date pickers, KPI summaries, and visual charts.");
+        hint.setFont(ThemeManager.FONT_SMALL);
+        hint.setForeground(ThemeManager.TEXT_MUTED);
+        card.add(hint, BorderLayout.SOUTH);
+        body.add(card, BorderLayout.CENTER);
 
-        this.setContentPane(pnMain);
-        this.setSize(480, 250);
-        this.setLocationRelativeTo(null);
-        this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        actions.setOpaque(false);
+        btnBack = UIHelper.createSecondaryButton("\u2190 Back to Dashboard");
+        btnStat = UIHelper.createPrimaryButton("Open Report \u2192");
+
+        btnBack.addActionListener(e -> {
+            new ManagerHomeFrm(user).setVisible(true);
+            dispose();
+        });
+        btnStat.addActionListener(e -> openReport());
+
+        actions.add(btnBack);
+        actions.add(btnStat);
+        body.add(actions, BorderLayout.SOUTH);
+
+        root.add(body, BorderLayout.CENTER);
+        setContentPane(root);
+        getRootPane().setDefaultButton(btnStat);
     }
 
     private void updateTypeOptions(String selectedObject) {
@@ -89,28 +108,14 @@ public class SelectStatFrm extends JFrame implements ActionListener {
         cbxType.setModel(new DefaultComboBoxModel<String>(types));
     }
 
-    @Override
-    public void actionPerformed(ActionEvent e) {
-        if (e.getSource().equals(cbxObject)) {
-            String selectedObject = (String) cbxObject.getSelectedItem();
-            updateTypeOptions(selectedObject);
-            return;
+    private void openReport() {
+        String selectedObject = (String) cbxObject.getSelectedItem();
+        String selectedType = (String) cbxType.getSelectedItem();
+        if ("Room".equals(selectedObject)) {
+            new RoomStatFrm(user, selectedType).setVisible(true);
+        } else {
+            new GeneralStatFrm(user, selectedObject, selectedType).setVisible(true);
         }
-        if (e.getSource().equals(btnBack)) {
-            (new ManagerHomeFrm(user)).setVisible(true);
-            this.dispose();
-            return;
-        }
-        if (e.getSource().equals(btnStat)) {
-            String selectedObject = (String) cbxObject.getSelectedItem();
-            String selectedType = (String) cbxType.getSelectedItem();
-            if ("Room".equals(selectedObject) && "By revenue".equals(selectedType)) {
-                (new RoomStatFrm(user)).setVisible(true);
-                this.dispose();
-            } else {
-                JOptionPane.showMessageDialog(this,
-                        "This statistic function is under construction!");
-            }
-        }
+        dispose();
     }
 }

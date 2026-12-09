@@ -1,88 +1,98 @@
 package view.user;
 
 import java.awt.BorderLayout;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import model.User;
+import view.booking.ManageBookingFrm;
 import view.booking.SearchFreeRoomFrm;
+import view.common.ThemeManager;
+import view.common.UIHelper;
 
-public class SellerHomeFrm extends JFrame implements ActionListener {
+public class SellerHomeFrm extends JFrame {
     private static final long serialVersionUID = 1L;
 
-    private JButton btnBooking;
-    private JButton btnCancel;
-    private JButton btnLogout;
-    private User user;
+    private final User user;
 
     public SellerHomeFrm(User user) {
-        super("Seller home");
+        super("Front Desk & Sales Dashboard - Hotel Management System");
         this.user = user;
+        UIHelper.initFrame(this, 780, 460);
 
-        JPanel listPane = new JPanel();
-        listPane.setLayout(new BoxLayout(listPane, BoxLayout.PAGE_AXIS));
+        String roleTitle = (user != null && "receptionist".equalsIgnoreCase(user.getPosition()))
+                ? "Receptionist Dashboard"
+                : "Seller & Front Desk Dashboard";
 
-        JPanel lblPane = new JPanel();
-        lblPane.setLayout(new BoxLayout(lblPane, BoxLayout.LINE_AXIS));
-        lblPane.add(Box.createHorizontalGlue());
-        JLabel lblUser = new JLabel("Logged in as: " + user.getName() + "   ");
-        lblUser.setAlignmentX(Component.RIGHT_ALIGNMENT);
-        lblPane.add(lblUser);
-        listPane.add(Box.createRigidArea(new Dimension(0, 8)));
-        listPane.add(lblPane);
-        listPane.add(Box.createRigidArea(new Dimension(0, 15)));
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(ThemeManager.BG_APP);
+        root.add(UIHelper.createHeaderBar(roleTitle,
+                "Book rooms, check-in guests, record room services, cancel reservations & collect payments", user),
+                BorderLayout.NORTH);
 
-        JLabel lblHome = new JLabel("Seller's home");
-        lblHome.setAlignmentX(Component.CENTER_ALIGNMENT);
-        lblHome.setFont(lblHome.getFont().deriveFont(28.0f));
-        listPane.add(lblHome);
-        listPane.add(Box.createRigidArea(new Dimension(0, 20)));
+        JPanel body = new JPanel(new BorderLayout(0, 18));
+        body.setOpaque(false);
+        body.setBorder(BorderFactory.createEmptyBorder(24, 28, 20, 28));
 
-        btnBooking = new JButton("Book room");
-        btnBooking.setAlignmentX(Component.CENTER_ALIGNMENT);
-        btnBooking.addActionListener(this);
-        listPane.add(btnBooking);
-        listPane.add(Box.createRigidArea(new Dimension(0, 10)));
+        JPanel grid = new JPanel(new GridLayout(2, 2, 16, 16));
+        grid.setOpaque(false);
 
-        btnCancel = new JButton("Cancel booking");
-        btnCancel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        btnCancel.addActionListener(this);
-        listPane.add(btnCancel);
-        listPane.add(Box.createRigidArea(new Dimension(0, 15)));
+        JButton btnBook = UIHelper.createDashboardTile(
+                "Book Room (Multi-Room)",
+                "Search free rooms by date, build a multi-room cart & assign a guest.",
+                ThemeManager.PRIMARY);
+        btnBook.addActionListener(e -> {
+            new SearchFreeRoomFrm(user).setVisible(true);
+            dispose();
+        });
 
-        btnLogout = new JButton("Logout");
-        btnLogout.setAlignmentX(Component.CENTER_ALIGNMENT);
-        btnLogout.addActionListener(this);
-        listPane.add(btnLogout);
+        JButton btnCheckin = UIHelper.createDashboardTile(
+                "Check-in & Services",
+                "Check in arriving guests and record extra services used during stay.",
+                ThemeManager.SUCCESS);
+        btnCheckin.addActionListener(e -> {
+            new ManageBookingFrm(user, "All", 0).setVisible(true);
+            dispose();
+        });
 
-        this.setSize(600, 300);
-        this.setLocationRelativeTo(null);
-        this.add(listPane, BorderLayout.CENTER);
-        this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-    }
+        JButton btnCheckout = UIHelper.createDashboardTile(
+                "Check-out & Payment",
+                "Review itemized room + service charges and issue payment bills.",
+                ThemeManager.ACCENT_GOLD);
+        btnCheckout.addActionListener(e -> {
+            new ManageBookingFrm(user, "Checked-in", 2).setVisible(true);
+            dispose();
+        });
 
-    @Override
-    public void actionPerformed(ActionEvent e) {
-        if (e.getSource() instanceof JButton) {
-            JButton btnClicked = (JButton) e.getSource();
-            if (btnClicked.equals(btnBooking)) {
-                (new SearchFreeRoomFrm(user)).setVisible(true);
-                this.dispose();
-            } else if (btnClicked.equals(btnLogout)) {
-                (new LoginFrm()).setVisible(true);
-                this.dispose();
-            } else {
-                JOptionPane.showMessageDialog(this,
-                        "This function is under construction!");
-            }
-        }
+        JButton btnCancel = UIHelper.createDashboardTile(
+                "Cancel Booking",
+                "Find pending reservations and cancel before check-in.",
+                ThemeManager.DANGER);
+        btnCancel.addActionListener(e -> {
+            new ManageBookingFrm(user, "Pending Check-in", 0).setVisible(true);
+            dispose();
+        });
+
+        grid.add(btnBook);
+        grid.add(btnCheckin);
+        grid.add(btnCheckout);
+        grid.add(btnCancel);
+        body.add(grid, BorderLayout.CENTER);
+
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        footer.setOpaque(false);
+        JButton btnLogout = UIHelper.createDangerButton("Sign Out");
+        btnLogout.addActionListener(e -> {
+            new LoginFrm().setVisible(true);
+            dispose();
+        });
+        footer.add(btnLogout);
+        body.add(footer, BorderLayout.SOUTH);
+
+        root.add(body, BorderLayout.CENTER);
+        setContentPane(root);
     }
 }

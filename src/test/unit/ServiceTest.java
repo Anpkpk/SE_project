@@ -7,13 +7,19 @@ import org.junit.Assert;
 import org.junit.Test;
 import model.BookedRoom;
 import model.Booking;
+import model.Client;
+import model.Hotel;
 import model.Room;
+import model.Service;
+import model.User;
+import service.BillService;
 import service.BookingService;
 import service.BusinessException;
 import service.ClientService;
+import service.HotelService;
 import service.RoomService;
+import service.ServiceService;
 import service.StatService;
-import model.Client;
 
 /**
  * Business rules enforced by the service layer. These checks run before any database access.
@@ -80,5 +86,59 @@ public class ServiceTest {
     @Test(expected = BusinessException.class)
     public void testRoomStatRejectsEndBeforeStart() {
         new StatService().getRoomStat(LocalDate.of(2020, 5, 2).atStartOfDay(), LocalDate.of(2020, 5, 1).atStartOfDay());
+    }
+
+    @Test(expected = BusinessException.class)
+    public void testAddClientRejectsInvalidEmail() {
+        Client client = new Client();
+        client.setName("Nguyen Van A");
+        client.setIdCard("001200012345");
+        client.setEmail("not-an-email");
+        new ClientService().addClient(client);
+    }
+
+    @Test(expected = BusinessException.class)
+    public void testAddClientRejectsInvalidPhone() {
+        Client client = new Client();
+        client.setName("Nguyen Van A");
+        client.setIdCard("001200012345");
+        client.setTel("abc123");
+        new ClientService().addClient(client);
+    }
+
+    @Test(expected = BusinessException.class)
+    public void testAddClientRejectsShortIdCard() {
+        Client client = new Client();
+        client.setName("Nguyen Van A");
+        client.setIdCard("12");
+        new ClientService().addClient(client);
+    }
+
+    @Test(expected = BusinessException.class)
+    public void testHotelRejectsInvalidStarLevel() {
+        Hotel hotel = new Hotel("Metropole", 6, "Ha Noi", "");
+        new HotelService().addHotel(hotel);
+    }
+
+    @Test(expected = BusinessException.class)
+    public void testServiceRejectsNegativePrice() {
+        Service s = new Service("Spa", "hour", new BigDecimal("-10"), "");
+        new ServiceService().addService(s);
+    }
+
+    @Test(expected = BusinessException.class)
+    public void testUsedServiceRejectsSaleoffAboveSubtotal() {
+        Service s = new Service("Breakfast", "portion", new BigDecimal("20"), "");
+        s.setId(1);
+        new ServiceService().addUsedService(1, s, 2, new BigDecimal("50"));
+    }
+
+    @Test(expected = BusinessException.class)
+    public void testBillRejectsNonPositiveAmount() {
+        Booking b = new Booking();
+        b.setId(1);
+        User u = new User();
+        u.setId(1);
+        new BillService().createBill(b, u, BigDecimal.ZERO, "Cash", "");
     }
 }
