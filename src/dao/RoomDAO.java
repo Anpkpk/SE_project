@@ -51,7 +51,10 @@ public class RoomDAO extends DAO {
      * @return true if a matching row was updated, false otherwise
      */
     public boolean updateRoom(Room rm) {
-        if (con == null || rm == null) {
+        if (con == null || rm == null || rm.getId() <= 0
+                || rm.getName() == null || rm.getName().trim().isEmpty()
+                || rm.getType() == null || rm.getType().trim().isEmpty()
+                || rm.getPrice() < 0) {
             return false;
         }
         String sql = "UPDATE tblRoom SET name = ?, type = ?, price = ?, des = ? WHERE id = ?";
@@ -78,7 +81,7 @@ public class RoomDAO extends DAO {
      */
     public ArrayList<Room> searchFreeRoom(Date checkin, Date checkout) {
         ArrayList<Room> result = new ArrayList<Room>();
-        if (con == null || checkin == null || checkout == null) {
+        if (con == null || checkin == null || checkout == null || !checkin.before(checkout)) {
             return result;
         }
         String sql = "SELECT * FROM tblRoom WHERE id NOT IN "

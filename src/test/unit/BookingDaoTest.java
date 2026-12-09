@@ -192,4 +192,57 @@ public class BookingDaoTest extends DaoTestSupport {
         Assert.assertNotNull(lbk);
         Assert.assertEquals(0, lbk.size());
     }
+
+    @Test
+    public void testAddBookingSameDayCheckout() {
+        // Exception: checkin == checkout
+        Booking booking = createBooking(2, 6);
+        booking.getBookedRoom().add(createBookedRoom(
+                1, date(2020, Calendar.APRIL, 25), date(2020, Calendar.APRIL, 25), 200));
+
+        runInRollbackTransaction(() -> Assert.assertFalse(bd.addBooking(booking)));
+    }
+
+    @Test
+    public void testAddBookingReversedDates() {
+        // Exception: checkin > checkout
+        Booking booking = createBooking(2, 6);
+        booking.getBookedRoom().add(createBookedRoom(
+                1, date(2020, Calendar.APRIL, 28), date(2020, Calendar.APRIL, 25), 200));
+
+        runInRollbackTransaction(() -> Assert.assertFalse(bd.addBooking(booking)));
+    }
+
+    @Test
+    public void testAddBookingNegativePrice() {
+        // Exception: room price < 0
+        Booking booking = createBooking(2, 6);
+        booking.getBookedRoom().add(createBookedRoom(
+                1, date(2020, Calendar.APRIL, 25), date(2020, Calendar.APRIL, 28), -100));
+
+        runInRollbackTransaction(() -> Assert.assertFalse(bd.addBooking(booking)));
+    }
+
+    @Test
+    public void testAddBookingNegativeRoomSaleoff() {
+        // Exception: booked room saleoff < 0
+        Booking booking = createBooking(2, 6);
+        BookedRoom br = createBookedRoom(
+                1, date(2020, Calendar.APRIL, 25), date(2020, Calendar.APRIL, 28), 200);
+        br.setSaleoff(-50);
+        booking.getBookedRoom().add(br);
+
+        runInRollbackTransaction(() -> Assert.assertFalse(bd.addBooking(booking)));
+    }
+
+    @Test
+    public void testAddBookingNegativeBookingSaleoff() {
+        // Exception: booking-level saleoff < 0
+        Booking booking = createBooking(2, 6);
+        booking.setSaleoff(-10);
+        booking.getBookedRoom().add(createBookedRoom(
+                1, date(2020, Calendar.APRIL, 25), date(2020, Calendar.APRIL, 28), 200));
+
+        runInRollbackTransaction(() -> Assert.assertFalse(bd.addBooking(booking)));
+    }
 }

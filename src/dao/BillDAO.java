@@ -23,7 +23,10 @@ public class BillDAO extends DAO {
      * @return true if inserted successfully, false otherwise
      */
     public boolean addBill(Bill bill) {
-        if (con == null || bill == null || bill.getBooking() == null || bill.getCreator() == null) {
+        if (con == null || bill == null
+                || bill.getBooking() == null || bill.getBooking().getId() <= 0
+                || bill.getCreator() == null || bill.getCreator().getId() <= 0
+                || bill.getAmount() < 0) {
             return false;
         }
         String sql = "INSERT INTO tblBill(idbooking, iduser, paymentdate, amount, paymenttype, note) "
@@ -108,7 +111,7 @@ public class BillDAO extends DAO {
      */
     public ArrayList<Bill> getBillByRoom(int idRoom, Date startDate, Date endDate) {
         ArrayList<Bill> result = new ArrayList<Bill>();
-        if (con == null || startDate == null || endDate == null) {
+        if (con == null || idRoom <= 0 || startDate == null || endDate == null || !startDate.before(endDate)) {
             return result;
         }
         String sql = "SELECT DISTINCT bl.id, bl.paymentdate, bl.amount, bl.paymenttype, bl.note, "

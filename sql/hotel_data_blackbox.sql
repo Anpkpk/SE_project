@@ -21,10 +21,10 @@ INSERT INTO tblHotel (id, name, address, star, des) VALUES
 (1, 'Metropole', '15 Ngô Quyền, Hà Nội', 5, '');
 
 INSERT INTO tblUser (id, name, username, password, position) VALUES
-(1, 'Manager',       'manager', 'manager', 'manager'),
-(2, 'Administrator', 'admin',   'admin',   'administrator'),
-(3, 'Seller',        'seller',  'seller',  'seller'),
-(4, 'Receptionist',  'recept',  'recept',  'receptionist');
+(1, 'Manager',       'manager', 'pbkdf2$65536$L2lkk6UFBGPGZGhlDNmt5Q==$cSKFSy/vmFLE+8khYfiBQKDlvEysS/E4PKfTc11yps0=', 'manager'),
+(2, 'Administrator', 'admin',   'pbkdf2$65536$LuhKMjnw2WRI3XCW8V2Iag==$Rirl9y1BGpewNxjgM/F0oCFMph6nUEPiYXwrJVzhVWI=',   'administrator'),
+(3, 'Seller',        'seller',  'pbkdf2$65536$bQFxyJpPbjLKgc0TbYq2sw==$0zE8QUyWpbKXBRB9ZyI9rPKsqC2hxJaV+9W1oWS3pR4=',  'seller'),
+(4, 'Receptionist',  'recept',  'pbkdf2$65536$R5toY5pQInbyfzcPSgd7lw==$B/rVTJtkvc0bAFEgeXZoDr3Pqv6bOvmoc7bySsmHKW0=',  'receptionist');
 
 INSERT INTO tblRoom (id, idhotel, name, type, price, des) VALUES
 (1, 1, '101', 'single',  800, 'garden view'),
