@@ -1,10 +1,11 @@
 package dao;
 
+import java.math.BigDecimal;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.text.SimpleDateFormat;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Date;
 import model.Room;
 
 public class RoomDAO extends DAO {
@@ -33,7 +34,7 @@ public class RoomDAO extends DAO {
                     rm.setId(rs.getInt("id"));
                     rm.setName(rs.getString("name"));
                     rm.setType(rs.getString("type"));
-                    rm.setPrice(rs.getFloat("price"));
+                    rm.setPrice(rs.getBigDecimal("price"));
                     rm.setDes(rs.getString("des"));
                     result.add(rm);
                 }
@@ -58,7 +59,7 @@ public class RoomDAO extends DAO {
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, rm.getName());
             ps.setString(2, rm.getType());
-            ps.setFloat(3, rm.getPrice());
+            ps.setBigDecimal(3, rm.getPrice());
             ps.setString(4, rm.getDes());
             ps.setInt(5, rm.getId());
             int affectedRows = ps.executeUpdate();
@@ -76,7 +77,7 @@ public class RoomDAO extends DAO {
      * @param checkout check-out date
      * @return list of free rooms
      */
-    public ArrayList<Room> searchFreeRoom(Date checkin, Date checkout) {
+    public ArrayList<Room> searchFreeRoom(LocalDateTime checkin, LocalDateTime checkout) {
         ArrayList<Room> result = new ArrayList<Room>();
         if (con == null || checkin == null || checkout == null) {
             return result;
@@ -84,17 +85,16 @@ public class RoomDAO extends DAO {
         String sql = "SELECT * FROM tblRoom WHERE id NOT IN "
                 + "(SELECT idroom FROM tblBookedRoom WHERE checkout > ? AND checkin < ?) "
                 + "ORDER BY id ASC";
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
         try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, sdf.format(checkin));
-            ps.setString(2, sdf.format(checkout));
+            ps.setTimestamp(1, Timestamp.valueOf(checkin));
+            ps.setTimestamp(2, Timestamp.valueOf(checkout));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Room rm = new Room();
                     rm.setId(rs.getInt("id"));
                     rm.setName(rs.getString("name"));
                     rm.setType(rs.getString("type"));
-                    rm.setPrice(rs.getFloat("price"));
+                    rm.setPrice(rs.getBigDecimal("price"));
                     rm.setDes(rs.getString("des"));
                     result.add(rm);
                 }

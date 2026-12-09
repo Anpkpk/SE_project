@@ -1,21 +1,19 @@
 package model;
 
 import java.io.Serializable;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Date;
 
 public class BookedRoom implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private int id;
-    private Date checkin;
-    private Date checkout;
-    private float price;
-    private float saleoff;
+    private LocalDateTime checkin;
+    private LocalDateTime checkout;
+    private BigDecimal price = BigDecimal.ZERO;
+    private BigDecimal saleoff = BigDecimal.ZERO;
     private boolean isChecked;
     private String note;
     private Room room;
@@ -26,12 +24,13 @@ public class BookedRoom implements Serializable {
         this.listUsedService = new ArrayList<UsedService>();
     }
 
-    public BookedRoom(Date checkin, Date checkout, float price, float saleoff, boolean isChecked, Room room) {
+    public BookedRoom(LocalDateTime checkin, LocalDateTime checkout, BigDecimal price, BigDecimal saleoff,
+            boolean isChecked, Room room) {
         super();
         this.checkin = checkin;
         this.checkout = checkout;
-        this.price = price;
-        this.saleoff = saleoff;
+        this.price = price != null ? price : BigDecimal.ZERO;
+        this.saleoff = saleoff != null ? saleoff : BigDecimal.ZERO;
         this.isChecked = isChecked;
         this.room = room;
         this.listUsedService = new ArrayList<UsedService>();
@@ -45,36 +44,36 @@ public class BookedRoom implements Serializable {
         this.id = id;
     }
 
-    public Date getCheckin() {
+    public LocalDateTime getCheckin() {
         return checkin;
     }
 
-    public void setCheckin(Date checkin) {
+    public void setCheckin(LocalDateTime checkin) {
         this.checkin = checkin;
     }
 
-    public Date getCheckout() {
+    public LocalDateTime getCheckout() {
         return checkout;
     }
 
-    public void setCheckout(Date checkout) {
+    public void setCheckout(LocalDateTime checkout) {
         this.checkout = checkout;
     }
 
-    public float getPrice() {
+    public BigDecimal getPrice() {
         return price;
     }
 
-    public void setPrice(float price) {
-        this.price = price;
+    public void setPrice(BigDecimal price) {
+        this.price = price != null ? price : BigDecimal.ZERO;
     }
 
-    public float getSaleoff() {
+    public BigDecimal getSaleoff() {
         return saleoff;
     }
 
-    public void setSaleoff(float saleoff) {
-        this.saleoff = saleoff;
+    public void setSaleoff(BigDecimal saleoff) {
+        this.saleoff = saleoff != null ? saleoff : BigDecimal.ZERO;
     }
 
     public boolean isChecked() {
@@ -116,24 +115,18 @@ public class BookedRoom implements Serializable {
         if (checkin == null || checkout == null) {
             return 0;
         }
-        LocalDate start = Instant.ofEpochMilli(checkin.getTime())
-                .atZone(ZoneId.systemDefault())
-                .toLocalDate();
-        LocalDate end = Instant.ofEpochMilli(checkout.getTime())
-                .atZone(ZoneId.systemDefault())
-                .toLocalDate();
-        long days = ChronoUnit.DAYS.between(start, end);
+        long days = ChronoUnit.DAYS.between(checkin.toLocalDate(), checkout.toLocalDate());
         return days > 0 ? (int) days : 0;
     }
 
     /**
      * Calculate total amount for this booked room (room charge + used services - saleoff).
      */
-    public float getTotal() {
-        float total = getTotalDay() * price - saleoff;
+    public BigDecimal getTotal() {
+        BigDecimal total = price.multiply(BigDecimal.valueOf(getTotalDay())).subtract(saleoff);
         if (listUsedService != null) {
             for (UsedService us : listUsedService) {
-                total += us.getTotal();
+                total = total.add(us.getTotal());
             }
         }
         return total;

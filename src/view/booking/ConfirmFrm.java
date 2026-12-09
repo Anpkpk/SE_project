@@ -6,7 +6,8 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.text.SimpleDateFormat;
+import java.math.BigDecimal;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -19,6 +20,8 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import dao.BookingDAO;
 import model.BookedRoom;
@@ -32,6 +35,7 @@ public class ConfirmFrm extends JFrame implements ActionListener {
     private Booking booking;
     private JTextField txtSaleoff;
     private JTextField txtNote;
+    private JLabel lblEstimatedTotal;
     private JButton btnConfirm;
     private JButton btnBack;
     private JButton btnCancel;
@@ -64,7 +68,7 @@ public class ConfirmFrm extends JFrame implements ActionListener {
         pnMain.add(Box.createRigidArea(new Dimension(0, 10)));
 
         // Booked rooms table
-        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
         ArrayList<BookedRoom> bookedRooms = booking.getBookedRoom();
         String[] columnNames = { "No.", "Name", "Type", "Price", "Description", "Check-in", "Check-out", "Days", "Subtotal" };
         String[][] data = new String[bookedRooms.size()][9];
@@ -73,12 +77,12 @@ public class ConfirmFrm extends JFrame implements ActionListener {
             data[i][0] = String.valueOf(i + 1);
             data[i][1] = br.getRoom().getName();
             data[i][2] = br.getRoom().getType();
-            data[i][3] = String.valueOf(br.getPrice());
+            data[i][3] = br.getPrice().toPlainString();
             data[i][4] = br.getRoom().getDes();
-            data[i][5] = sdf.format(br.getCheckin());
-            data[i][6] = sdf.format(br.getCheckout());
+            data[i][5] = br.getCheckin() != null ? br.getCheckin().format(formatter) : "";
+            data[i][6] = br.getCheckout() != null ? br.getCheckout().format(formatter) : "";
             data[i][7] = String.valueOf(br.getTotalDay());
-            data[i][8] = String.valueOf(br.getTotal());
+            data[i][8] = br.getTotal().toPlainString();
         }
         JTable tblRooms = new JTable(new DefaultTableModel(data, columnNames) {
             private static final long serialVersionUID = 1L;
@@ -96,12 +100,29 @@ public class ConfirmFrm extends JFrame implements ActionListener {
         // Extra booking options
         JPanel pnExtra = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
         pnExtra.add(new JLabel("Sale-off:"));
-        txtSaleoff = new JTextField(String.valueOf(booking.getSaleoff()), 8);
+        txtSaleoff = new JTextField(booking.getSaleoff().toPlainString(), 8);
         pnExtra.add(txtSaleoff);
         pnExtra.add(new JLabel("Note:"));
         txtNote = new JTextField(booking.getNote() != null ? booking.getNote() : "", 22);
         pnExtra.add(txtNote);
-        pnExtra.add(new JLabel("Estimated total: " + booking.getTotal()));
+        lblEstimatedTotal = new JLabel("Estimated total: " + booking.getTotal().toPlainString());
+        pnExtra.add(lblEstimatedTotal);
+        txtSaleoff.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                updateEstimatedTotal();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                updateEstimatedTotal();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                updateEstimatedTotal();
+            }
+        });
         pnMain.add(pnExtra);
         pnMain.add(Box.createRigidArea(new Dimension(0, 10)));
 
@@ -125,6 +146,26 @@ public class ConfirmFrm extends JFrame implements ActionListener {
         this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
     }
 
+    private void updateEstimatedTotal() {
+        BigDecimal subtotal = booking.getSubtotal();
+        String s = txtSaleoff.getText().trim();
+        BigDecimal saleoff = BigDecimal.ZERO;
+        if (!s.isEmpty()) {
+            try {
+                saleoff = new BigDecimal(s);
+            } catch (NumberFormatException ex) {
+                lblEstimatedTotal.setText("Estimated total: Invalid sale-off");
+                return;
+            }
+        }
+        if (saleoff.compareTo(BigDecimal.ZERO) < 0 || saleoff.compareTo(subtotal) > 0) {
+            lblEstimatedTotal.setText("Estimated total: Invalid sale-off (0 - " + subtotal.toPlainString() + ")");
+            return;
+        }
+        BigDecimal estimated = subtotal.subtract(saleoff);
+        lblEstimatedTotal.setText("Estimated total: " + estimated.toPlainString());
+    }
+
     @Override
     public void actionPerformed(ActionEvent e) {
         if (!(e.getSource() instanceof JButton)) {
@@ -142,14 +183,20 @@ public class ConfirmFrm extends JFrame implements ActionListener {
             return;
         }
         if (btnClicked.equals(btnConfirm)) {
-            float saleoff = 0f;
+            BigDecimal subtotal = booking.getSubtotal();
+            BigDecimal saleoff = BigDecimal.ZERO;
             try {
                 String s = txtSaleoff.getText().trim();
                 if (!s.isEmpty()) {
-                    saleoff = Float.parseFloat(s);
+                    saleoff = new BigDecimal(s);
                 }
-                if (saleoff < 0) {
+                if (saleoff.compareTo(BigDecimal.ZERO) < 0) {
                     JOptionPane.showMessageDialog(this, "Sale-off cannot be negative!");
+                    return;
+                }
+                if (saleoff.compareTo(subtotal) > 0) {
+                    JOptionPane.showMessageDialog(this,
+                            "Sale-off cannot exceed total (" + subtotal.toPlainString() + ")!");
                     return;
                 }
             } catch (NumberFormatException ex) {

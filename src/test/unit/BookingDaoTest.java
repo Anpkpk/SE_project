@@ -1,8 +1,8 @@
 package test.unit;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.Date;
 import org.junit.Assert;
 import org.junit.Test;
 import dao.BookingDAO;
@@ -18,8 +18,8 @@ public class BookingDaoTest extends DaoTestSupport {
 
     private Booking createBooking(int creatorId, int clientId) {
         Booking booking = new Booking();
-        booking.setSaleoff(0);
-        booking.setBookedDate(date(2020, Calendar.APRIL, 20));
+        booking.setSaleoff(BigDecimal.ZERO);
+        booking.setBookedDate(date(2020, 4, 20));
 
         User creator = new User();
         creator.setId(creatorId);
@@ -31,14 +31,14 @@ public class BookingDaoTest extends DaoTestSupport {
         return booking;
     }
 
-    private BookedRoom createBookedRoom(int roomId, Date checkin, Date checkout, float price) {
+    private BookedRoom createBookedRoom(int roomId, LocalDateTime checkin, LocalDateTime checkout, BigDecimal price) {
         Room room = new Room();
         room.setId(roomId);
         BookedRoom br = new BookedRoom();
         br.setRoom(room);
         br.setChecked(false);
         br.setPrice(price);
-        br.setSaleoff(0);
+        br.setSaleoff(BigDecimal.ZERO);
         br.setCheckin(checkin);
         br.setCheckout(checkout);
         return br;
@@ -49,7 +49,7 @@ public class BookingDaoTest extends DaoTestSupport {
         // Exception: room 1 is already booked during 30/04 - 02/05/2020
         Booking booking = createBooking(2, 6);
         booking.getBookedRoom().add(createBookedRoom(
-                1, date(2020, Calendar.APRIL, 28), date(2020, Calendar.MAY, 1), 200));
+                1, date(2020, 4, 28), date(2020, 5, 1), new BigDecimal("200")));
 
         runInRollbackTransaction(() -> Assert.assertFalse(bd.addBooking(booking)));
     }
@@ -59,9 +59,9 @@ public class BookingDaoTest extends DaoTestSupport {
         // Exception: same room booked twice in overlapping periods within one booking
         Booking booking = createBooking(2, 6);
         booking.getBookedRoom().add(createBookedRoom(
-                1, date(2020, Calendar.APRIL, 25), date(2020, Calendar.APRIL, 28), 200));
+                1, date(2020, 4, 25), date(2020, 4, 28), new BigDecimal("200")));
         booking.getBookedRoom().add(createBookedRoom(
-                1, date(2020, Calendar.APRIL, 26), date(2020, Calendar.APRIL, 28), 200));
+                1, date(2020, 4, 26), date(2020, 4, 28), new BigDecimal("200")));
 
         runInRollbackTransaction(() -> Assert.assertFalse(bd.addBooking(booking)));
     }
@@ -71,14 +71,14 @@ public class BookingDaoTest extends DaoTestSupport {
         // Standard: 1 free room booked successfully
         Booking booking = createBooking(2, 6);
         booking.getBookedRoom().add(createBookedRoom(
-                1, date(2020, Calendar.APRIL, 25), date(2020, Calendar.APRIL, 28), 200));
+                1, date(2020, 4, 25), date(2020, 4, 28), new BigDecimal("200")));
 
         runInRollbackTransaction(() -> {
             Assert.assertTrue(bd.addBooking(booking));
             RoomDAO rd = new RoomDAO();
             ArrayList<Room> fr = rd.searchFreeRoom(
-                    date(2020, Calendar.APRIL, 24),
-                    date(2020, Calendar.APRIL, 27));
+                    date(2020, 4, 24),
+                    date(2020, 4, 27));
             Assert.assertNotNull(fr);
             for (Room r : fr) {
                 Assert.assertNotEquals(1, r.getId());
@@ -91,16 +91,16 @@ public class BookingDaoTest extends DaoTestSupport {
         // Standard: 2 free rooms booked in a single transaction
         Booking booking = createBooking(2, 6);
         booking.getBookedRoom().add(createBookedRoom(
-                1, date(2020, Calendar.APRIL, 25), date(2020, Calendar.APRIL, 28), 200));
+                1, date(2020, 4, 25), date(2020, 4, 28), new BigDecimal("200")));
         booking.getBookedRoom().add(createBookedRoom(
-                5, date(2020, Calendar.APRIL, 25), date(2020, Calendar.APRIL, 28), 200));
+                5, date(2020, 4, 25), date(2020, 4, 28), new BigDecimal("200")));
 
         runInRollbackTransaction(() -> {
             Assert.assertTrue(bd.addBooking(booking));
             RoomDAO rd = new RoomDAO();
             ArrayList<Room> fr = rd.searchFreeRoom(
-                    date(2020, Calendar.APRIL, 24),
-                    date(2020, Calendar.APRIL, 27));
+                    date(2020, 4, 24),
+                    date(2020, 4, 27));
             Assert.assertNotNull(fr);
             for (Room r : fr) {
                 Assert.assertNotEquals(1, r.getId());
@@ -114,7 +114,7 @@ public class BookingDaoTest extends DaoTestSupport {
         // Exception: client does not exist in DB
         Booking booking = createBooking(2, 9999);
         booking.getBookedRoom().add(createBookedRoom(
-                1, date(2020, Calendar.APRIL, 25), date(2020, Calendar.APRIL, 28), 200));
+                1, date(2020, 4, 25), date(2020, 4, 28), new BigDecimal("200")));
 
         runInRollbackTransaction(() -> Assert.assertFalse(bd.addBooking(booking)));
     }
@@ -124,19 +124,65 @@ public class BookingDaoTest extends DaoTestSupport {
         // Exception: room does not exist in DB
         Booking booking = createBooking(2, 6);
         booking.getBookedRoom().add(createBookedRoom(
-                9999, date(2020, Calendar.APRIL, 25), date(2020, Calendar.APRIL, 28), 200));
+                9999, date(2020, 4, 25), date(2020, 4, 28), new BigDecimal("200")));
 
         runInRollbackTransaction(() -> Assert.assertFalse(bd.addBooking(booking)));
+    }
+
+    @Test
+    public void testAddBookingSavepointPreservesExternalTransaction() {
+        runInRollbackTransaction(() -> {
+            RoomDAO rd = new RoomDAO();
+            ArrayList<Room> rooms = rd.searchRoom("102");
+            Assert.assertFalse(rooms.isEmpty());
+            Room room102 = rooms.get(0);
+            room102.setDes("updated before failing booking");
+            Assert.assertTrue(rd.updateRoom(room102));
+
+            // Failing booking (room 1 already booked during 30/04 - 02/05/2020)
+            Booking failingBooking = createBooking(2, 6);
+            failingBooking.getBookedRoom().add(createBookedRoom(
+                    1, date(2020, 4, 28), date(2020, 5, 1), new BigDecimal("200")));
+            Assert.assertFalse(bd.addBooking(failingBooking));
+
+            // Prior update in the external transaction must still be intact
+            ArrayList<Room> after = rd.searchRoom("102");
+            Assert.assertEquals("updated before failing booking", after.get(0).getDes());
+        });
+    }
+
+    @Test
+    public void testGetBookingOfRoomPreservesDateTimeHoursMinutes() {
+        runInRollbackTransaction(() -> {
+            Booking booking = createBooking(2, 6);
+            BookedRoom br = createBookedRoom(
+                    2,
+                    dateTime(2020, 8, 10, 14, 30),
+                    dateTime(2020, 8, 12, 11, 15),
+                    new BigDecimal("250"));
+            br.setChecked(true);
+            booking.getBookedRoom().add(br);
+            Assert.assertTrue(bd.addBooking(booking));
+
+            ArrayList<Booking> found = bd.getBookingOfRoom(
+                    2, date(2020, 8, 1), date(2020, 8, 20));
+            Assert.assertEquals(1, found.size());
+            BookedRoom loaded = found.get(0).getBookedRoom().get(0);
+            Assert.assertEquals(14, loaded.getCheckin().getHour());
+            Assert.assertEquals(30, loaded.getCheckin().getMinute());
+            Assert.assertEquals(11, loaded.getCheckout().getHour());
+            Assert.assertEquals(15, loaded.getCheckout().getMinute());
+        });
     }
 
     @Test
     public void testGetBillofRoom1() {
         // Standard: 1 booked, startDate < checkin < checkout < endDate
         ArrayList<Booking> lbk = bd.getBookingOfRoom(
-                1, date(2020, Calendar.MAY, 4), date(2020, Calendar.MAY, 11));
+                1, date(2020, 5, 4), date(2020, 5, 11));
         Assert.assertNotNull(lbk);
         Assert.assertEquals(1, lbk.size());
-        Assert.assertEquals(950f, lbk.get(0).getTotal(), 0.00001f);
+        assertMoneyEquals(new BigDecimal("950"), lbk.get(0).getTotal());
         Assert.assertEquals("Tom", lbk.get(0).getClient().getName());
     }
 
@@ -144,10 +190,10 @@ public class BookingDaoTest extends DaoTestSupport {
     public void testGetBillofRoom2() {
         // Standard: 1 booked, checkin < startDate < checkout < endDate
         ArrayList<Booking> lbk = bd.getBookingOfRoom(
-                1, date(2020, Calendar.MAY, 7), date(2020, Calendar.MAY, 11));
+                1, date(2020, 5, 7), date(2020, 5, 11));
         Assert.assertNotNull(lbk);
         Assert.assertEquals(1, lbk.size());
-        Assert.assertEquals(570f, lbk.get(0).getTotal(), 0.00001f);
+        assertMoneyEquals(new BigDecimal("570"), lbk.get(0).getTotal());
         Assert.assertEquals("Tom", lbk.get(0).getClient().getName());
     }
 
@@ -155,23 +201,24 @@ public class BookingDaoTest extends DaoTestSupport {
     public void testGetBillofRoom3() {
         // Standard: 1 booked, startDate < checkin < endDate < checkout
         ArrayList<Booking> lbk = bd.getBookingOfRoom(
-                1, date(2020, Calendar.MAY, 4), date(2020, Calendar.MAY, 7));
+                1, date(2020, 5, 4), date(2020, 5, 7));
         Assert.assertNotNull(lbk);
         Assert.assertEquals(1, lbk.size());
-        Assert.assertEquals(380f, lbk.get(0).getTotal(), 0.00001f);
+        assertMoneyEquals(new BigDecimal("380"), lbk.get(0).getTotal());
         Assert.assertEquals("Tom", lbk.get(0).getClient().getName());
     }
 
     @Test
     public void testGetBillofRoom4() {
         // Standard: 2 bookings within [startDate, endDate]
+        // Pierre: 2d * 200 + 2*10 used service = 420; Tom: 5d * 190 = 950
         ArrayList<Booking> lbk = bd.getBookingOfRoom(
-                1, date(2020, Calendar.APRIL, 28), date(2020, Calendar.MAY, 11));
+                1, date(2020, 4, 28), date(2020, 5, 11));
         Assert.assertNotNull(lbk);
         Assert.assertEquals(2, lbk.size());
-        Assert.assertEquals(400f, lbk.get(0).getTotal(), 0.00001f);
+        assertMoneyEquals(new BigDecimal("420"), lbk.get(0).getTotal());
         Assert.assertEquals("Pierre", lbk.get(0).getClient().getName());
-        Assert.assertEquals(950f, lbk.get(1).getTotal(), 0.00001f);
+        assertMoneyEquals(new BigDecimal("950"), lbk.get(1).getTotal());
         Assert.assertEquals("Tom", lbk.get(1).getClient().getName());
     }
 
@@ -179,7 +226,7 @@ public class BookingDaoTest extends DaoTestSupport {
     public void testGetBillofRoom5() {
         // Exception: 0 bookings (checkin < checkout <= startDate < endDate)
         ArrayList<Booking> lbk = bd.getBookingOfRoom(
-                1, date(2020, Calendar.MAY, 10), date(2020, Calendar.MAY, 11));
+                1, date(2020, 5, 10), date(2020, 5, 11));
         Assert.assertNotNull(lbk);
         Assert.assertEquals(0, lbk.size());
     }
@@ -188,7 +235,7 @@ public class BookingDaoTest extends DaoTestSupport {
     public void testGetBillofRoom6() {
         // Exception: 0 bookings (startDate < endDate <= checkin < checkout)
         ArrayList<Booking> lbk = bd.getBookingOfRoom(
-                1, date(2020, Calendar.APRIL, 1), date(2020, Calendar.APRIL, 29));
+                1, date(2020, 4, 1), date(2020, 4, 29));
         Assert.assertNotNull(lbk);
         Assert.assertEquals(0, lbk.size());
     }

@@ -1,14 +1,19 @@
 package dao;
 
+import java.math.BigDecimal;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Savepoint;
 import java.sql.Statement;
-import java.text.SimpleDateFormat;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Date;
 import model.BookedRoom;
 import model.Booking;
 import model.Client;
+import model.Service;
+import model.UsedService;
 
 public class BookingDAO extends DAO {
 
@@ -38,22 +43,24 @@ public class BookingDAO extends DAO {
         String sqlAddBookedRoom = "INSERT INTO tblBookedRoom(idbooking, idroom, checkin, checkout, price, saleoff, ischeckin) "
                 + "VALUES(?, ?, ?, ?, ?, ?, ?)";
         String sqlCheckBookedRoom = "SELECT id FROM tblBookedRoom WHERE idroom = ? AND checkout > ? AND checkin < ?";
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
         boolean result = true;
         boolean externalTransaction = false;
+        Savepoint savepoint = null;
 
         try {
             externalTransaction = !con.getAutoCommit();
             if (!externalTransaction) {
                 con.setAutoCommit(false);
+            } else {
+                savepoint = con.setSavepoint();
             }
 
-            Date bookedDate = b.getBookedDate() != null ? b.getBookedDate() : new Date();
+            LocalDateTime bookedDate = b.getBookedDate() != null ? b.getBookedDate() : LocalDateTime.now();
             try (PreparedStatement ps = con.prepareStatement(sqlAddBooking, Statement.RETURN_GENERATED_KEYS)) {
                 ps.setInt(1, b.getCreator().getId());
                 ps.setInt(2, b.getClient().getId());
-                ps.setString(3, sdf.format(bookedDate));
-                ps.setFloat(4, b.getSaleoff());
+                ps.setTimestamp(3, Timestamp.valueOf(bookedDate));
+                ps.setBigDecimal(4, b.getSaleoff());
                 ps.setString(5, b.getNote() != null ? b.getNote() : "");
                 ps.executeUpdate();
 
@@ -70,18 +77,18 @@ public class BookingDAO extends DAO {
             for (BookedRoom br : b.getBookedRoom()) {
                 if (br.getRoom() == null || br.getCheckin() == null || br.getCheckout() == null) {
                     result = false;
-                    con.rollback();
+                    rollbackTransaction(externalTransaction, savepoint);
                     return false;
                 }
                 try (PreparedStatement psCheck = con.prepareStatement(sqlCheckBookedRoom)) {
                     psCheck.setInt(1, br.getRoom().getId());
-                    psCheck.setString(2, sdf.format(br.getCheckin()));
-                    psCheck.setString(3, sdf.format(br.getCheckout()));
+                    psCheck.setTimestamp(2, Timestamp.valueOf(br.getCheckin()));
+                    psCheck.setTimestamp(3, Timestamp.valueOf(br.getCheckout()));
                     try (ResultSet rs = psCheck.executeQuery()) {
                         if (rs.next()) {
                             // Room is unavailable in this period
                             result = false;
-                            con.rollback();
+                            rollbackTransaction(externalTransaction, savepoint);
                             return false;
                         }
                     }
@@ -90,10 +97,10 @@ public class BookingDAO extends DAO {
                 try (PreparedStatement psRoom = con.prepareStatement(sqlAddBookedRoom, Statement.RETURN_GENERATED_KEYS)) {
                     psRoom.setInt(1, b.getId());
                     psRoom.setInt(2, br.getRoom().getId());
-                    psRoom.setString(3, sdf.format(br.getCheckin()));
-                    psRoom.setString(4, sdf.format(br.getCheckout()));
-                    psRoom.setFloat(5, br.getPrice());
-                    psRoom.setFloat(6, br.getSaleoff());
+                    psRoom.setTimestamp(3, Timestamp.valueOf(br.getCheckin()));
+                    psRoom.setTimestamp(4, Timestamp.valueOf(br.getCheckout()));
+                    psRoom.setBigDecimal(5, br.getPrice());
+                    psRoom.setBigDecimal(6, br.getSaleoff());
                     psRoom.setBoolean(7, br.isChecked());
                     psRoom.executeUpdate();
 
@@ -111,7 +118,7 @@ public class BookingDAO extends DAO {
         } catch (Exception e) {
             result = false;
             try {
-                con.rollback();
+                rollbackTransaction(externalTransaction, savepoint);
             } catch (Exception ex) {
                 ex.printStackTrace();
             }
@@ -129,6 +136,16 @@ public class BookingDAO extends DAO {
         return result;
     }
 
+    private void rollbackTransaction(boolean externalTransaction, Savepoint savepoint) throws SQLException {
+        if (externalTransaction) {
+            if (savepoint != null) {
+                con.rollback(savepoint);
+            }
+        } else {
+            con.rollback();
+        }
+    }
+
     /**
      * Get list of checked-in bookings involving the specified room between startDate and endDate.
      *
@@ -137,7 +154,7 @@ public class BookingDAO extends DAO {
      * @param endDate   end of statistic period
      * @return list of bookings clipped to [startDate, endDate]
      */
-    public ArrayList<Booking> getBookingOfRoom(int idroom, Date startDate, Date endDate) {
+    public ArrayList<Booking> getBookingOfRoom(int idroom, LocalDateTime startDate, LocalDateTime endDate) {
         ArrayList<Booking> result = new ArrayList<Booking>();
         if (con == null || startDate == null || endDate == null) {
             return result;
@@ -150,18 +167,17 @@ public class BookingDAO extends DAO {
                 + "WHERE a.idroom = ? AND a.ischeckin = 1 AND a.checkout > ? AND a.checkin < ? "
                 + "AND b.id = a.idbooking AND c.id = b.idclient "
                 + "ORDER BY a.checkin ASC, a.id ASC";
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
         try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, sdf.format(startDate));
-            ps.setString(2, sdf.format(endDate));
+            ps.setTimestamp(1, Timestamp.valueOf(startDate));
+            ps.setTimestamp(2, Timestamp.valueOf(endDate));
             ps.setInt(3, idroom);
-            ps.setString(4, sdf.format(startDate));
-            ps.setString(5, sdf.format(endDate));
+            ps.setTimestamp(4, Timestamp.valueOf(startDate));
+            ps.setTimestamp(5, Timestamp.valueOf(endDate));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Booking b = new Booking();
                     b.setId(rs.getInt("idbooking"));
-                    b.setSaleoff(rs.getFloat("bookingsaleoff"));
+                    b.setSaleoff(rs.getBigDecimal("bookingsaleoff"));
 
                     Client c = new Client();
                     c.setId(rs.getInt("idclient"));
@@ -173,11 +189,14 @@ public class BookingDAO extends DAO {
 
                     BookedRoom br = new BookedRoom();
                     br.setId(rs.getInt("idbookedroom"));
-                    br.setSaleoff(rs.getFloat("roomsaleoff"));
-                    br.setPrice(rs.getFloat("price"));
-                    br.setCheckin(rs.getDate("checkin"));
-                    br.setCheckout(rs.getDate("checkout"));
+                    br.setSaleoff(rs.getBigDecimal("roomsaleoff"));
+                    br.setPrice(rs.getBigDecimal("price"));
+                    Timestamp checkinTs = rs.getTimestamp("checkin");
+                    Timestamp checkoutTs = rs.getTimestamp("checkout");
+                    br.setCheckin(checkinTs != null ? checkinTs.toLocalDateTime() : null);
+                    br.setCheckout(checkoutTs != null ? checkoutTs.toLocalDateTime() : null);
                     br.setChecked(true);
+                    br.setListUsedService(getUsedServicesByBookedRoom(br.getId()));
                     b.getBookedRoom().add(br);
 
                     result.add(b);
@@ -187,5 +206,38 @@ public class BookingDAO extends DAO {
             e.printStackTrace();
         }
         return result;
+    }
+
+    private ArrayList<UsedService> getUsedServicesByBookedRoom(int bookedRoomId) throws SQLException {
+        ArrayList<UsedService> services = new ArrayList<UsedService>();
+        String sql = "SELECT us.id, us.quantity, us.price, us.saleoff, "
+                + "s.id AS idservice, s.name, s.unity, s.price AS serviceprice, s.des "
+                + "FROM tblUsedService us "
+                + "LEFT JOIN tblService s ON s.id = us.idservice "
+                + "WHERE us.idbookedroom = ? "
+                + "ORDER BY us.id ASC";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, bookedRoomId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Service s = new Service();
+                    s.setId(rs.getInt("idservice"));
+                    s.setName(rs.getString("name"));
+                    s.setUnity(rs.getString("unity"));
+                    BigDecimal servicePrice = rs.getBigDecimal("serviceprice");
+                    s.setPrice(servicePrice != null ? servicePrice : BigDecimal.ZERO);
+                    s.setDes(rs.getString("des"));
+
+                    UsedService us = new UsedService();
+                    us.setId(rs.getInt("id"));
+                    us.setService(s);
+                    us.setQuantity(rs.getInt("quantity"));
+                    us.setPrice(rs.getBigDecimal("price"));
+                    us.setSaleoff(rs.getBigDecimal("saleoff"));
+                    services.add(us);
+                }
+            }
+        }
+        return services;
     }
 }
