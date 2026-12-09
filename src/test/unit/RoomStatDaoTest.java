@@ -2,22 +2,20 @@ package test.unit;
 
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Date;
-import java.util.GregorianCalendar;
 import org.junit.Assert;
 import org.junit.Test;
 import dao.RoomStatDAO;
 import model.RoomStat;
 
-public class RoomStatDaoTest {
+public class RoomStatDaoTest extends DaoTestSupport {
+    private RoomStatDAO rsd = new RoomStatDAO();
 
     @Test
     public void testGetRoomStat1() {
         // Standard: 2 rooms with revenue in [05/05/2020, 11/05/2020]
-        RoomStatDAO rsd = new RoomStatDAO();
-        Date startDate = new GregorianCalendar(2020, Calendar.MAY, 5).getTime();
-        Date endDate = new GregorianCalendar(2020, Calendar.MAY, 11).getTime();
-        ArrayList<RoomStat> lrs = rsd.getRoomStat(startDate, endDate);
+        ArrayList<RoomStat> lrs = rsd.getRoomStat(
+                date(2020, Calendar.MAY, 5),
+                date(2020, Calendar.MAY, 11));
         Assert.assertNotNull(lrs);
         Assert.assertEquals(10, lrs.size());
         Assert.assertTrue(lrs.get(0).getName().equalsIgnoreCase("101"));
@@ -34,10 +32,9 @@ public class RoomStatDaoTest {
     @Test
     public void testGetRoomStat2() {
         // Standard: 4 rooms with revenue in [01/04/2020, 31/12/2020]
-        RoomStatDAO rsd = new RoomStatDAO();
-        Date startDate = new GregorianCalendar(2020, Calendar.APRIL, 1).getTime();
-        Date endDate = new GregorianCalendar(2020, Calendar.DECEMBER, 31).getTime();
-        ArrayList<RoomStat> lrs = rsd.getRoomStat(startDate, endDate);
+        ArrayList<RoomStat> lrs = rsd.getRoomStat(
+                date(2020, Calendar.APRIL, 1),
+                date(2020, Calendar.DECEMBER, 31));
         Assert.assertNotNull(lrs);
         Assert.assertEquals(10, lrs.size());
         Assert.assertTrue(lrs.get(0).getName().equalsIgnoreCase("101"));
@@ -60,10 +57,9 @@ public class RoomStatDaoTest {
     @Test
     public void testGetRoomStat3() {
         // Exception: no bookings in [01/07/2020, 31/12/2020]
-        RoomStatDAO rsd = new RoomStatDAO();
-        Date startDate = new GregorianCalendar(2020, Calendar.JULY, 1).getTime();
-        Date endDate = new GregorianCalendar(2020, Calendar.DECEMBER, 31).getTime();
-        ArrayList<RoomStat> lrs = rsd.getRoomStat(startDate, endDate);
+        ArrayList<RoomStat> lrs = rsd.getRoomStat(
+                date(2020, Calendar.JULY, 1),
+                date(2020, Calendar.DECEMBER, 31));
         Assert.assertNotNull(lrs);
         Assert.assertEquals(10, lrs.size());
         Assert.assertTrue(lrs.get(0).getName().equalsIgnoreCase("101"));

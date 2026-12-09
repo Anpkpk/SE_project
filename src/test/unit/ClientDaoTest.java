@@ -1,14 +1,12 @@
 package test.unit;
 
-import java.sql.Connection;
 import java.util.ArrayList;
 import org.junit.Assert;
 import org.junit.Test;
 import dao.ClientDAO;
-import dao.DAO;
 import model.Client;
 
-public class ClientDaoTest {
+public class ClientDaoTest extends DaoTestSupport {
     private ClientDAO cd = new ClientDAO();
 
     @Test
@@ -31,11 +29,10 @@ public class ClientDaoTest {
 
     @Test
     public void testAddClient() {
-        Connection con = DAO.con;
         Client client = new Client("Test Client Unit", "999999", "Ha Noi",
                 "0999999999", "testunit@gmail.com", "JUnit test client");
-        try {
-            con.setAutoCommit(false);
+
+        runInRollbackTransaction(() -> {
             Assert.assertTrue(cd.addClient(client));
             Assert.assertTrue(client.getId() > 0);
 
@@ -43,18 +40,6 @@ public class ClientDaoTest {
             Assert.assertNotNull(found);
             Assert.assertEquals(1, found.size());
             Assert.assertEquals("999999", found.get(0).getIdCard());
-        } catch (Exception e) {
-            e.printStackTrace();
-            Assert.fail(e.getMessage());
-        } finally {
-            try {
-                if (con != null && !con.getAutoCommit()) {
-                    con.rollback();
-                    con.setAutoCommit(true);
-                }
-            } catch (Exception ex) {
-                ex.printStackTrace();
-            }
-        }
+        });
     }
 }

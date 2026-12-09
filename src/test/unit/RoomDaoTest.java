@@ -1,17 +1,13 @@
 package test.unit;
 
-import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Date;
-import java.util.GregorianCalendar;
 import org.junit.Assert;
 import org.junit.Test;
-import dao.DAO;
 import dao.RoomDAO;
 import model.Room;
 
-public class RoomDaoTest {
+public class RoomDaoTest extends DaoTestSupport {
     private RoomDAO rd = new RoomDAO();
 
     @Test
@@ -36,9 +32,8 @@ public class RoomDaoTest {
         ArrayList<Room> listRoom = rd.searchRoom(key);
         Assert.assertNotNull(listRoom);
         Assert.assertEquals(6, listRoom.size());
-        for (int i = 0; i < listRoom.size(); i++) {
-            Assert.assertTrue(listRoom.get(i).getName().toLowerCase()
-                    .contains(key.toLowerCase()));
+        for (Room room : listRoom) {
+            Assert.assertTrue(room.getName().toLowerCase().contains(key.toLowerCase()));
         }
     }
 
@@ -48,21 +43,19 @@ public class RoomDaoTest {
         ArrayList<Room> listRoom = rd.searchRoom(key);
         Assert.assertNotNull(listRoom);
         Assert.assertEquals(2, listRoom.size());
-        for (int i = 0; i < listRoom.size(); i++) {
-            Assert.assertTrue(listRoom.get(i).getName().toLowerCase()
-                    .contains(key.toLowerCase()));
+        for (Room room : listRoom) {
+            Assert.assertTrue(room.getName().toLowerCase().contains(key.toLowerCase()));
         }
     }
 
     @Test
     public void testUpdateRoom() {
-        Connection con = DAO.con;
         String newType = "test type";
         String newDes = "test des";
         float newPrice = 5f;
         String key = "102";
-        try {
-            con.setAutoCommit(false);
+
+        runInRollbackTransaction(() -> {
             ArrayList<Room> lr = rd.searchRoom(key);
             Assert.assertFalse(lr.isEmpty());
             lr.get(0).setType(newType);
@@ -71,25 +64,12 @@ public class RoomDaoTest {
             Assert.assertTrue(rd.updateRoom(lr.get(0)));
 
             // Verify updated row inside uncommitted transaction
-            lr.clear();
-            lr = rd.searchRoom(key);
-            Assert.assertTrue(lr.get(0).getName().contains(key));
-            Assert.assertEquals(newType, lr.get(0).getType());
-            Assert.assertEquals(newPrice, lr.get(0).getPrice(), 0.000001f);
-            Assert.assertEquals(newDes, lr.get(0).getDes());
-        } catch (Exception e) {
-            e.printStackTrace();
-            Assert.fail(e.getMessage());
-        } finally {
-            try {
-                if (con != null && !con.getAutoCommit()) {
-                    con.rollback();
-                    con.setAutoCommit(true);
-                }
-            } catch (Exception ex) {
-                ex.printStackTrace();
-            }
-        }
+            ArrayList<Room> updated = rd.searchRoom(key);
+            Assert.assertTrue(updated.get(0).getName().contains(key));
+            Assert.assertEquals(newType, updated.get(0).getType());
+            Assert.assertEquals(newPrice, updated.get(0).getPrice(), 0.000001f);
+            Assert.assertEquals(newDes, updated.get(0).getDes());
+        });
     }
 
     @Test
@@ -101,71 +81,71 @@ public class RoomDaoTest {
 
     @Test
     public void testSearchFreeRoom1() {
-        Date checkin = new GregorianCalendar(2020, Calendar.APRIL, 28).getTime();
-        Date checkout = new GregorianCalendar(2020, Calendar.APRIL, 30).getTime();
-        ArrayList<Room> listRoom = rd.searchFreeRoom(checkin, checkout);
+        ArrayList<Room> listRoom = rd.searchFreeRoom(
+                date(2020, Calendar.APRIL, 28),
+                date(2020, Calendar.APRIL, 30));
         Assert.assertNotNull(listRoom);
         Assert.assertEquals(10, listRoom.size());
     }
 
     @Test
     public void testSearchFreeRoom2() {
-        Date checkin = new GregorianCalendar(2020, Calendar.APRIL, 28).getTime();
-        Date checkout = new GregorianCalendar(2020, Calendar.MAY, 1).getTime();
-        ArrayList<Room> listRoom = rd.searchFreeRoom(checkin, checkout);
+        ArrayList<Room> listRoom = rd.searchFreeRoom(
+                date(2020, Calendar.APRIL, 28),
+                date(2020, Calendar.MAY, 1));
         Assert.assertNotNull(listRoom);
         Assert.assertEquals(7, listRoom.size());
-        for (int i = 0; i < listRoom.size(); i++) {
-            Assert.assertFalse(listRoom.get(i).getId() == 1);
-            Assert.assertFalse(listRoom.get(i).getId() == 3);
-            Assert.assertFalse(listRoom.get(i).getId() == 5);
+        for (Room room : listRoom) {
+            Assert.assertNotEquals(1, room.getId());
+            Assert.assertNotEquals(3, room.getId());
+            Assert.assertNotEquals(5, room.getId());
         }
     }
 
     @Test
     public void testSearchFreeRoom3() {
-        Date checkin = new GregorianCalendar(2020, Calendar.MAY, 1).getTime();
-        Date checkout = new GregorianCalendar(2020, Calendar.MAY, 6).getTime();
-        ArrayList<Room> listRoom = rd.searchFreeRoom(checkin, checkout);
+        ArrayList<Room> listRoom = rd.searchFreeRoom(
+                date(2020, Calendar.MAY, 1),
+                date(2020, Calendar.MAY, 6));
         Assert.assertNotNull(listRoom);
         Assert.assertEquals(7, listRoom.size());
-        for (int i = 0; i < listRoom.size(); i++) {
-            Assert.assertFalse(listRoom.get(i).getId() == 1);
-            Assert.assertFalse(listRoom.get(i).getId() == 3);
-            Assert.assertFalse(listRoom.get(i).getId() == 5);
+        for (Room room : listRoom) {
+            Assert.assertNotEquals(1, room.getId());
+            Assert.assertNotEquals(3, room.getId());
+            Assert.assertNotEquals(5, room.getId());
         }
     }
 
     @Test
     public void testSearchFreeRoom4() {
-        Date checkin = new GregorianCalendar(2020, Calendar.MAY, 2).getTime();
-        Date checkout = new GregorianCalendar(2020, Calendar.MAY, 5).getTime();
-        ArrayList<Room> listRoom = rd.searchFreeRoom(checkin, checkout);
+        ArrayList<Room> listRoom = rd.searchFreeRoom(
+                date(2020, Calendar.MAY, 2),
+                date(2020, Calendar.MAY, 5));
         Assert.assertNotNull(listRoom);
         Assert.assertEquals(8, listRoom.size());
-        for (int i = 0; i < listRoom.size(); i++) {
-            Assert.assertFalse(listRoom.get(i).getId() == 3);
-            Assert.assertFalse(listRoom.get(i).getId() == 5);
+        for (Room room : listRoom) {
+            Assert.assertNotEquals(3, room.getId());
+            Assert.assertNotEquals(5, room.getId());
         }
     }
 
     @Test
     public void testSearchFreeRoom5() {
-        Date checkin = new GregorianCalendar(2020, Calendar.MAY, 9).getTime();
-        Date checkout = new GregorianCalendar(2020, Calendar.MAY, 11).getTime();
-        ArrayList<Room> listRoom = rd.searchFreeRoom(checkin, checkout);
+        ArrayList<Room> listRoom = rd.searchFreeRoom(
+                date(2020, Calendar.MAY, 9),
+                date(2020, Calendar.MAY, 11));
         Assert.assertNotNull(listRoom);
         Assert.assertEquals(9, listRoom.size());
-        for (int i = 0; i < listRoom.size(); i++) {
-            Assert.assertFalse(listRoom.get(i).getId() == 1);
+        for (Room room : listRoom) {
+            Assert.assertNotEquals(1, room.getId());
         }
     }
 
     @Test
     public void testSearchFreeRoom6() {
-        Date checkin = new GregorianCalendar(2020, Calendar.MAY, 11).getTime();
-        Date checkout = new GregorianCalendar(2020, Calendar.MAY, 13).getTime();
-        ArrayList<Room> listRoom = rd.searchFreeRoom(checkin, checkout);
+        ArrayList<Room> listRoom = rd.searchFreeRoom(
+                date(2020, Calendar.MAY, 11),
+                date(2020, Calendar.MAY, 13));
         Assert.assertNotNull(listRoom);
         Assert.assertEquals(10, listRoom.size());
     }
