@@ -62,3 +62,27 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 *~
+
+# latex/
+.tmp/
+
+# LaTeX build files
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.lof
+*.log
+*.lot
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.fdb_latexmk
+*.fls
+*.nav
+*.snm
+*.vrb
+
+# Latex generated folders
+latex/_minted*
