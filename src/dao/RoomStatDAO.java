@@ -25,7 +25,7 @@ public class RoomStatDAO extends DAO {
      */
     public ArrayList<RoomStat> getRoomStat(LocalDateTime startDate, LocalDateTime endDate) {
         ArrayList<RoomStat> result = new ArrayList<RoomStat>();
-        if (con == null || startDate == null || endDate == null) {
+        if (con == null || startDate == null || endDate == null || !startDate.isBefore(endDate)) {
             return result;
         }
         String sql = "SELECT a.id, a.name, a.type, a.price, a.des, "

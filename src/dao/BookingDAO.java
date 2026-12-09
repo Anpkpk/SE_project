@@ -23,26 +23,23 @@ public class BookingDAO extends DAO {
 
     /**
      * Insert a new booking into the database, including its booked rooms,
-     * within a single transaction.
-     *
-     * Automatically detects whether a transaction was already started by the caller
-     * (e.g. JUnit test rollback mode) so both UI commits and JUnit rollbacks work
-     * without commenting out code.
+     * within a single transaction using row-level locking (SELECT ... FOR UPDATE).
      *
      * @param b booking to persist
-     * @return true if added successfully, false if any room is unavailable or error occurs
+     * @return true if added successfully, false if validation fails, any room is unavailable, or error occurs
      */
     public boolean addBooking(Booking b) {
-        if (con == null || b == null || b.getCreator() == null || b.getClient() == null
-                || b.getBookedRoom() == null || b.getBookedRoom().isEmpty()) {
+        if (!isValidBooking(b)) {
             return false;
         }
 
         String sqlAddBooking = "INSERT INTO tblBooking(idcreator, idclient, bookingdate, saleoff, note) "
                 + "VALUES(?, ?, ?, ?, ?)";
+        String sqlLockRoom = "SELECT id FROM tblRoom WHERE id = ? FOR UPDATE";
+        String sqlCheckBookedRoom = "SELECT id FROM tblBookedRoom "
+                + "WHERE idroom = ? AND checkout > ? AND checkin < ? FOR UPDATE";
         String sqlAddBookedRoom = "INSERT INTO tblBookedRoom(idbooking, idroom, checkin, checkout, price, saleoff, ischeckin) "
                 + "VALUES(?, ?, ?, ?, ?, ?, ?)";
-        String sqlCheckBookedRoom = "SELECT id FROM tblBookedRoom WHERE idroom = ? AND checkout > ? AND checkin < ?";
         boolean result = true;
         boolean externalTransaction = false;
         Savepoint savepoint = null;
@@ -60,7 +57,7 @@ public class BookingDAO extends DAO {
                 ps.setInt(1, b.getCreator().getId());
                 ps.setInt(2, b.getClient().getId());
                 ps.setTimestamp(3, Timestamp.valueOf(bookedDate));
-                ps.setBigDecimal(4, b.getSaleoff());
+                ps.setBigDecimal(4, b.getSaleoff() != null ? b.getSaleoff() : BigDecimal.ZERO);
                 ps.setString(5, b.getNote() != null ? b.getNote() : "");
                 ps.executeUpdate();
 
@@ -73,20 +70,25 @@ public class BookingDAO extends DAO {
                 }
             }
 
-            // Validate availability and insert each booked room
+            // Lock each room row, validate availability, and insert each booked room
             for (BookedRoom br : b.getBookedRoom()) {
-                if (br.getRoom() == null || br.getCheckin() == null || br.getCheckout() == null) {
-                    result = false;
-                    rollbackTransaction(externalTransaction, savepoint);
-                    return false;
+                try (PreparedStatement psLockRoom = con.prepareStatement(sqlLockRoom)) {
+                    psLockRoom.setInt(1, br.getRoom().getId());
+                    try (ResultSet rsRoom = psLockRoom.executeQuery()) {
+                        if (!rsRoom.next()) {
+                            result = false;
+                            rollbackTransaction(externalTransaction, savepoint);
+                            return false;
+                        }
+                    }
                 }
+
                 try (PreparedStatement psCheck = con.prepareStatement(sqlCheckBookedRoom)) {
                     psCheck.setInt(1, br.getRoom().getId());
                     psCheck.setTimestamp(2, Timestamp.valueOf(br.getCheckin()));
                     psCheck.setTimestamp(3, Timestamp.valueOf(br.getCheckout()));
                     try (ResultSet rs = psCheck.executeQuery()) {
                         if (rs.next()) {
-                            // Room is unavailable in this period
                             result = false;
                             rollbackTransaction(externalTransaction, savepoint);
                             return false;
@@ -100,7 +102,7 @@ public class BookingDAO extends DAO {
                     psRoom.setTimestamp(3, Timestamp.valueOf(br.getCheckin()));
                     psRoom.setTimestamp(4, Timestamp.valueOf(br.getCheckout()));
                     psRoom.setBigDecimal(5, br.getPrice());
-                    psRoom.setBigDecimal(6, br.getSaleoff());
+                    psRoom.setBigDecimal(6, br.getSaleoff() != null ? br.getSaleoff() : BigDecimal.ZERO);
                     psRoom.setBoolean(7, br.isChecked());
                     psRoom.executeUpdate();
 
@@ -136,6 +138,26 @@ public class BookingDAO extends DAO {
         return result;
     }
 
+    private boolean isValidBooking(Booking b) {
+        if (con == null || b == null
+                || b.getCreator() == null || b.getCreator().getId() <= 0
+                || b.getClient() == null || b.getClient().getId() <= 0
+                || b.getBookedRoom() == null || b.getBookedRoom().isEmpty()
+                || (b.getSaleoff() != null && b.getSaleoff().compareTo(BigDecimal.ZERO) < 0)) {
+            return false;
+        }
+        for (BookedRoom br : b.getBookedRoom()) {
+            if (br == null || br.getRoom() == null || br.getRoom().getId() <= 0
+                    || br.getCheckin() == null || br.getCheckout() == null
+                    || !br.getCheckin().isBefore(br.getCheckout())
+                    || br.getPrice() == null || br.getPrice().compareTo(BigDecimal.ZERO) < 0
+                    || (br.getSaleoff() != null && br.getSaleoff().compareTo(BigDecimal.ZERO) < 0)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private void rollbackTransaction(boolean externalTransaction, Savepoint savepoint) throws SQLException {
         if (externalTransaction) {
             if (savepoint != null) {
@@ -156,7 +178,7 @@ public class BookingDAO extends DAO {
      */
     public ArrayList<Booking> getBookingOfRoom(int idroom, LocalDateTime startDate, LocalDateTime endDate) {
         ArrayList<Booking> result = new ArrayList<Booking>();
-        if (con == null || startDate == null || endDate == null) {
+        if (con == null || idroom <= 0 || startDate == null || endDate == null || !startDate.isBefore(endDate)) {
             return result;
         }
         String sql = "SELECT a.id AS idbookedroom, GREATEST(a.checkin, ?) AS checkin, "

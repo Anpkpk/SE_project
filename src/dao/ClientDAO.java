@@ -52,7 +52,9 @@ public class ClientDAO extends DAO {
      * @return true if inserted successfully, false otherwise
      */
     public boolean addClient(Client client) {
-        if (con == null || client == null) {
+        if (con == null || client == null
+                || client.getName() == null || client.getName().trim().isEmpty()
+                || client.getIdCard() == null || client.getIdCard().trim().isEmpty()) {
             return false;
         }
         String sql = "INSERT INTO tblClient(name, idcard, address, tel, email, note) VALUES(?, ?, ?, ?, ?, ?)";
