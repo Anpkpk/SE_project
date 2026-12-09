@@ -15,9 +15,10 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
-import dao.ClientDAO;
 import model.Booking;
 import model.Client;
+import service.ClientService;
+import view.common.BackgroundTask;
 
 public class AddClientFrm extends JFrame implements ActionListener {
     private static final long serialVersionUID = 1L;
@@ -110,31 +111,23 @@ public class AddClientFrm extends JFrame implements ActionListener {
             return;
         }
         if (btnClicked.equals(btnSave)) {
-            String name = txtName.getText().trim();
-            String idCard = txtIdCard.getText().trim();
-            if (name.isEmpty() || idCard.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Full name and ID Card are required!");
-                return;
-            }
-
             Client client = new Client();
-            client.setName(name);
-            client.setIdCard(idCard);
+            client.setName(txtName.getText().trim());
+            client.setIdCard(txtIdCard.getText().trim());
             client.setAddress(txtAddress.getText().trim());
             client.setTel(txtTel.getText().trim());
             client.setEmail(txtEmail.getText().trim());
             client.setNote(txtNote.getText().trim());
 
-            ClientDAO cd = new ClientDAO();
-            if (cd.addClient(client)) {
+            BackgroundTask.run(this, () -> {
+                new ClientService().addClient(client);
+                return null;
+            }, ignored -> {
                 booking.setClient(client);
                 JOptionPane.showMessageDialog(this, "Client added successfully!");
                 (new ConfirmFrm(booking)).setVisible(true);
                 this.dispose();
-            } else {
-                JOptionPane.showMessageDialog(this, "Failed to add client!",
-                        "Error", JOptionPane.ERROR_MESSAGE);
-            }
+            }, btnSave, btnReset, btnBack);
         }
     }
 }

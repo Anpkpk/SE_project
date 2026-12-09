@@ -1,7 +1,9 @@
 package dao;
 
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
@@ -24,7 +26,7 @@ public class BillDAO extends DAO {
      * @return true if inserted successfully, false otherwise
      */
     public boolean addBill(Bill bill) {
-        if (con == null || bill == null
+        if (bill == null
                 || bill.getBooking() == null || bill.getBooking().getId() <= 0
                 || bill.getCreator() == null || bill.getCreator().getId() <= 0
                 || bill.getAmount() == null || bill.getAmount().compareTo(BigDecimal.ZERO) < 0) {
@@ -33,7 +35,8 @@ public class BillDAO extends DAO {
         String sql = "INSERT INTO tblBill(idbooking, iduser, paymentdate, amount, paymenttype, note) "
                 + "VALUES(?, ?, ?, ?, ?, ?)";
         LocalDateTime paymentDate = bill.getPaymentDate() != null ? bill.getPaymentDate() : LocalDateTime.now();
-        try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (Connection con = getConnection();
+                PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setInt(1, bill.getBooking().getId());
             ps.setInt(2, bill.getCreator().getId());
             ps.setTimestamp(3, Timestamp.valueOf(paymentDate));
@@ -48,9 +51,8 @@ public class BillDAO extends DAO {
                 }
             }
             return true;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return false;
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to add bill for booking id=" + bill.getBooking().getId(), e);
         }
     }
 
@@ -62,16 +64,14 @@ public class BillDAO extends DAO {
      */
     public ArrayList<Bill> getBillByBooking(int idBooking) {
         ArrayList<Bill> result = new ArrayList<Bill>();
-        if (con == null) {
-            return result;
-        }
         String sql = "SELECT bl.id, bl.paymentdate, bl.amount, bl.paymenttype, bl.note, "
                 + "bl.idbooking, u.id AS iduser, u.name AS username_full, u.position "
                 + "FROM tblBill bl "
                 + "JOIN tblUser u ON u.id = bl.iduser "
                 + "WHERE bl.idbooking = ? "
                 + "ORDER BY bl.paymentdate ASC, bl.id ASC";
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
+        try (Connection con = getConnection();
+                PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, idBooking);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -96,8 +96,8 @@ public class BillDAO extends DAO {
                     result.add(bill);
                 }
             }
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to load bills of booking id=" + idBooking, e);
         }
         return result;
     }
@@ -112,7 +112,7 @@ public class BillDAO extends DAO {
      */
     public ArrayList<Bill> getBillByRoom(int idRoom, LocalDateTime startDate, LocalDateTime endDate) {
         ArrayList<Bill> result = new ArrayList<Bill>();
-        if (con == null || idRoom <= 0 || startDate == null || endDate == null || !startDate.isBefore(endDate)) {
+        if (idRoom <= 0 || startDate == null || endDate == null || !startDate.isBefore(endDate)) {
             return result;
         }
         String sql = "SELECT DISTINCT bl.id, bl.paymentdate, bl.amount, bl.paymenttype, bl.note, "
@@ -123,7 +123,8 @@ public class BillDAO extends DAO {
                 + "WHERE br.idroom = ? AND br.ischeckin = 1 "
                 + "AND br.checkout > ? AND br.checkin < ? "
                 + "ORDER BY bl.paymentdate ASC, bl.id ASC";
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
+        try (Connection con = getConnection();
+                PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, idRoom);
             ps.setTimestamp(2, Timestamp.valueOf(startDate));
             ps.setTimestamp(3, Timestamp.valueOf(endDate));
@@ -149,8 +150,8 @@ public class BillDAO extends DAO {
                     result.add(bill);
                 }
             }
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to load bills of room id=" + idRoom, e);
         }
         return result;
     }

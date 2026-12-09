@@ -26,11 +26,12 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
-import dao.RoomDAO;
 import model.BookedRoom;
 import model.Booking;
 import model.Room;
 import model.User;
+import service.RoomService;
+import view.common.BackgroundTask;
 import view.user.SellerHomeFrm;
 
 public class SearchFreeRoomFrm extends JFrame implements ActionListener {
@@ -137,47 +138,49 @@ public class SearchFreeRoomFrm extends JFrame implements ActionListener {
         if (btnClicked.equals(btnSearch)) {
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/uuuu")
                     .withResolverStyle(ResolverStyle.STRICT);
+            LocalDateTime checkin;
+            LocalDateTime checkout;
             try {
-                checkinDate = LocalDate.parse(txtCheckin.getText().trim(), formatter).atStartOfDay();
-                checkoutDate = LocalDate.parse(txtCheckout.getText().trim(), formatter).atStartOfDay();
+                checkin = LocalDate.parse(txtCheckin.getText().trim(), formatter).atStartOfDay();
+                checkout = LocalDate.parse(txtCheckout.getText().trim(), formatter).atStartOfDay();
             } catch (DateTimeParseException ex) {
                 JOptionPane.showMessageDialog(this,
                         "Invalid date format! Please enter dates in dd/MM/yyyy format (e.g. 30/04/2020).");
                 return;
             }
 
-            if (!checkinDate.isBefore(checkoutDate)) {
-                JOptionPane.showMessageDialog(this,
-                        "Check-out date must be after check-in date!");
-                return;
+            BackgroundTask.run(this, () -> new RoomService().searchFreeRoom(checkin, checkout),
+                    rooms -> showRooms(checkin, checkout, rooms), btnSearch);
+        }
+    }
+
+    private void showRooms(LocalDateTime checkin, LocalDateTime checkout, ArrayList<Room> rooms) {
+        checkinDate = checkin;
+        checkoutDate = checkout;
+        listRoom = rooms;
+
+        String[] columnNames = { "Id", "Name", "Type", "Price", "Description" };
+        String[][] value = new String[listRoom.size()][5];
+        for (int i = 0; i < listRoom.size(); i++) {
+            Room rm = listRoom.get(i);
+            value[i][0] = String.valueOf(rm.getId());
+            value[i][1] = rm.getName();
+            value[i][2] = rm.getType();
+            value[i][3] = rm.getPrice().toPlainString();
+            value[i][4] = rm.getDes();
+        }
+        DefaultTableModel model = new DefaultTableModel(value, columnNames) {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
             }
+        };
+        tblRoom.setModel(model);
 
-            RoomDAO rd = new RoomDAO();
-            listRoom = rd.searchFreeRoom(checkinDate, checkoutDate);
-
-            String[] columnNames = { "Id", "Name", "Type", "Price", "Description" };
-            String[][] value = new String[listRoom.size()][5];
-            for (int i = 0; i < listRoom.size(); i++) {
-                Room rm = listRoom.get(i);
-                value[i][0] = String.valueOf(rm.getId());
-                value[i][1] = rm.getName();
-                value[i][2] = rm.getType();
-                value[i][3] = rm.getPrice().toPlainString();
-                value[i][4] = rm.getDes();
-            }
-            DefaultTableModel model = new DefaultTableModel(value, columnNames) {
-                private static final long serialVersionUID = 1L;
-
-                @Override
-                public boolean isCellEditable(int row, int column) {
-                    return false;
-                }
-            };
-            tblRoom.setModel(model);
-
-            if (listRoom.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "No free rooms available for the selected period!");
-            }
+        if (listRoom.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No free rooms available for the selected period!");
         }
     }
 }
