@@ -20,9 +20,10 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
-import dao.ClientDAO;
 import model.Booking;
 import model.Client;
+import service.ClientService;
+import view.common.BackgroundTask;
 
 public class SearchClientFrm extends JFrame implements ActionListener {
     private static final long serialVersionUID = 1L;
@@ -118,39 +119,39 @@ public class SearchClientFrm extends JFrame implements ActionListener {
         }
         if (btnClicked.equals(btnSearch)) {
             String key = txtKey.getText();
-            if (key == null || key.trim().isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Please enter a client name keyword!");
-                return;
-            }
-            ClientDAO cd = new ClientDAO();
-            listClient = cd.searchClient(key.trim());
+            BackgroundTask.run(this, () -> new ClientService().searchClient(key),
+                    clients -> showClients(key, clients), btnSearch);
+        }
+    }
 
-            String[] columnNames = { "Id", "Name", "ID Card", "Address", "Email", "Tel", "Note" };
-            String[][] value = new String[listClient.size()][7];
-            for (int i = 0; i < listClient.size(); i++) {
-                Client c = listClient.get(i);
-                value[i][0] = String.valueOf(c.getId());
-                value[i][1] = c.getName();
-                value[i][2] = c.getIdCard();
-                value[i][3] = c.getAddress();
-                value[i][4] = c.getEmail();
-                value[i][5] = c.getTel();
-                value[i][6] = c.getNote();
-            }
-            DefaultTableModel model = new DefaultTableModel(value, columnNames) {
-                private static final long serialVersionUID = 1L;
+    private void showClients(String key, ArrayList<Client> clients) {
+        listClient = clients;
 
-                @Override
-                public boolean isCellEditable(int row, int column) {
-                    return false;
-                }
-            };
-            tblClient.setModel(model);
+        String[] columnNames = { "Id", "Name", "ID Card", "Address", "Email", "Tel", "Note" };
+        String[][] value = new String[listClient.size()][7];
+        for (int i = 0; i < listClient.size(); i++) {
+            Client c = listClient.get(i);
+            value[i][0] = String.valueOf(c.getId());
+            value[i][1] = c.getName();
+            value[i][2] = c.getIdCard();
+            value[i][3] = c.getAddress();
+            value[i][4] = c.getEmail();
+            value[i][5] = c.getTel();
+            value[i][6] = c.getNote();
+        }
+        DefaultTableModel model = new DefaultTableModel(value, columnNames) {
+            private static final long serialVersionUID = 1L;
 
-            if (listClient.isEmpty()) {
-                JOptionPane.showMessageDialog(this,
-                        "No client found matching \"" + key.trim() + "\". You can add a new client.");
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
             }
+        };
+        tblClient.setModel(model);
+
+        if (listClient.isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "No client found matching \"" + key.trim() + "\". You can add a new client.");
         }
     }
 }

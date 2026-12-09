@@ -23,12 +23,13 @@ public abstract class DaoTestSupport {
      * Execute a mutating DAO test inside an uncommitted transaction and always roll back afterward.
      */
     protected void runInRollbackTransaction(TransactionalAction action) {
-        Connection con = DAO.con;
-        Assert.assertNotNull(
-                "Database connection (DAO.con) is null. Check that MySQL is running and config/db.properties is valid.",
-                con);
         try {
-            con.setAutoCommit(false);
+            DAO.beginTransaction();
+        } catch (Exception e) {
+            Assert.fail("Cannot open a database transaction. Check that MySQL is running and "
+                    + "config/db.properties is valid: " + e.getMessage());
+        }
+        try {
             action.execute();
         } catch (AssertionError ae) {
             throw ae;
@@ -36,15 +37,17 @@ public abstract class DaoTestSupport {
             e.printStackTrace();
             Assert.fail(e.getMessage());
         } finally {
-            try {
-                if (!con.getAutoCommit()) {
-                    con.rollback();
-                    con.setAutoCommit(true);
-                }
-            } catch (Exception ex) {
-                ex.printStackTrace();
-            }
+            DAO.rollbackTransaction();
         }
+    }
+
+    /**
+     * Connection of the transaction opened by {@link #runInRollbackTransaction}, for direct SQL in tests.
+     */
+    protected Connection connection() {
+        Connection con = DAO.currentTransactionConnection();
+        Assert.assertNotNull("connection() must be called inside runInRollbackTransaction", con);
+        return con;
     }
 
     /**

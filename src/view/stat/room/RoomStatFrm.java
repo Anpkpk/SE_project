@@ -25,9 +25,10 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
-import dao.RoomStatDAO;
 import model.RoomStat;
 import model.User;
+import service.StatService;
+import view.common.BackgroundTask;
 
 public class RoomStatFrm extends JFrame implements ActionListener {
     private static final long serialVersionUID = 1L;
@@ -118,44 +119,46 @@ public class RoomStatFrm extends JFrame implements ActionListener {
         if (btnClicked.equals(btnStat)) {
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/uuuu")
                     .withResolverStyle(ResolverStyle.STRICT);
+            LocalDateTime start;
+            LocalDateTime end;
             try {
-                startDate = LocalDate.parse(txtSD.getText().trim(), formatter).atStartOfDay();
-                endDate = LocalDate.parse(txtED.getText().trim(), formatter).atStartOfDay();
+                start = LocalDate.parse(txtSD.getText().trim(), formatter).atStartOfDay();
+                end = LocalDate.parse(txtED.getText().trim(), formatter).atStartOfDay();
             } catch (DateTimeParseException ex) {
                 JOptionPane.showMessageDialog(this,
                         "Invalid date format! Please enter dates in dd/MM/yyyy format (e.g. 01/05/2020).");
                 return;
             }
 
-            if (!startDate.isBefore(endDate)) {
-                JOptionPane.showMessageDialog(this,
-                        "End date must be after start date!");
-                return;
-            }
-
-            RoomStatDAO rsd = new RoomStatDAO();
-            listRoomStat = rsd.getRoomStat(startDate, endDate);
-
-            String[] columnNames = { "No.", "Name", "Type", "Description", "Total day", "Income" };
-            String[][] value = new String[listRoomStat.size()][6];
-            for (int i = 0; i < listRoomStat.size(); i++) {
-                RoomStat rs = listRoomStat.get(i);
-                value[i][0] = String.valueOf(i + 1);
-                value[i][1] = rs.getName();
-                value[i][2] = rs.getType();
-                value[i][3] = rs.getDes();
-                value[i][4] = String.valueOf(rs.getTotalDay());
-                value[i][5] = rs.getTotalIncome().toPlainString();
-            }
-            DefaultTableModel model = new DefaultTableModel(value, columnNames) {
-                private static final long serialVersionUID = 1L;
-
-                @Override
-                public boolean isCellEditable(int row, int column) {
-                    return false;
-                }
-            };
-            tblStat.setModel(model);
+            BackgroundTask.run(this, () -> new StatService().getRoomStat(start, end),
+                    stats -> showStats(start, end, stats), btnStat);
         }
+    }
+
+    private void showStats(LocalDateTime start, LocalDateTime end, ArrayList<RoomStat> stats) {
+        startDate = start;
+        endDate = end;
+        listRoomStat = stats;
+
+        String[] columnNames = { "No.", "Name", "Type", "Description", "Total day", "Income" };
+        String[][] value = new String[listRoomStat.size()][6];
+        for (int i = 0; i < listRoomStat.size(); i++) {
+            RoomStat rs = listRoomStat.get(i);
+            value[i][0] = String.valueOf(i + 1);
+            value[i][1] = rs.getName();
+            value[i][2] = rs.getType();
+            value[i][3] = rs.getDes();
+            value[i][4] = String.valueOf(rs.getTotalDay());
+            value[i][5] = rs.getTotalIncome().toPlainString();
+        }
+        DefaultTableModel model = new DefaultTableModel(value, columnNames) {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        tblStat.setModel(model);
     }
 }

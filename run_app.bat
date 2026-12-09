@@ -33,5 +33,5 @@ if not exist "target\classes\view\user\LoginFrm.class" (
 )
 
 echo Launching Hotel Management System (LoginFrm)...
-java -cp "target\classes;lib\mysql-connector-j-8.4.0.jar" view.user.LoginFrm
+java -cp "target\classes;resources;lib\*" view.user.LoginFrm
 endlocal

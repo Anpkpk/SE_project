@@ -15,9 +15,9 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
-import dao.DAO;
-import dao.UserDAO;
 import model.User;
+import service.UserService;
+import view.common.BackgroundTask;
 
 public class LoginFrm extends JFrame implements ActionListener {
     private static final long serialVersionUID = 1L;
@@ -72,33 +72,22 @@ public class LoginFrm extends JFrame implements ActionListener {
     public void actionPerformed(ActionEvent e) {
         if ((e.getSource() instanceof JButton)
                 && (((JButton) e.getSource()).equals(btnLogin))) {
-            User user = new User();
-            user.setUsername(txtUsername.getText().trim());
-            user.setPassword(new String(txtPassword.getPassword()));
+            String username = txtUsername.getText().trim();
+            String password = new String(txtPassword.getPassword());
+            BackgroundTask.run(this, () -> new UserService().login(username, password), this::openHome, btnLogin);
+        }
+    }
 
-            UserDAO ud = new UserDAO();
-            if (DAO.con == null) {
-                JOptionPane.showMessageDialog(this,
-                        "Cannot connect to database! Please check config/db.properties and MySQL server.",
-                        "Database Error", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-
-            if (ud.checkLogin(user)) {
-                if (user.getPosition().equalsIgnoreCase("manager")) {
-                    (new ManagerHomeFrm(user)).setVisible(true);
-                    this.dispose();
-                } else if (user.getPosition().equalsIgnoreCase("seller")) {
-                    (new SellerHomeFrm(user)).setVisible(true);
-                    this.dispose();
-                } else {
-                    JOptionPane.showMessageDialog(this,
-                            "The function of the role " + user.getPosition() + " is under construction!");
-                }
-            } else {
-                JOptionPane.showMessageDialog(this,
-                        "Incorrect username and/or password!");
-            }
+    private void openHome(User user) {
+        if (user.getPosition().equalsIgnoreCase("manager")) {
+            (new ManagerHomeFrm(user)).setVisible(true);
+            this.dispose();
+        } else if (user.getPosition().equalsIgnoreCase("seller")) {
+            (new SellerHomeFrm(user)).setVisible(true);
+            this.dispose();
+        } else {
+            JOptionPane.showMessageDialog(this,
+                    "The function of the role " + user.getPosition() + " is under construction!");
         }
     }
 

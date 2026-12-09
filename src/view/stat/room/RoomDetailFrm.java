@@ -19,11 +19,12 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.table.DefaultTableModel;
-import dao.BookingDAO;
 import model.BookedRoom;
 import model.Booking;
 import model.RoomStat;
 import model.User;
+import service.BookingService;
+import view.common.BackgroundTask;
 import view.user.ManagerHomeFrm;
 
 public class RoomDetailFrm extends JFrame implements ActionListener {
@@ -55,9 +56,34 @@ public class RoomDetailFrm extends JFrame implements ActionListener {
         pnMain.add(lblRange);
         pnMain.add(Box.createRigidArea(new Dimension(0, 12)));
 
-        BookingDAO bd = new BookingDAO();
-        ArrayList<Booking> listBooking = bd.getBookingOfRoom(roomStat.getId(), startDate, endDate);
+        tblBill = new JTable();
+        JScrollPane scrollPane = new JScrollPane(tblBill);
+        scrollPane.setPreferredSize(new Dimension(640, 230));
+        pnMain.add(scrollPane);
+        pnMain.add(Box.createRigidArea(new Dimension(0, 12)));
 
+        btnOK = new JButton("OK");
+        btnBack = new JButton("Back");
+        btnOK.addActionListener(this);
+        btnBack.addActionListener(this);
+
+        JPanel pnButtons = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
+        pnButtons.add(btnOK);
+        pnButtons.add(btnBack);
+        pnMain.add(pnButtons);
+
+        this.setContentPane(pnMain);
+        this.setSize(700, 400);
+        this.setLocationRelativeTo(null);
+        this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+
+        BackgroundTask.run(this,
+                () -> new BookingService().getBookingOfRoom(roomStat.getId(), startDate, endDate),
+                this::showBookings);
+    }
+
+    private void showBookings(ArrayList<Booking> listBooking) {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
         String[] columnNames = { "No.", "Client", "Start", "End", "Price", "Days", "Income" };
         String[][] data = new String[listBooking.size() + 1][7];
         int totalDays = 0;
@@ -90,7 +116,7 @@ public class RoomDetailFrm extends JFrame implements ActionListener {
         data[summaryIdx][5] = String.valueOf(totalDays);
         data[summaryIdx][6] = totalIncome.toPlainString();
 
-        tblBill = new JTable(new DefaultTableModel(data, columnNames) {
+        tblBill.setModel(new DefaultTableModel(data, columnNames) {
             private static final long serialVersionUID = 1L;
 
             @Override
@@ -98,25 +124,6 @@ public class RoomDetailFrm extends JFrame implements ActionListener {
                 return false;
             }
         });
-        JScrollPane scrollPane = new JScrollPane(tblBill);
-        scrollPane.setPreferredSize(new Dimension(640, 230));
-        pnMain.add(scrollPane);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 12)));
-
-        btnOK = new JButton("OK");
-        btnBack = new JButton("Back");
-        btnOK.addActionListener(this);
-        btnBack.addActionListener(this);
-
-        JPanel pnButtons = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
-        pnButtons.add(btnOK);
-        pnButtons.add(btnBack);
-        pnMain.add(pnButtons);
-
-        this.setContentPane(pnMain);
-        this.setSize(700, 400);
-        this.setLocationRelativeTo(null);
-        this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
     }
 
     @Override
