@@ -1,8 +1,10 @@
 package dao;
 
 import java.math.BigDecimal;
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -22,42 +24,43 @@ public class RoomStatDAO extends DAO {
      * @param startDate start of statistic period
      * @param endDate   end of statistic period
      * @return list of RoomStat entries for all rooms
+     * @throws DataAccessException on database errors
      */
     public ArrayList<RoomStat> getRoomStat(LocalDateTime startDate, LocalDateTime endDate) {
         ArrayList<RoomStat> result = new ArrayList<RoomStat>();
-        if (con == null || startDate == null || endDate == null || !startDate.isBefore(endDate)) {
+        if (startDate == null || endDate == null || !startDate.isBefore(endDate)) {
             return result;
         }
+        // One pass over tblBookedRoom (LEFT JOIN + GROUP BY) instead of two correlated subqueries per room.
+        // Used services are pre-aggregated per booked room so the join does not multiply rows.
         String sql = "SELECT a.id, a.name, a.type, a.price, a.des, "
-                + "COALESCE((SELECT SUM(DATEDIFF(LEAST(b.checkout, ?), GREATEST(b.checkin, ?))) "
-                + "          FROM tblBookedRoom b "
-                + "          WHERE b.idroom = a.id AND b.checkout > ? AND b.checkin < ? AND b.ischeckin = 1), 0) AS days, "
-                + "COALESCE((SELECT SUM("
-                + "            DATEDIFF(LEAST(b.checkout, ?), GREATEST(b.checkin, ?)) * b.price "
-                + "            - COALESCE(b.saleoff, 0) "
-                + "            - COALESCE(bk.saleoff, 0) "
-                + "            + COALESCE((SELECT SUM(us.price * us.quantity - COALESCE(us.saleoff, 0)) "
-                + "                        FROM tblUsedService us "
-                + "                        WHERE us.idbookedroom = b.id), 0)"
-                + "          ) "
-                + "          FROM tblBookedRoom b "
-                + "          JOIN tblBooking bk ON bk.id = b.idbooking "
-                + "          WHERE b.idroom = a.id AND b.checkout > ? AND b.checkin < ? AND b.ischeckin = 1), 0) AS income "
+                + "COALESCE(SUM(DATEDIFF(LEAST(b.checkout, ?), GREATEST(b.checkin, ?))), 0) AS days, "
+                + "COALESCE(SUM("
+                + "    DATEDIFF(LEAST(b.checkout, ?), GREATEST(b.checkin, ?)) * b.price "
+                + "    - COALESCE(b.saleoff, 0) "
+                + "    - COALESCE(bk.saleoff, 0) "
+                + "    + COALESCE(us.total, 0)"
+                + "), 0) AS income "
                 + "FROM tblRoom a "
+                + "LEFT JOIN tblBookedRoom b ON b.idroom = a.id AND b.ischeckin = 1 "
+                + "    AND b.checkout > ? AND b.checkin < ? "
+                + "LEFT JOIN tblBooking bk ON bk.id = b.idbooking "
+                + "LEFT JOIN (SELECT idbookedroom, SUM(price * quantity - COALESCE(saleoff, 0)) AS total "
+                + "           FROM tblUsedService GROUP BY idbookedroom) us ON us.idbookedroom = b.id "
+                + "GROUP BY a.id, a.name, a.type, a.price, a.des "
                 + "ORDER BY income DESC, days DESC, a.id ASC";
         Timestamp startTs = Timestamp.valueOf(startDate);
         Timestamp endTs = Timestamp.valueOf(endDate);
         long periodDays = calculatePeriodDays(startDate, endDate);
 
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
+        try (Connection con = getConnection();
+                PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setTimestamp(1, endTs);
             ps.setTimestamp(2, startTs);
-            ps.setTimestamp(3, startTs);
-            ps.setTimestamp(4, endTs);
-            ps.setTimestamp(5, endTs);
-            ps.setTimestamp(6, startTs);
-            ps.setTimestamp(7, startTs);
-            ps.setTimestamp(8, endTs);
+            ps.setTimestamp(3, endTs);
+            ps.setTimestamp(4, startTs);
+            ps.setTimestamp(5, startTs);
+            ps.setTimestamp(6, endTs);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     RoomStat r = new RoomStat();
@@ -76,8 +79,8 @@ public class RoomStatDAO extends DAO {
                     result.add(r);
                 }
             }
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to compute room statistics from " + startDate + " to " + endDate, e);
         }
         return result;
     }

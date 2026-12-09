@@ -13,7 +13,9 @@ cnpm/
 ├── pom.xml                          # Cấu hình Maven (Java 8, MySQL Connector/J, JUnit 4)
 ├── .project / .classpath            # Metadata import trực tiếp vào Eclipse
 ├── config/
-│   └── db.properties                # Cấu hình kết nối MySQL (URL, user, password)
+│   └── db.properties                # Cấu hình kết nối MySQL (URL, user, password, db.pool.*)
+├── resources/
+│   └── logback.xml                  # Cấu hình logging (console + logs/hotel.log)
 ├── docs/
 │   └── BlackboxTestCases.md         # Kế hoạch & kịch bản kiểm thử hộp đen (Mục 9.5.3)
 ├── sql/
@@ -32,15 +34,25 @@ cnpm/
     │   ├── BookedRoom.java
     │   ├── Booking.java
     │   └── Bill.java
-    ├── dao/                         # 7 lớp truy cập dữ liệu (DAO)
-    │   ├── DAO.java
+    ├── dao/                         # Lớp truy cập dữ liệu (DAO)
+    │   ├── DAO.java                 # Lớp cha: lấy connection từ pool, transaction theo thread
+    │   ├── ConnectionPool.java      # HikariCP connection pool
+    │   ├── DataAccessException.java # Lỗi CSDL (phân biệt với "không có dữ liệu")
     │   ├── UserDAO.java
     │   ├── RoomDAO.java
     │   ├── ClientDAO.java
     │   ├── BookingDAO.java
     │   ├── RoomStatDAO.java
     │   └── BillDAO.java
+    ├── service/                     # Tầng nghiệp vụ giữa View và DAO
+    │   ├── BusinessException.java   # Vi phạm quy tắc nghiệp vụ (hiển thị cho người dùng)
+    │   ├── UserService.java
+    │   ├── RoomService.java
+    │   ├── ClientService.java
+    │   ├── BookingService.java
+    │   └── StatService.java
     ├── view/
+    │   ├── common/BackgroundTask.java # Chạy service bằng SwingWorker, không chặn EDT
     │   ├── user/                    # Giao diện đăng nhập & trang chủ theo vai trò
     │   │   ├── LoginFrm.java        # (Main class khởi chạy ứng dụng)
     │   │   ├── ManagerHomeFrm.java
@@ -76,6 +88,11 @@ cnpm/
 4. **`BookingDAO.addBooking()`**: Tự động phát hiện transaction bên ngoài (`!con.getAutoCommit()`), nhờ vậy vừa **commit thật** khi chạy ứng dụng Swing, vừa **rollback sạch** khi chạy JUnit mà không cần comment/uncomment `con.commit()` thủ công như giáo trình.
 5. **Hoàn thiện toàn bộ các lớp tầng giao diện bài tập sinh viên**: `SellerHomeFrm`, `SearchFreeRoomFrm`, `SearchClientFrm`, `AddClientFrm`, `ConfirmFrm`, `SelectStatFrm`, `RoomStatFrm`, `RoomDetailFrm`.
 6. **Hoàn thiện đầy đủ các lớp Model & Test trong Hình 9.5**: `Hotel`, `Service`, `UsedService`, `Bill`, `BookedRoom`, `Booking`, `Client`, `RoomStat`, `BillDAO`, `ClientDaoTest`, `BillDaoTest`.
+7. **Kiến trúc & hiệu năng**:
+   - Bỏ `static Connection con`; mỗi thao tác DAO mượn connection từ **HikariCP** và trả lại bằng `try-with-resources`. Nhiều thao tác cần chung transaction dùng `DAO.beginTransaction()` / `commitTransaction()` / `rollbackTransaction()` (gắn theo thread).
+   - Logging bằng **SLF4J + Logback**; DAO ném `DataAccessException` khi lỗi CSDL thay vì `printStackTrace()` rồi trả về `false`/danh sách rỗng.
+   - Tầng `service/` chứa quy tắc nghiệp vụ; các Form gọi service qua `SwingWorker` (`BackgroundTask`) nên giao diện không bị đơ khi truy vấn.
+   - `RoomStatDAO` dùng `LEFT JOIN` + `GROUP BY` thay cho subquery tương quan; thêm index `idx_bookedroom_room_dates`, `idx_room_name`, `idx_client_name` trong `hotel_schema.sql` (CSDL cũ cần chạy lại `init_db`).
 
 ---
 
@@ -85,7 +102,7 @@ cnpm/
 - **Eclipse Temurin JDK 17**: `C:\Users\OS\tools\jdk-17` (`JAVA_HOME`)
 - **Apache Maven 3.9.16**: `C:\Users\OS\tools\maven` (`MAVEN_HOME`)
 - **MySQL 8.4.11 Community Server**: `C:\Users\OS\tools\mysql` (`MYSQL_HOME`, cổng `3306`, user `root`, mật khẩu rỗng)
-- Thư viện JAR cho Eclipse/IDE đã chép sẵn trong `lib/` (`mysql-connector-j-8.4.0.jar`, `junit-4.13.2.jar`, `hamcrest-core-1.3.jar`).
+- Thư viện JAR cho Eclipse/IDE đã chép sẵn trong `lib/` (`mysql-connector-j-8.4.0.jar`, `HikariCP-5.1.0.jar`, `slf4j-api-2.0.16.jar`, `logback-classic-1.5.12.jar`, `logback-core-1.5.12.jar`, `junit-4.13.2.jar`, `hamcrest-core-1.3.jar`).
 
 ### Chạy nhanh bằng file `.bat`
 1. **Khởi động MySQL Server** (nếu chưa chạy): double-click `start_mysql.bat` (dừng bằng `stop_mysql.bat`).

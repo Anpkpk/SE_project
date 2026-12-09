@@ -31,7 +31,7 @@ javac --release 17 -encoding UTF-8 -d target/classes -cp "lib/*" "${MAIN_SOURCES
 javac --release 17 -encoding UTF-8 -d target/test-classes -cp "target/classes:lib/*" "${TEST_SOURCES[@]}"
 
 if [ "${1:-}" = "--model-only" ]; then
-    TEST_CLASSES=("test.unit.ModelCalculationTest")
+    TEST_CLASSES=("test.unit.ModelCalculationTest" "test.unit.ServiceTest")
 elif [ "$#" -gt 0 ]; then
     TEST_CLASSES=("$@")
 else
@@ -43,7 +43,9 @@ else
         "test.unit.BookingDaoTest"
         "test.unit.RoomStatDaoTest"
         "test.unit.BillDaoTest"
+        "test.unit.ConnectionPoolTest"
+        "test.unit.ServiceTest"
     )
 fi
 
-exec java -cp "target/test-classes:target/classes:lib/*" org.junit.runner.JUnitCore "${TEST_CLASSES[@]}"
+exec java -cp "target/test-classes:target/classes:resources:lib/*" org.junit.runner.JUnitCore "${TEST_CLASSES[@]}"

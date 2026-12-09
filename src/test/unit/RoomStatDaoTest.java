@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import org.junit.Assert;
 import org.junit.Test;
 import dao.BookingDAO;
-import dao.DAO;
 import dao.RoomStatDAO;
 import model.BookedRoom;
 import model.Booking;
@@ -104,7 +103,7 @@ public class RoomStatDaoTest extends DaoTestSupport {
             Assert.assertTrue(bd.addBooking(booking));
 
             // Add used service: 2 * 10 - 5 = 15 => 700 + 15 - 30 = 685
-            try (PreparedStatement ps = DAO.con.prepareStatement(
+            try (PreparedStatement ps = connection().prepareStatement(
                     "INSERT INTO tblUsedService(idbookedroom, idservice, quantity, price, saleoff) VALUES (?, ?, ?, ?, ?)")) {
                 ps.setInt(1, br.getId());
                 ps.setInt(2, 1);
@@ -133,5 +132,62 @@ public class RoomStatDaoTest extends DaoTestSupport {
             assertMoneyEquals(new BigDecimal("685"), room102Stat.getTotalIncome());
             assertMoneyEquals(room102Stat.getTotalIncome(), detailTotal);
         });
+    }
+
+    @Test
+    public void testRoomStatWithMultipleBookingsAndServicesDoesNotDuplicateRows() {
+        // Room 102 gets 2 checked-in stays; the first one has 2 used services.
+        // The JOIN-based query must not count a stay once per used service.
+        runInRollbackTransaction(() -> {
+            BookingDAO bd = new BookingDAO();
+            BookedRoom first = addCheckedInStay(bd, 2, date(2020, 9, 1), date(2020, 9, 3), "100"); // 200
+            addCheckedInStay(bd, 2, date(2020, 9, 5), date(2020, 9, 6), "100"); // 100
+
+            try (PreparedStatement ps = connection().prepareStatement(
+                    "INSERT INTO tblUsedService(idbookedroom, idservice, quantity, price, saleoff) VALUES (?, ?, ?, ?, 0)")) {
+                ps.setInt(1, first.getId());
+                ps.setInt(2, 1);
+                ps.setInt(3, 2);
+                ps.setBigDecimal(4, new BigDecimal("10")); // 20
+                ps.executeUpdate();
+                ps.setInt(2, 2);
+                ps.setInt(3, 1);
+                ps.setBigDecimal(4, new BigDecimal("5")); // 5
+                ps.executeUpdate();
+            }
+
+            RoomStat room102 = rsd.getRoomStat(date(2020, 9, 1), date(2020, 9, 30)).stream()
+                    .filter(r -> r.getId() == 2)
+                    .findFirst()
+                    .orElse(null);
+            Assert.assertNotNull(room102);
+            Assert.assertEquals(3, room102.getTotalDay());
+            assertMoneyEquals(new BigDecimal("325"), room102.getTotalIncome());
+        });
+    }
+
+    private BookedRoom addCheckedInStay(BookingDAO bd, int roomId, LocalDateTime checkin, LocalDateTime checkout,
+            String price) {
+        Booking booking = new Booking();
+        booking.setSaleoff(BigDecimal.ZERO);
+        User creator = new User();
+        creator.setId(2);
+        booking.setCreator(creator);
+        Client client = new Client();
+        client.setId(6);
+        booking.setClient(client);
+
+        Room room = new Room();
+        room.setId(roomId);
+        BookedRoom br = new BookedRoom();
+        br.setRoom(room);
+        br.setCheckin(checkin);
+        br.setCheckout(checkout);
+        br.setPrice(new BigDecimal(price));
+        br.setSaleoff(BigDecimal.ZERO);
+        br.setChecked(true);
+        booking.getBookedRoom().add(br);
+        Assert.assertTrue(bd.addBooking(booking));
+        return br;
     }
 }

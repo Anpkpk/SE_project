@@ -4,7 +4,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import org.junit.Assert;
 import org.junit.Test;
-import dao.DAO;
 import dao.UserDAO;
 import model.User;
 import util.PasswordUtil;
@@ -83,7 +82,7 @@ public class UserDaoTest extends DaoTestSupport {
             Assert.assertTrue(newUser.getId() > 0);
             Assert.assertNull(newUser.getPassword());
 
-            try (PreparedStatement ps = DAO.con.prepareStatement(
+            try (PreparedStatement ps = connection().prepareStatement(
                     "SELECT password FROM tblUser WHERE id = ?")) {
                 ps.setInt(1, newUser.getId());
                 try (ResultSet rs = ps.executeQuery()) {

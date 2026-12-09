@@ -20,4 +20,4 @@ if [ ! -f "target/classes/view/user/LoginFrm.class" ] || [ "${1:-}" = "--rebuild
 fi
 
 echo "Launching Hotel Management System (LoginFrm)..."
-exec java -cp "target/classes:lib/mysql-connector-j-8.4.0.jar" view.user.LoginFrm
+exec java -cp "target/classes:resources:lib/*" view.user.LoginFrm

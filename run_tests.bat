@@ -35,10 +35,10 @@ if errorlevel 1 goto :fail
 
 set "TEST_CLASSES=%*"
 if "!TEST_CLASSES!"=="" (
-    set "TEST_CLASSES=test.unit.ModelCalculationTest test.unit.UserDaoTest test.unit.RoomDaoTest test.unit.ClientDaoTest test.unit.BookingDaoTest test.unit.RoomStatDaoTest test.unit.BillDaoTest"
+    set "TEST_CLASSES=test.unit.ModelCalculationTest test.unit.UserDaoTest test.unit.RoomDaoTest test.unit.ClientDaoTest test.unit.BookingDaoTest test.unit.RoomStatDaoTest test.unit.BillDaoTest test.unit.ConnectionPoolTest test.unit.ServiceTest"
 )
 
-java -cp "target\test-classes;target\classes;lib\*" org.junit.runner.JUnitCore !TEST_CLASSES!
+java -cp "target\test-classes;target\classes;resources;lib\*" org.junit.runner.JUnitCore !TEST_CLASSES!
 set "EXIT_CODE=!errorlevel!"
 del /q target\main_sources.txt target\test_sources.txt 2>nul
 pause

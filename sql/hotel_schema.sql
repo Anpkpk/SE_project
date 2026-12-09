@@ -22,6 +22,7 @@ CREATE TABLE tblRoom (
     type VARCHAR(50) NOT NULL,
     price DECIMAL(12,2) NOT NULL,
     des VARCHAR(255),
+    INDEX idx_room_name (name),
     CONSTRAINT fk_room_hotel FOREIGN KEY (idhotel) REFERENCES tblHotel(id)
 ) ENGINE=InnoDB;
 
@@ -40,7 +41,8 @@ CREATE TABLE tblClient (
     address VARCHAR(255),
     tel VARCHAR(30),
     email VARCHAR(100),
-    note VARCHAR(255)
+    note VARCHAR(255),
+    INDEX idx_client_name (name)
 ) ENGINE=InnoDB;
 
 CREATE TABLE tblBooking (
@@ -64,6 +66,8 @@ CREATE TABLE tblBookedRoom (
     saleoff DECIMAL(12,2) DEFAULT 0,
     ischeckin TINYINT(1) DEFAULT 0,
     note VARCHAR(255),
+    -- Availability check and room statistics filter by room, check-in status and date range
+    INDEX idx_bookedroom_room_dates (idroom, ischeckin, checkin, checkout),
     CONSTRAINT fk_bookedroom_booking FOREIGN KEY (idbooking) REFERENCES tblBooking(id),
     CONSTRAINT fk_bookedroom_room FOREIGN KEY (idroom) REFERENCES tblRoom(id)
 ) ENGINE=InnoDB;
