@@ -23,10 +23,11 @@ import javax.swing.JTextField;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
-import dao.BookingDAO;
 import model.BookedRoom;
 import model.Booking;
 import model.Client;
+import service.BookingService;
+import view.common.BackgroundTask;
 import view.user.SellerHomeFrm;
 
 public class ConfirmFrm extends JFrame implements ActionListener {
@@ -183,39 +184,27 @@ public class ConfirmFrm extends JFrame implements ActionListener {
             return;
         }
         if (btnClicked.equals(btnConfirm)) {
-            BigDecimal subtotal = booking.getSubtotal();
             BigDecimal saleoff = BigDecimal.ZERO;
             try {
                 String s = txtSaleoff.getText().trim();
                 if (!s.isEmpty()) {
                     saleoff = new BigDecimal(s);
                 }
-                if (saleoff.compareTo(BigDecimal.ZERO) < 0) {
-                    JOptionPane.showMessageDialog(this, "Sale-off cannot be negative!");
-                    return;
-                }
-                if (saleoff.compareTo(subtotal) > 0) {
-                    JOptionPane.showMessageDialog(this,
-                            "Sale-off cannot exceed total (" + subtotal.toPlainString() + ")!");
-                    return;
-                }
             } catch (NumberFormatException ex) {
                 JOptionPane.showMessageDialog(this, "Invalid sale-off number!");
                 return;
             }
-            booking.setSaleoff(saleoff);
-            booking.setNote(txtNote.getText().trim());
+            BigDecimal finalSaleoff = saleoff;
+            String note = txtNote.getText().trim();
 
-            BookingDAO bd = new BookingDAO();
-            if (bd.addBooking(booking)) {
+            BackgroundTask.run(this, () -> {
+                new BookingService().confirmBooking(booking, finalSaleoff, note);
+                return null;
+            }, ignored -> {
                 JOptionPane.showMessageDialog(this, "Booking successfully!");
                 (new SellerHomeFrm(booking.getCreator())).setVisible(true);
                 this.dispose();
-            } else {
-                JOptionPane.showMessageDialog(this,
-                        "Booking failed! The selected room may no longer be available.",
-                        "Error", JOptionPane.ERROR_MESSAGE);
-            }
+            }, btnConfirm, btnBack, btnCancel);
         }
     }
 }

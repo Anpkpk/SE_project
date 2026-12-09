@@ -20,9 +20,10 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
-import dao.RoomDAO;
 import model.Room;
 import model.User;
+import service.RoomService;
+import view.common.BackgroundTask;
 
 public class SearchRoomFrm extends JFrame implements ActionListener {
     private static final long serialVersionUID = 1L;
@@ -112,36 +113,36 @@ public class SearchRoomFrm extends JFrame implements ActionListener {
         }
         if (btnClicked.equals(btnSearch)) {
             String key = txtKey.getText();
-            if (key == null || key.trim().isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Please enter a room name keyword!");
-                return;
-            }
-            RoomDAO rd = new RoomDAO();
-            listRoom = rd.searchRoom(key.trim());
+            BackgroundTask.run(this, () -> new RoomService().searchRoom(key),
+                    rooms -> showRooms(key, rooms), btnSearch);
+        }
+    }
 
-            String[] columnNames = { "Id", "Name", "Type", "Price", "Description" };
-            String[][] value = new String[listRoom.size()][5];
-            for (int i = 0; i < listRoom.size(); i++) {
-                Room rm = listRoom.get(i);
-                value[i][0] = String.valueOf(rm.getId());
-                value[i][1] = rm.getName();
-                value[i][2] = rm.getType();
-                value[i][3] = rm.getPrice().toPlainString();
-                value[i][4] = rm.getDes();
-            }
-            DefaultTableModel tableModel = new DefaultTableModel(value, columnNames) {
-                private static final long serialVersionUID = 1L;
+    private void showRooms(String key, ArrayList<Room> rooms) {
+        listRoom = rooms;
 
-                @Override
-                public boolean isCellEditable(int row, int column) {
-                    return false;
-                }
-            };
-            tblResult.setModel(tableModel);
+        String[] columnNames = { "Id", "Name", "Type", "Price", "Description" };
+        String[][] value = new String[listRoom.size()][5];
+        for (int i = 0; i < listRoom.size(); i++) {
+            Room rm = listRoom.get(i);
+            value[i][0] = String.valueOf(rm.getId());
+            value[i][1] = rm.getName();
+            value[i][2] = rm.getType();
+            value[i][3] = rm.getPrice().toPlainString();
+            value[i][4] = rm.getDes();
+        }
+        DefaultTableModel tableModel = new DefaultTableModel(value, columnNames) {
+            private static final long serialVersionUID = 1L;
 
-            if (listRoom.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "No rooms found matching \"" + key.trim() + "\"!");
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
             }
+        };
+        tblResult.setModel(tableModel);
+
+        if (listRoom.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No rooms found matching \"" + key.trim() + "\"!");
         }
     }
 }

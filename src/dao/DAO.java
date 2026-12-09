@@ -1,48 +1,101 @@
 package dao;
 
-import java.io.FileInputStream;
-import java.io.InputStream;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.sql.Connection;
-import java.sql.DriverManager;
-import java.util.Properties;
+import java.sql.SQLException;
 
+/**
+ * Base class of all DAOs.
+ * Each DAO operation borrows a connection from {@link ConnectionPool} and closes it with try-with-resources.
+ * Several operations can share one connection/transaction on the current thread with
+ * {@link #beginTransaction()} ... {@link #commitTransaction()} / {@link #rollbackTransaction()}.
+ */
 public class DAO {
-    public static Connection con;
+    private static final ThreadLocal<Connection> TRANSACTION = new ThreadLocal<Connection>();
 
     public DAO() {
-        try {
-            if (con == null || con.isClosed()) {
-                Properties props = loadDbProperties();
-                String dbUrl = System.getProperty("db.url",
-                        props.getProperty("db.url",
-                                "jdbc:mysql://localhost:3306/hotel?autoReconnect=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh"));
-                String dbUser = System.getProperty("db.user",
-                        props.getProperty("db.user", "root"));
-                String dbPass = System.getProperty("db.password",
-                        props.getProperty("db.password", ""));
-                String dbClass = System.getProperty("db.driver",
-                        props.getProperty("db.driver", "com.mysql.cj.jdbc.Driver"));
+    }
 
-                try {
-                    Class.forName(dbClass);
-                } catch (ClassNotFoundException ex) {
-                    // Fallback to legacy MySQL Connector/J 5.x driver class
-                    Class.forName("com.mysql.jdbc.Driver");
-                }
-                con = DriverManager.getConnection(dbUrl, dbUser, dbPass);
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
+    /**
+     * Get a connection for one DAO operation. Always close it (try-with-resources):
+     * a pooled connection goes back to the pool, a transaction-bound one stays open.
+     */
+    protected Connection getConnection() throws SQLException {
+        Connection bound = TRANSACTION.get();
+        if (bound != null) {
+            return nonClosing(bound);
+        }
+        return ConnectionPool.getConnection();
+    }
+
+    /**
+     * Start a transaction bound to the current thread; DAO calls on this thread join it until commit/rollback.
+     */
+    public static void beginTransaction() {
+        if (TRANSACTION.get() != null) {
+            throw new IllegalStateException("A transaction is already active on this thread");
+        }
+        try {
+            Connection con = ConnectionPool.getConnection();
+            con.setAutoCommit(false);
+            TRANSACTION.set(con);
+        } catch (SQLException e) {
+            throw new DataAccessException("Cannot start transaction", e);
         }
     }
 
-    private Properties loadDbProperties() {
-        Properties props = new Properties();
-        try (InputStream in = new FileInputStream("config/db.properties")) {
-            props.load(in);
-        } catch (Exception ignored) {
-            // Fall back to default properties if config/db.properties is not present
+    public static void commitTransaction() {
+        endTransaction(true);
+    }
+
+    public static void rollbackTransaction() {
+        endTransaction(false);
+    }
+
+    /**
+     * Connection of the transaction active on the current thread (closing it is a no-op), or null.
+     */
+    public static Connection currentTransactionConnection() {
+        Connection bound = TRANSACTION.get();
+        return bound != null ? nonClosing(bound) : null;
+    }
+
+    private static void endTransaction(boolean commit) {
+        Connection con = TRANSACTION.get();
+        if (con == null) {
+            throw new IllegalStateException("No active transaction on this thread");
         }
-        return props;
+        TRANSACTION.remove();
+        try {
+            if (commit) {
+                con.commit();
+            } else {
+                con.rollback();
+            }
+            con.setAutoCommit(true);
+        } catch (SQLException e) {
+            throw new DataAccessException(commit ? "Commit failed" : "Rollback failed", e);
+        } finally {
+            try {
+                con.close();
+            } catch (SQLException ignored) {
+                // connection is discarded by the pool
+            }
+        }
+    }
+
+    private static Connection nonClosing(Connection target) {
+        return (Connection) Proxy.newProxyInstance(Connection.class.getClassLoader(),
+                new Class<?>[] { Connection.class }, (proxy, method, args) -> {
+                    if ("close".equals(method.getName())) {
+                        return null;
+                    }
+                    try {
+                        return method.invoke(target, args);
+                    } catch (InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                });
     }
 }

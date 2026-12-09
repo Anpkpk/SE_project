@@ -16,9 +16,10 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
-import dao.RoomDAO;
 import model.Room;
 import model.User;
+import service.RoomService;
+import view.common.BackgroundTask;
 import view.user.ManagerHomeFrm;
 
 public class EditRoomFrm extends JFrame implements ActionListener {
@@ -123,41 +124,35 @@ public class EditRoomFrm extends JFrame implements ActionListener {
     }
 
     private void btnUpdateClick() {
-        String name = txtName.getText().trim();
-        String type = txtType.getText().trim();
         String priceStr = txtPrice.getText().trim();
-        String des = txtDes.getText().trim();
-
-        if (name.isEmpty() || type.isEmpty() || priceStr.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Room name, type, and price are required!");
-            return;
-        }
-
-        BigDecimal price;
-        try {
-            price = new BigDecimal(priceStr);
-            if (price.compareTo(BigDecimal.ZERO) < 0) {
-                JOptionPane.showMessageDialog(this, "Price must be a non-negative number!");
+        BigDecimal price = null;
+        if (!priceStr.isEmpty()) {
+            try {
+                price = new BigDecimal(priceStr);
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this, "Invalid price format! Please enter a valid number.");
                 return;
             }
-        } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this, "Invalid price format! Please enter a valid number.");
-            return;
         }
 
-        room.setName(name);
-        room.setType(type);
-        room.setPrice(price);
-        room.setDes(des);
+        Room updated = new Room();
+        updated.setId(room.getId());
+        updated.setName(txtName.getText().trim());
+        updated.setType(txtType.getText().trim());
+        updated.setPrice(price);
+        updated.setDes(txtDes.getText().trim());
 
-        RoomDAO rd = new RoomDAO();
-        if (rd.updateRoom(room)) {
+        BackgroundTask.run(this, () -> {
+            new RoomService().updateRoom(updated);
+            return null;
+        }, ignored -> {
+            room.setName(updated.getName());
+            room.setType(updated.getType());
+            room.setPrice(updated.getPrice());
+            room.setDes(updated.getDes());
             JOptionPane.showMessageDialog(this, "The room is successfully updated!");
             (new ManagerHomeFrm(user)).setVisible(true);
             this.dispose();
-        } else {
-            JOptionPane.showMessageDialog(this, "Failed to update the room!",
-                    "Error", JOptionPane.ERROR_MESSAGE);
-        }
+        }, btnUpdate, btnReset, btnBack);
     }
 }
