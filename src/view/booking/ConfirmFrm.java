@@ -1,39 +1,35 @@
 package view.booking;
 
-import java.awt.Component;
-import java.awt.Dimension;
+import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.SwingConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import javax.swing.table.DefaultTableModel;
 import model.BookedRoom;
 import model.Booking;
 import model.Client;
 import service.BookingService;
 import view.common.BackgroundTask;
+import view.common.ThemeManager;
+import view.common.UIHelper;
 import view.user.SellerHomeFrm;
 
-public class ConfirmFrm extends JFrame implements ActionListener {
+public class ConfirmFrm extends JFrame {
     private static final long serialVersionUID = 1L;
 
-    private Booking booking;
+    private final Booking booking;
     private JTextField txtSaleoff;
     private JTextField txtNote;
     private JLabel lblEstimatedTotal;
@@ -42,72 +38,83 @@ public class ConfirmFrm extends JFrame implements ActionListener {
     private JButton btnCancel;
 
     public ConfirmFrm(Booking booking) {
-        super("Confirm booking");
+        super("Book Room - Step 3: Confirm Booking");
         this.booking = booking;
+        UIHelper.initFrame(this, 880, 580);
 
-        JPanel pnMain = new JPanel();
-        pnMain.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
-        pnMain.setLayout(new BoxLayout(pnMain, BoxLayout.Y_AXIS));
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(ThemeManager.BG_APP);
+        root.add(UIHelper.createHeaderBar("Book Room \u2022 Step 3 of 3",
+                "Review guest details, selected rooms, and apply optional discount", booking.getCreator()),
+                BorderLayout.NORTH);
 
-        JLabel lblTitle = new JLabel("Confirm booking");
-        lblTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
-        lblTitle.setFont(lblTitle.getFont().deriveFont(20.0f));
-        pnMain.add(lblTitle);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 12)));
+        JPanel body = new JPanel(new BorderLayout(0, 14));
+        body.setOpaque(false);
+        body.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
 
-        // Client info section
+        // Client summary card
         Client c = booking.getClient();
-        JPanel pnClient = new JPanel(new GridLayout(3, 2, 10, 4));
-        pnClient.setBorder(BorderFactory.createTitledBorder("Client information"));
-        pnClient.add(new JLabel("Name: " + (c != null ? c.getName() : "")));
-        pnClient.add(new JLabel("ID Card: " + (c != null ? c.getIdCard() : "")));
-        pnClient.add(new JLabel("Address: " + (c != null ? c.getAddress() : "")));
-        pnClient.add(new JLabel("Email: " + (c != null ? c.getEmail() : "")));
-        pnClient.add(new JLabel("Tel: " + (c != null ? c.getTel() : "")));
-        pnClient.add(new JLabel("Payment: Pay on checkout"));
-        pnMain.add(pnClient);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 10)));
+        JPanel clientCard = UIHelper.createCardPanel(new BorderLayout(0, 8));
+        clientCard.add(UIHelper.createSectionLabel("Guest Information"), BorderLayout.NORTH);
+        JPanel clientGrid = new JPanel(new GridLayout(2, 3, 14, 6));
+        clientGrid.setOpaque(false);
+        clientGrid.add(infoLabel("Guest Name", c != null ? c.getName() : ""));
+        clientGrid.add(infoLabel("ID Card / CCCD", c != null ? c.getIdCard() : ""));
+        clientGrid.add(infoLabel("Telephone", c != null ? c.getTel() : ""));
+        clientGrid.add(infoLabel("Email", c != null ? c.getEmail() : ""));
+        clientGrid.add(infoLabel("Address", c != null ? c.getAddress() : ""));
+        clientGrid.add(infoLabel("Payment Terms", "Pay on check-out"));
+        clientCard.add(clientGrid, BorderLayout.CENTER);
+        body.add(clientCard, BorderLayout.NORTH);
 
-        // Booked rooms table
+        // Rooms card
+        JPanel roomsCard = UIHelper.createCardPanel(new BorderLayout(0, 10));
+        roomsCard.add(UIHelper.createSectionLabel("Selected Rooms (" + booking.getBookedRoom().size() + ")"),
+                BorderLayout.NORTH);
+
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
         ArrayList<BookedRoom> bookedRooms = booking.getBookedRoom();
-        String[] columnNames = { "No.", "Name", "Type", "Price", "Description", "Check-in", "Check-out", "Days", "Subtotal" };
-        String[][] data = new String[bookedRooms.size()][9];
+        String[] columnNames = { "No.", "Room", "Type", "Price", "Check-in", "Check-out", "Nights", "Subtotal" };
+        Object[][] data = new Object[bookedRooms.size()][8];
         for (int i = 0; i < bookedRooms.size(); i++) {
             BookedRoom br = bookedRooms.get(i);
-            data[i][0] = String.valueOf(i + 1);
+            data[i][0] = i + 1;
             data[i][1] = br.getRoom().getName();
             data[i][2] = br.getRoom().getType();
-            data[i][3] = br.getPrice().toPlainString();
-            data[i][4] = br.getRoom().getDes();
-            data[i][5] = br.getCheckin() != null ? br.getCheckin().format(formatter) : "";
-            data[i][6] = br.getCheckout() != null ? br.getCheckout().format(formatter) : "";
-            data[i][7] = String.valueOf(br.getTotalDay());
-            data[i][8] = br.getTotal().toPlainString();
+            data[i][3] = UIHelper.formatMoney(br.getPrice());
+            data[i][4] = br.getCheckin() != null ? br.getCheckin().format(formatter) : "";
+            data[i][5] = br.getCheckout() != null ? br.getCheckout().format(formatter) : "";
+            data[i][6] = br.getTotalDay();
+            data[i][7] = UIHelper.formatMoney(br.getTotal());
         }
-        JTable tblRooms = new JTable(new DefaultTableModel(data, columnNames) {
-            private static final long serialVersionUID = 1L;
+        JTable tblRooms = new JTable(UIHelper.readOnlyTableModel(data, columnNames));
+        UIHelper.styleTable(tblRooms);
+        UIHelper.alignColumn(tblRooms, 0, SwingConstants.CENTER);
+        UIHelper.alignColumn(tblRooms, 3, SwingConstants.RIGHT);
+        UIHelper.alignColumn(tblRooms, 4, SwingConstants.CENTER);
+        UIHelper.alignColumn(tblRooms, 5, SwingConstants.CENTER);
+        UIHelper.alignColumn(tblRooms, 6, SwingConstants.CENTER);
+        UIHelper.alignColumn(tblRooms, 7, SwingConstants.RIGHT);
+        roomsCard.add(UIHelper.wrapTable(tblRooms), BorderLayout.CENTER);
 
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        });
-        JScrollPane scrollPane = new JScrollPane(tblRooms);
-        scrollPane.setPreferredSize(new Dimension(680, 130));
-        pnMain.add(scrollPane);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 10)));
+        // Pricing & note bar inside roomsCard
+        JPanel pnExtra = new JPanel(new BorderLayout(12, 0));
+        pnExtra.setOpaque(false);
 
-        // Extra booking options
-        JPanel pnExtra = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
-        pnExtra.add(new JLabel("Sale-off:"));
-        txtSaleoff = new JTextField(booking.getSaleoff().toPlainString(), 8);
-        pnExtra.add(txtSaleoff);
-        pnExtra.add(new JLabel("Note:"));
-        txtNote = new JTextField(booking.getNote() != null ? booking.getNote() : "", 22);
-        pnExtra.add(txtNote);
-        lblEstimatedTotal = new JLabel("Estimated total: " + booking.getTotal().toPlainString());
-        pnExtra.add(lblEstimatedTotal);
+        JPanel inputs = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        inputs.setOpaque(false);
+        inputs.add(UIHelper.createFieldLabel("Sale-off:"));
+        txtSaleoff = new JTextField(booking.getSaleoff().toPlainString(), 9);
+        inputs.add(txtSaleoff);
+        inputs.add(UIHelper.createFieldLabel("Note:"));
+        txtNote = new JTextField(booking.getNote() != null ? booking.getNote() : "", 24);
+        UIHelper.setPlaceholder(txtNote, "Optional booking note...");
+        inputs.add(txtNote);
+
+        lblEstimatedTotal = new JLabel("Estimated Total: " + UIHelper.formatMoney(booking.getTotal()));
+        lblEstimatedTotal.setFont(ThemeManager.FONT_TITLE.deriveFont(17f));
+        lblEstimatedTotal.setForeground(ThemeManager.PRIMARY);
+
         txtSaleoff.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
@@ -124,27 +131,44 @@ public class ConfirmFrm extends JFrame implements ActionListener {
                 updateEstimatedTotal();
             }
         });
-        pnMain.add(pnExtra);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 10)));
 
-        // Buttons
-        btnConfirm = new JButton("Confirm");
-        btnBack = new JButton("Back");
-        btnCancel = new JButton("Cancel");
-        btnConfirm.addActionListener(this);
-        btnBack.addActionListener(this);
-        btnCancel.addActionListener(this);
+        pnExtra.add(inputs, BorderLayout.WEST);
+        pnExtra.add(lblEstimatedTotal, BorderLayout.EAST);
+        roomsCard.add(pnExtra, BorderLayout.SOUTH);
+        body.add(roomsCard, BorderLayout.CENTER);
 
-        JPanel pnButtons = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
-        pnButtons.add(btnConfirm);
-        pnButtons.add(btnBack);
-        pnButtons.add(btnCancel);
-        pnMain.add(pnButtons);
+        // Footer buttons
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        footer.setOpaque(false);
+        btnCancel = UIHelper.createDangerButton("Cancel");
+        btnBack = UIHelper.createSecondaryButton("\u2190 Back to Client");
+        btnConfirm = UIHelper.createSuccessButton("\u2713 Confirm Booking");
 
-        this.setContentPane(pnMain);
-        this.setSize(740, 430);
-        this.setLocationRelativeTo(null);
-        this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        btnBack.addActionListener(e -> {
+            new SearchClientFrm(booking).setVisible(true);
+            dispose();
+        });
+        btnCancel.addActionListener(e -> {
+            new SellerHomeFrm(booking.getCreator()).setVisible(true);
+            dispose();
+        });
+        btnConfirm.addActionListener(e -> confirmBooking());
+
+        footer.add(btnCancel);
+        footer.add(btnBack);
+        footer.add(btnConfirm);
+        body.add(footer, BorderLayout.SOUTH);
+
+        root.add(body, BorderLayout.CENTER);
+        setContentPane(root);
+        getRootPane().setDefaultButton(btnConfirm);
+    }
+
+    private JLabel infoLabel(String label, String value) {
+        String safe = (value == null || value.trim().isEmpty()) ? "\u2014" : value;
+        JLabel lbl = new JLabel("<html><span style='color:#64748B;'>" + label + ":</span> <b>" + safe + "</b></html>");
+        lbl.setFont(ThemeManager.FONT_BODY);
+        return lbl;
     }
 
     private void updateEstimatedTotal() {
@@ -155,56 +179,44 @@ public class ConfirmFrm extends JFrame implements ActionListener {
             try {
                 saleoff = new BigDecimal(s);
             } catch (NumberFormatException ex) {
-                lblEstimatedTotal.setText("Estimated total: Invalid sale-off");
+                lblEstimatedTotal.setForeground(ThemeManager.DANGER);
+                lblEstimatedTotal.setText("Invalid sale-off");
                 return;
             }
         }
         if (saleoff.compareTo(BigDecimal.ZERO) < 0 || saleoff.compareTo(subtotal) > 0) {
-            lblEstimatedTotal.setText("Estimated total: Invalid sale-off (0 - " + subtotal.toPlainString() + ")");
+            lblEstimatedTotal.setForeground(ThemeManager.DANGER);
+            lblEstimatedTotal.setText("Sale-off must be 0 - " + UIHelper.formatMoney(subtotal));
             return;
         }
         BigDecimal estimated = subtotal.subtract(saleoff);
-        lblEstimatedTotal.setText("Estimated total: " + estimated.toPlainString());
+        lblEstimatedTotal.setForeground(ThemeManager.PRIMARY);
+        lblEstimatedTotal.setText("Estimated Total: " + UIHelper.formatMoney(estimated));
     }
 
-    @Override
-    public void actionPerformed(ActionEvent e) {
-        if (!(e.getSource() instanceof JButton)) {
-            return;
-        }
-        JButton btnClicked = (JButton) e.getSource();
-        if (btnClicked.equals(btnBack)) {
-            (new SearchClientFrm(booking)).setVisible(true);
-            this.dispose();
-            return;
-        }
-        if (btnClicked.equals(btnCancel)) {
-            (new SellerHomeFrm(booking.getCreator())).setVisible(true);
-            this.dispose();
-            return;
-        }
-        if (btnClicked.equals(btnConfirm)) {
-            BigDecimal saleoff = BigDecimal.ZERO;
-            try {
-                String s = txtSaleoff.getText().trim();
-                if (!s.isEmpty()) {
-                    saleoff = new BigDecimal(s);
-                }
-            } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this, "Invalid sale-off number!");
-                return;
+    private void confirmBooking() {
+        BigDecimal saleoff = BigDecimal.ZERO;
+        try {
+            String s = txtSaleoff.getText().trim();
+            if (!s.isEmpty()) {
+                saleoff = new BigDecimal(s);
             }
-            BigDecimal finalSaleoff = saleoff;
-            String note = txtNote.getText().trim();
-
-            BackgroundTask.run(this, () -> {
-                new BookingService().confirmBooking(booking, finalSaleoff, note);
-                return null;
-            }, ignored -> {
-                JOptionPane.showMessageDialog(this, "Booking successfully!");
-                (new SellerHomeFrm(booking.getCreator())).setVisible(true);
-                this.dispose();
-            }, btnConfirm, btnBack, btnCancel);
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Invalid sale-off number!", "Validation Error",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
         }
+        BigDecimal finalSaleoff = saleoff;
+        String note = txtNote.getText().trim();
+
+        BackgroundTask.run(this, () -> {
+            new BookingService().confirmBooking(booking, finalSaleoff, note);
+            return null;
+        }, ignored -> {
+            JOptionPane.showMessageDialog(this,
+                    "Booking #" + booking.getId() + " confirmed successfully!");
+            new SellerHomeFrm(booking.getCreator()).setVisible(true);
+            dispose();
+        }, btnConfirm, btnBack, btnCancel);
     }
 }

@@ -1,99 +1,107 @@
 package view.user;
 
 import java.awt.BorderLayout;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import model.User;
+import view.booking.ManageBookingFrm;
+import view.common.ThemeManager;
+import view.common.UIHelper;
+import view.hotel.ManageHotelFrm;
 import view.room.ManageRoomFrm;
+import view.service.ManageServiceFrm;
 import view.stat.room.SelectStatFrm;
 
-public class ManagerHomeFrm extends JFrame implements ActionListener {
+public class ManagerHomeFrm extends JFrame {
     private static final long serialVersionUID = 1L;
 
-    private JButton btnHotel;
-    private JButton btnRoom;
-    private JButton btnStat;
-    private JButton btnLogout;
-    private User user;
+    private final User user;
 
     public ManagerHomeFrm(User user) {
-        super("Manager home");
+        super("Manager Dashboard - Hotel Management System");
         this.user = user;
+        UIHelper.initFrame(this, 780, 480);
 
-        JPanel listPane = new JPanel();
-        listPane.setLayout(new BoxLayout(listPane, BoxLayout.PAGE_AXIS));
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(ThemeManager.BG_APP);
+        root.add(UIHelper.createHeaderBar("Manager Dashboard",
+                "Manage hotel profile, rooms, service catalog, and business analytics", user), BorderLayout.NORTH);
 
-        JPanel lblPane = new JPanel();
-        lblPane.setLayout(new BoxLayout(lblPane, BoxLayout.LINE_AXIS));
-        lblPane.add(Box.createHorizontalGlue());
-        JLabel lblUser = new JLabel("Logged in as: " + user.getName() + "   ");
-        lblUser.setAlignmentX(Component.RIGHT_ALIGNMENT);
-        lblPane.add(lblUser);
-        listPane.add(Box.createRigidArea(new Dimension(0, 8)));
-        listPane.add(lblPane);
-        listPane.add(Box.createRigidArea(new Dimension(0, 15)));
+        JPanel body = new JPanel(new BorderLayout(0, 18));
+        body.setOpaque(false);
+        body.setBorder(BorderFactory.createEmptyBorder(24, 28, 20, 28));
 
-        JLabel lblHome = new JLabel("Manager's home");
-        lblHome.setAlignmentX(Component.CENTER_ALIGNMENT);
-        lblHome.setFont(lblHome.getFont().deriveFont(28.0f));
-        listPane.add(lblHome);
-        listPane.add(Box.createRigidArea(new Dimension(0, 20)));
+        JPanel grid = new JPanel(new GridLayout(2, 2, 16, 16));
+        grid.setOpaque(false);
 
-        btnHotel = new JButton("Hotel management");
-        btnHotel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        btnHotel.addActionListener(this);
-        listPane.add(btnHotel);
-        listPane.add(Box.createRigidArea(new Dimension(0, 10)));
+        JButton btnHotel = UIHelper.createDashboardTile(
+                "Hotel Management",
+                "Edit hotel name, star rating, address, and description.",
+                ThemeManager.ACCENT_GOLD);
+        btnHotel.addActionListener(e -> {
+            new ManageHotelFrm(user).setVisible(true);
+            dispose();
+        });
 
-        btnRoom = new JButton("Room management");
-        btnRoom.setAlignmentX(Component.CENTER_ALIGNMENT);
-        btnRoom.addActionListener(this);
-        listPane.add(btnRoom);
-        listPane.add(Box.createRigidArea(new Dimension(0, 10)));
+        JButton btnRoom = UIHelper.createDashboardTile(
+                "Room Management",
+                "Add new rooms, update nightly rates, filter, or delete rooms.",
+                ThemeManager.PRIMARY);
+        btnRoom.addActionListener(e -> {
+            new ManageRoomFrm(user).setVisible(true);
+            dispose();
+        });
 
-        btnStat = new JButton("View statistic");
-        btnStat.setAlignmentX(Component.CENTER_ALIGNMENT);
-        btnStat.addActionListener(this);
-        listPane.add(btnStat);
-        listPane.add(Box.createRigidArea(new Dimension(0, 15)));
+        JButton btnService = UIHelper.createDashboardTile(
+                "Service Catalog",
+                "Configure extra guest services such as Breakfast, Laundry & Spa.",
+                ThemeManager.SUCCESS);
+        btnService.addActionListener(e -> {
+            new ManageServiceFrm(user).setVisible(true);
+            dispose();
+        });
 
-        btnLogout = new JButton("Logout");
-        btnLogout.setAlignmentX(Component.CENTER_ALIGNMENT);
-        btnLogout.addActionListener(this);
-        listPane.add(btnLogout);
+        JButton btnStat = UIHelper.createDashboardTile(
+                "Statistics & Reports",
+                "View Room, Service, Client, Income & Hotel analytics with charts.",
+                ThemeManager.BG_HEADER);
+        btnStat.addActionListener(e -> {
+            new SelectStatFrm(user).setVisible(true);
+            dispose();
+        });
 
-        this.setSize(600, 320);
-        this.setLocationRelativeTo(null);
-        this.add(listPane, BorderLayout.CENTER);
-        this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-    }
+        grid.add(btnHotel);
+        grid.add(btnRoom);
+        grid.add(btnService);
+        grid.add(btnStat);
+        body.add(grid, BorderLayout.CENTER);
 
-    @Override
-    public void actionPerformed(ActionEvent e) {
-        if (e.getSource() instanceof JButton) {
-            JButton btnClicked = (JButton) e.getSource();
-            if (btnClicked.equals(btnRoom)) {
-                (new ManageRoomFrm(user)).setVisible(true);
-                this.dispose();
-            } else if (btnClicked.equals(btnStat)) {
-                (new SelectStatFrm(user)).setVisible(true);
-                this.dispose();
-            } else if (btnClicked.equals(btnLogout)) {
-                (new LoginFrm()).setVisible(true);
-                this.dispose();
-            } else {
-                JOptionPane.showMessageDialog(this,
-                        "This function is under construction!");
-            }
-        }
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.setOpaque(false);
+
+        JButton btnFrontDesk = UIHelper.createSecondaryButton("Open Front Desk & Bookings \u2192");
+        btnFrontDesk.addActionListener(e -> {
+            new ManageBookingFrm(user, "All", 0).setVisible(true);
+            dispose();
+        });
+        footer.add(btnFrontDesk, BorderLayout.WEST);
+
+        JPanel rightFooter = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        rightFooter.setOpaque(false);
+        JButton btnLogout = UIHelper.createDangerButton("Sign Out");
+        btnLogout.addActionListener(e -> {
+            new LoginFrm().setVisible(true);
+            dispose();
+        });
+        rightFooter.add(btnLogout);
+        footer.add(rightFooter, BorderLayout.EAST);
+
+        body.add(footer, BorderLayout.SOUTH);
+        root.add(body, BorderLayout.CENTER);
+        setContentPane(root);
     }
 }

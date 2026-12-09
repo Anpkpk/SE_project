@@ -1,164 +1,232 @@
 package view.stat.room;
 
-import java.awt.Component;
-import java.awt.Dimension;
+import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.GridLayout;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.time.format.ResolverStyle;
 import java.util.ArrayList;
+import java.util.List;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
 import javax.swing.JTable;
-import javax.swing.JTextField;
-import javax.swing.table.DefaultTableModel;
+import javax.swing.SwingConstants;
 import model.RoomStat;
 import model.User;
 import service.StatService;
 import view.common.BackgroundTask;
+import view.common.DatePickerField;
+import view.common.SimpleBarChartPanel;
+import view.common.ThemeManager;
+import view.common.UIHelper;
 
-public class RoomStatFrm extends JFrame implements ActionListener {
+public class RoomStatFrm extends JFrame {
     private static final long serialVersionUID = 1L;
 
-    private User user;
-    private ArrayList<RoomStat> listRoomStat;
+    private final User user;
+    private ArrayList<RoomStat> listRoomStat = new ArrayList<RoomStat>();
     private LocalDateTime startDate;
     private LocalDateTime endDate;
-    private JTextField txtSD;
-    private JTextField txtED;
+
+    private DatePickerField dpStart;
+    private DatePickerField dpEnd;
+    private JComboBox<String> cbxSort;
     private JButton btnStat;
+    private JButton btnViewDetail;
     private JButton btnBack;
     private JTable tblStat;
-    private RoomStatFrm mainFrm;
+    private SimpleBarChartPanel chartPanel;
+    private JLabel lblKpiRevenue;
+    private JLabel lblKpiDays;
+    private JLabel lblKpiAvgFill;
 
     public RoomStatFrm(User user) {
-        super("Room statistic by revenue");
+        this(user, "By revenue");
+    }
+
+    public RoomStatFrm(User user, String initialSortType) {
+        super("Room Statistics");
         this.user = user;
-        this.mainFrm = this;
-        this.listRoomStat = new ArrayList<RoomStat>();
+        UIHelper.initFrame(this, 1020, 680);
 
-        JPanel pnMain = new JPanel();
-        pnMain.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
-        pnMain.setLayout(new BoxLayout(pnMain, BoxLayout.Y_AXIS));
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(ThemeManager.BG_APP);
+        root.add(UIHelper.createHeaderBar("Room Performance Statistics",
+                "Analyze room revenue, occupied nights, and occupancy fill rate", user), BorderLayout.NORTH);
 
-        JLabel lblTitle = new JLabel("Room statistic by revenue");
-        lblTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
-        lblTitle.setFont(lblTitle.getFont().deriveFont(20.0f));
-        pnMain.add(lblTitle);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 15)));
+        JPanel body = new JPanel(new BorderLayout(0, 12));
+        body.setOpaque(false);
+        body.setBorder(BorderFactory.createEmptyBorder(14, 20, 14, 20));
 
-        JPanel pnInput = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 5));
-        pnInput.add(new JLabel("Start date (dd/MM/yyyy):"));
-        txtSD = new JTextField(10);
-        pnInput.add(txtSD);
-        pnInput.add(new JLabel("End date (dd/MM/yyyy):"));
-        txtED = new JTextField(10);
-        pnInput.add(txtED);
-        btnStat = new JButton("View");
-        btnStat.addActionListener(this);
-        pnInput.add(btnStat);
-        pnMain.add(pnInput);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 10)));
+        // Top section: filter + KPIs
+        JPanel topStack = new JPanel(new BorderLayout(0, 12));
+        topStack.setOpaque(false);
 
+        JPanel filterCard = UIHelper.createCardPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        filterCard.add(UIHelper.createFieldLabel("From:"));
+        dpStart = new DatePickerField(LocalDate.now().withDayOfMonth(1));
+        filterCard.add(dpStart);
+
+        filterCard.add(UIHelper.createFieldLabel("To:"));
+        dpEnd = new DatePickerField(LocalDate.now().plusDays(1));
+        filterCard.add(dpEnd);
+
+        filterCard.add(UIHelper.createFieldLabel("Metric:"));
+        cbxSort = new JComboBox<String>(new String[] { "By revenue", "By occupied days", "By fill rate" });
+        if (initialSortType != null) {
+            cbxSort.setSelectedItem(initialSortType);
+        }
+        filterCard.add(cbxSort);
+
+        btnStat = UIHelper.createPrimaryButton("Generate Report");
+        btnStat.addActionListener(e -> runReport());
+        filterCard.add(btnStat);
+        topStack.add(filterCard, BorderLayout.NORTH);
+
+        JPanel kpiRow = new JPanel(new GridLayout(1, 3, 12, 0));
+        kpiRow.setOpaque(false);
+        lblKpiRevenue = new JLabel("0");
+        lblKpiDays = new JLabel("0");
+        lblKpiAvgFill = new JLabel("0%");
+        kpiRow.add(UIHelper.createKpiCard("Total Room Revenue", lblKpiRevenue, ThemeManager.PRIMARY));
+        kpiRow.add(UIHelper.createKpiCard("Total Occupied Nights", lblKpiDays, ThemeManager.SUCCESS));
+        kpiRow.add(UIHelper.createKpiCard("Average Fill Rate", lblKpiAvgFill, ThemeManager.ACCENT_GOLD));
+        topStack.add(kpiRow, BorderLayout.SOUTH);
+
+        body.add(topStack, BorderLayout.NORTH);
+
+        // Center: Chart + Table
+        JPanel chartCard = UIHelper.createCardPanel(new BorderLayout());
+        chartPanel = new SimpleBarChartPanel();
+        chartCard.add(chartPanel, BorderLayout.CENTER);
+
+        JPanel tableCard = UIHelper.createCardPanel(new BorderLayout(0, 8));
         tblStat = new JTable();
-        JScrollPane scrollPane = new JScrollPane(tblStat);
-        scrollPane.setPreferredSize(new Dimension(640, 240));
-        tblStat.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                int row = tblStat.rowAtPoint(e.getPoint());
-                int col = tblStat.columnAtPoint(e.getPoint());
-                if (row >= 0 && row < listRoomStat.size()
-                        && col >= 0 && col < tblStat.getColumnCount()) {
-                    RoomStat selectedRoom = listRoomStat.get(row);
-                    (new RoomDetailFrm(user, selectedRoom, startDate, endDate)).setVisible(true);
-                    mainFrm.dispose();
-                }
-            }
+        UIHelper.styleTable(tblStat);
+        tblStat.getSelectionModel().addListSelectionListener(
+                e -> btnViewDetail.setEnabled(tblStat.getSelectedRow() >= 0));
+        UIHelper.onDoubleClick(tblStat, row -> openDetail());
+        tableCard.add(UIHelper.wrapTable(tblStat), BorderLayout.CENTER);
+
+        JLabel hint = new JLabel("Double-click a room row or click 'View Room Details' to inspect individual bookings.");
+        hint.setFont(ThemeManager.FONT_SMALL);
+        hint.setForeground(ThemeManager.TEXT_MUTED);
+        tableCard.add(hint, BorderLayout.SOUTH);
+
+        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, chartCard, tableCard);
+        split.setResizeWeight(0.42);
+        split.setDividerSize(10);
+        split.setBorder(null);
+        split.setOpaque(false);
+        body.add(split, BorderLayout.CENTER);
+
+        // Footer
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        footer.setOpaque(false);
+        btnViewDetail = UIHelper.createPrimaryButton("View Room Details \u2192");
+        btnViewDetail.setEnabled(false);
+        btnViewDetail.addActionListener(e -> openDetail());
+        btnBack = UIHelper.createSecondaryButton("\u2190 Back");
+        btnBack.addActionListener(e -> {
+            new SelectStatFrm(user).setVisible(true);
+            dispose();
         });
-        pnMain.add(scrollPane);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 10)));
+        footer.add(btnViewDetail);
+        footer.add(btnBack);
+        body.add(footer, BorderLayout.SOUTH);
 
-        JPanel pnBottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        btnBack = new JButton("Back");
-        btnBack.addActionListener(this);
-        pnBottom.add(btnBack);
-        pnMain.add(pnBottom);
-
-        this.setContentPane(pnMain);
-        this.setSize(700, 420);
-        this.setLocationRelativeTo(null);
-        this.getRootPane().setDefaultButton(btnStat);
-        this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        root.add(body, BorderLayout.CENTER);
+        setContentPane(root);
+        getRootPane().setDefaultButton(btnStat);
     }
 
-    @Override
-    public void actionPerformed(ActionEvent e) {
-        if (!(e.getSource() instanceof JButton)) {
+    private void runReport() {
+        LocalDateTime start;
+        LocalDateTime end;
+        try {
+            start = dpStart.getLocalDateTime();
+            end = dpEnd.getLocalDateTime();
+        } catch (DateTimeParseException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Invalid date format! Use the calendar picker or enter dd/MM/yyyy.",
+                    "Invalid Date", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        JButton btnClicked = (JButton) e.getSource();
-        if (btnClicked.equals(btnBack)) {
-            (new SelectStatFrm(user)).setVisible(true);
-            this.dispose();
-            return;
-        }
-        if (btnClicked.equals(btnStat)) {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/uuuu")
-                    .withResolverStyle(ResolverStyle.STRICT);
-            LocalDateTime start;
-            LocalDateTime end;
-            try {
-                start = LocalDate.parse(txtSD.getText().trim(), formatter).atStartOfDay();
-                end = LocalDate.parse(txtED.getText().trim(), formatter).atStartOfDay();
-            } catch (DateTimeParseException ex) {
-                JOptionPane.showMessageDialog(this,
-                        "Invalid date format! Please enter dates in dd/MM/yyyy format (e.g. 01/05/2020).");
-                return;
-            }
-
-            BackgroundTask.run(this, () -> new StatService().getRoomStat(start, end),
-                    stats -> showStats(start, end, stats), btnStat);
-        }
+        String sortType = (String) cbxSort.getSelectedItem();
+        BackgroundTask.run(this, () -> new StatService().getRoomStat(start, end, sortType),
+                stats -> showStats(start, end, sortType, stats), btnStat);
     }
 
-    private void showStats(LocalDateTime start, LocalDateTime end, ArrayList<RoomStat> stats) {
-        startDate = start;
-        endDate = end;
-        listRoomStat = stats;
+    private void showStats(LocalDateTime start, LocalDateTime end, String sortType, ArrayList<RoomStat> stats) {
+        this.startDate = start;
+        this.endDate = end;
+        this.listRoomStat = stats;
 
-        String[] columnNames = { "No.", "Name", "Type", "Description", "Total day", "Income" };
-        String[][] value = new String[listRoomStat.size()][6];
+        String[] columnNames = { "No.", "Room", "Type", "Description", "Occupied Nights", "Fill Rate (%)", "Revenue" };
+        Object[][] value = new Object[listRoomStat.size()][7];
+        BigDecimal totalRevenue = BigDecimal.ZERO;
+        int totalDays = 0;
+        double sumFill = 0;
+        List<SimpleBarChartPanel.BarItem> chartItems = new ArrayList<SimpleBarChartPanel.BarItem>();
+
         for (int i = 0; i < listRoomStat.size(); i++) {
             RoomStat rs = listRoomStat.get(i);
-            value[i][0] = String.valueOf(i + 1);
+            totalRevenue = totalRevenue.add(rs.getTotalIncome());
+            totalDays += rs.getTotalDay();
+            sumFill += rs.getFillRate();
+
+            value[i][0] = i + 1;
             value[i][1] = rs.getName();
             value[i][2] = rs.getType();
             value[i][3] = rs.getDes();
-            value[i][4] = String.valueOf(rs.getTotalDay());
-            value[i][5] = rs.getTotalIncome().toPlainString();
-        }
-        DefaultTableModel model = new DefaultTableModel(value, columnNames) {
-            private static final long serialVersionUID = 1L;
+            value[i][4] = rs.getTotalDay();
+            value[i][5] = String.format("%.1f%%", rs.getFillRate());
+            value[i][6] = UIHelper.formatMoney(rs.getTotalIncome());
 
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
+            double chartVal;
+            if ("By occupied days".equalsIgnoreCase(sortType)) {
+                chartVal = rs.getTotalDay();
+            } else if ("By fill rate".equalsIgnoreCase(sortType)) {
+                chartVal = Math.round(rs.getFillRate() * 10.0) / 10.0;
+            } else {
+                chartVal = rs.getTotalIncome().doubleValue();
             }
-        };
-        tblStat.setModel(model);
+            chartItems.add(new SimpleBarChartPanel.BarItem("Rm " + rs.getName(), chartVal));
+        }
+
+        tblStat.setModel(UIHelper.readOnlyTableModel(value, columnNames));
+        UIHelper.alignColumn(tblStat, 0, SwingConstants.CENTER);
+        UIHelper.alignColumn(tblStat, 2, SwingConstants.CENTER);
+        UIHelper.alignColumn(tblStat, 4, SwingConstants.CENTER);
+        UIHelper.alignColumn(tblStat, 5, SwingConstants.RIGHT);
+        UIHelper.alignColumn(tblStat, 6, SwingConstants.RIGHT);
+        btnViewDetail.setEnabled(false);
+
+        lblKpiRevenue.setText(UIHelper.formatMoney(totalRevenue));
+        lblKpiDays.setText(String.valueOf(totalDays));
+        double avgFill = listRoomStat.isEmpty() ? 0 : sumFill / listRoomStat.size();
+        lblKpiAvgFill.setText(String.format("%.1f%%", avgFill));
+
+        String suffix = "By fill rate".equalsIgnoreCase(sortType) ? "%" : "";
+        java.awt.Color barColor = "By occupied days".equalsIgnoreCase(sortType) ? ThemeManager.SUCCESS
+                : ("By fill rate".equalsIgnoreCase(sortType) ? ThemeManager.ACCENT_GOLD : ThemeManager.PRIMARY);
+        chartPanel.setData("Room Statistics (" + sortType + ")", suffix, barColor, chartItems);
+    }
+
+    private void openDetail() {
+        int row = tblStat.getSelectedRow();
+        if (row >= 0 && row < listRoomStat.size() && startDate != null && endDate != null) {
+            RoomStat selectedRoom = listRoomStat.get(row);
+            new RoomDetailFrm(user, selectedRoom, startDate, endDate).setVisible(true);
+            dispose();
+        }
     }
 }

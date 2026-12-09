@@ -1,145 +1,122 @@
 package view.room;
 
-import java.awt.Component;
-import java.awt.Dimension;
+import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.table.DefaultTableModel;
+import javax.swing.SwingConstants;
 import model.Room;
 import model.User;
 import service.RoomService;
 import view.common.BackgroundTask;
+import view.common.ThemeManager;
+import view.common.UIHelper;
 
-public class SearchRoomFrm extends JFrame implements ActionListener {
+public class SearchRoomFrm extends JFrame {
     private static final long serialVersionUID = 1L;
 
-    private ArrayList<Room> listRoom;
+    private final User user;
+    private ArrayList<Room> listRoom = new ArrayList<Room>();
     private JTextField txtKey;
     private JButton btnSearch;
+    private JButton btnEdit;
     private JButton btnBack;
     private JTable tblResult;
-    private User user;
-    private SearchRoomFrm mainFrm;
 
     public SearchRoomFrm(User user) {
-        super("Search room to edit");
+        super("Search Room");
         this.user = user;
-        this.mainFrm = this;
-        this.listRoom = new ArrayList<Room>();
+        UIHelper.initFrame(this, 760, 480);
 
-        JPanel pnMain = new JPanel();
-        pnMain.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
-        pnMain.setLayout(new BoxLayout(pnMain, BoxLayout.Y_AXIS));
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(ThemeManager.BG_APP);
+        root.add(UIHelper.createHeaderBar("Search Room", "Find a room by name and double-click or click Edit", user),
+                BorderLayout.NORTH);
 
-        JLabel lblHome = new JLabel("Search a room to edit");
-        lblHome.setAlignmentX(Component.CENTER_ALIGNMENT);
-        lblHome.setFont(lblHome.getFont().deriveFont(20.0f));
-        pnMain.add(lblHome);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 15)));
+        JPanel body = new JPanel(new BorderLayout(0, 12));
+        body.setOpaque(false);
+        body.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
 
-        JPanel pn1 = new JPanel();
-        pn1.setLayout(new BoxLayout(pn1, BoxLayout.X_AXIS));
-        pn1.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
-        pn1.add(new JLabel("Room name: "));
-        txtKey = new JTextField();
-        pn1.add(txtKey);
-        pn1.add(Box.createRigidArea(new Dimension(8, 0)));
-        btnSearch = new JButton("Search");
-        btnSearch.addActionListener(this);
-        pn1.add(btnSearch);
-        pnMain.add(pn1);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 10)));
+        JPanel card = UIHelper.createCardPanel(new BorderLayout(0, 12));
+        JPanel pnSearch = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        pnSearch.setOpaque(false);
+        pnSearch.add(UIHelper.createFieldLabel("Room name:"));
+        txtKey = new JTextField(22);
+        UIHelper.setPlaceholder(txtKey, "e.g. 101");
+        pnSearch.add(txtKey);
+        btnSearch = UIHelper.createPrimaryButton("Search");
+        btnSearch.addActionListener(e -> doSearch());
+        pnSearch.add(btnSearch);
+        card.add(pnSearch, BorderLayout.NORTH);
 
-        JPanel pn2 = new JPanel();
-        pn2.setLayout(new BoxLayout(pn2, BoxLayout.Y_AXIS));
         tblResult = new JTable();
-        JScrollPane scrollPane = new JScrollPane(tblResult);
-        tblResult.setFillsViewportHeight(false);
-        scrollPane.setPreferredSize(new Dimension(560, 220));
-        tblResult.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                int column = tblResult.columnAtPoint(e.getPoint());
-                int row = tblResult.rowAtPoint(e.getPoint());
-                if (row >= 0 && row < listRoom.size()
-                        && column >= 0 && column < tblResult.getColumnCount()) {
-                    (new EditRoomFrm(user, listRoom.get(row))).setVisible(true);
-                    mainFrm.dispose();
-                }
-            }
+        UIHelper.styleTable(tblResult);
+        tblResult.getSelectionModel().addListSelectionListener(e -> btnEdit.setEnabled(tblResult.getSelectedRow() >= 0));
+        UIHelper.onDoubleClick(tblResult, row -> openSelected());
+        card.add(UIHelper.wrapTable(tblResult), BorderLayout.CENTER);
+
+        JLabel hint = new JLabel("Double-click a room or click 'Edit Selected' to proceed.");
+        hint.setFont(ThemeManager.FONT_SMALL);
+        hint.setForeground(ThemeManager.TEXT_MUTED);
+        card.add(hint, BorderLayout.SOUTH);
+        body.add(card, BorderLayout.CENTER);
+
+        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        bottom.setOpaque(false);
+        btnEdit = UIHelper.createPrimaryButton("Edit Selected");
+        btnEdit.setEnabled(false);
+        btnEdit.addActionListener(e -> openSelected());
+        btnBack = UIHelper.createSecondaryButton("\u2190 Back");
+        btnBack.addActionListener(e -> {
+            new ManageRoomFrm(user).setVisible(true);
+            dispose();
         });
-        pn2.add(scrollPane);
-        pnMain.add(pn2);
-        pnMain.add(Box.createRigidArea(new Dimension(0, 10)));
+        bottom.add(btnEdit);
+        bottom.add(btnBack);
+        body.add(bottom, BorderLayout.SOUTH);
 
-        JPanel pnBottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        btnBack = new JButton("Back");
-        btnBack.addActionListener(this);
-        pnBottom.add(btnBack);
-        pnMain.add(pnBottom);
-
-        this.add(pnMain);
-        this.setSize(620, 380);
-        this.setLocationRelativeTo(null);
-        this.getRootPane().setDefaultButton(btnSearch);
-        this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        root.add(body, BorderLayout.CENTER);
+        setContentPane(root);
+        getRootPane().setDefaultButton(btnSearch);
     }
 
-    @Override
-    public void actionPerformed(ActionEvent e) {
-        if (!(e.getSource() instanceof JButton)) {
-            return;
-        }
-        JButton btnClicked = (JButton) e.getSource();
-        if (btnClicked.equals(btnBack)) {
-            (new ManageRoomFrm(user)).setVisible(true);
-            this.dispose();
-            return;
-        }
-        if (btnClicked.equals(btnSearch)) {
-            String key = txtKey.getText();
-            BackgroundTask.run(this, () -> new RoomService().searchRoom(key),
-                    rooms -> showRooms(key, rooms), btnSearch);
+    private void doSearch() {
+        String key = txtKey.getText();
+        BackgroundTask.run(this, () -> new RoomService().searchRoom(key),
+                rooms -> showRooms(key, rooms), btnSearch);
+    }
+
+    private void openSelected() {
+        int row = tblResult.getSelectedRow();
+        if (row >= 0 && row < listRoom.size()) {
+            new EditRoomFrm(user, listRoom.get(row)).setVisible(true);
+            dispose();
         }
     }
 
     private void showRooms(String key, ArrayList<Room> rooms) {
         listRoom = rooms;
-
-        String[] columnNames = { "Id", "Name", "Type", "Price", "Description" };
-        String[][] value = new String[listRoom.size()][5];
+        String[] columnNames = { "ID", "Name", "Type", "Price", "Description" };
+        Object[][] value = new Object[listRoom.size()][5];
         for (int i = 0; i < listRoom.size(); i++) {
             Room rm = listRoom.get(i);
-            value[i][0] = String.valueOf(rm.getId());
+            value[i][0] = rm.getId();
             value[i][1] = rm.getName();
             value[i][2] = rm.getType();
-            value[i][3] = rm.getPrice().toPlainString();
+            value[i][3] = UIHelper.formatMoney(rm.getPrice());
             value[i][4] = rm.getDes();
         }
-        DefaultTableModel tableModel = new DefaultTableModel(value, columnNames) {
-            private static final long serialVersionUID = 1L;
-
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-        tblResult.setModel(tableModel);
+        tblResult.setModel(UIHelper.readOnlyTableModel(value, columnNames));
+        UIHelper.alignColumn(tblResult, 0, SwingConstants.CENTER);
+        UIHelper.alignColumn(tblResult, 3, SwingConstants.RIGHT);
+        btnEdit.setEnabled(false);
 
         if (listRoom.isEmpty()) {
             JOptionPane.showMessageDialog(this, "No rooms found matching \"" + key.trim() + "\"!");
