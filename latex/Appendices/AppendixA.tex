@@ -1,0 +1,66 @@
+% Phụ lục A
+
+\chapter{Hướng dẫn cài đặt và vận hành}
+\label{AppendixA}
+%----------------------------------------------------------------------------------------
+
+\section{Yêu cầu môi trường}
+
+Để biên dịch, khởi chạy ứng dụng và thực thi bộ kiểm thử, máy tính cần cài đặt:
+\begin{itemize}
+    \item \textbf{JDK 17 trở lên} (khuyến nghị Eclipse Temurin JDK 17 LTS hoặc OpenJDK 17+).
+    \item \textbf{MySQL Server 8.0/8.4} (hoặc MariaDB tương thích) đang chạy ở cổng mặc định \texttt{3306}.
+    \item \textbf{Apache Maven 3.8+} (tùy chọn; các script \texttt{run\_app} và \texttt{run\_tests} hỗ trợ tự động fallback sang \texttt{javac} + thư viện trong \texttt{lib/} khi máy chưa cài Maven).
+\end{itemize}
+
+\section{Cấu hình kết nối cơ sở dữ liệu}
+
+Thông số kết nối MySQL được cấu hình trong file \texttt{config/db.properties}:
+
+\begin{lstlisting}[style=plaintext]
+db.url=jdbc:mysql://localhost:3306/hotel?autoReconnect=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh
+db.driver=com.mysql.cj.jdbc.Driver
+db.user=root
+db.password=
+\end{lstlisting}
+
+Nếu MySQL trên máy có mật khẩu cho tài khoản \texttt{root}, cập nhật giá trị \texttt{db.password} tương ứng hoặc truyền qua Java System Property (\texttt{-Ddb.password=...}).
+
+\section{Khởi tạo dữ liệu, chạy ứng dụng và kiểm thử}
+
+\subsection{Trên Linux / macOS}
+
+\begin{lstlisting}[style=plaintext]
+# 1. Khoi tao CSDL va nap du lieu mau (junit hoac blackbox)
+MYSQL_USER=root MYSQL_PASSWORD=your_pass ./init_db.sh junit
+MYSQL_USER=root MYSQL_PASSWORD=your_pass ./init_db.sh blackbox
+
+# 2. Khoi chay ung dung giao dien Java Swing
+./run_app.sh
+
+# 3. Chay kiem thu don vi (toan bo hoac chi test tang model)
+./run_tests.sh --model-only
+./run_tests.sh
+\end{lstlisting}
+
+\subsection{Trên Windows}
+
+\begin{lstlisting}[style=plaintext]
+:: 1. Khoi dong MySQL (neu dung ban portable) va nap du lieu mau
+start_mysql.bat
+init_db_junit.bat
+init_db_blackbox.bat
+
+:: 2. Chay ung dung giao dien Swing
+run_app.bat
+
+:: 3. Chay toan bo kiem thu don vi JUnit 4
+run_tests.bat
+\end{lstlisting}
+
+\subsection{Tài khoản đăng nhập mẫu}
+
+\begin{itemize}
+    \item \textbf{Quản lý (Manager):} \texttt{username = manager}, \texttt{password = manager} $\rightarrow$ mở \textit{Sửa thông tin phòng} và \textit{Thống kê phòng theo doanh thu}.
+    \item \textbf{Nhân viên bán hàng (Seller):} \texttt{username = seller}, \texttt{password = seller} $\rightarrow$ mở phân hệ \textit{Đặt phòng}.
+\end{itemize}
