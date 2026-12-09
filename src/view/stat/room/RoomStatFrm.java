@@ -7,10 +7,12 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
-import java.util.Date;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -32,8 +34,8 @@ public class RoomStatFrm extends JFrame implements ActionListener {
 
     private User user;
     private ArrayList<RoomStat> listRoomStat;
-    private Date startDate;
-    private Date endDate;
+    private LocalDateTime startDate;
+    private LocalDateTime endDate;
     private JTextField txtSD;
     private JTextField txtED;
     private JButton btnStat;
@@ -114,18 +116,18 @@ public class RoomStatFrm extends JFrame implements ActionListener {
             return;
         }
         if (btnClicked.equals(btnStat)) {
-            SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
-            sdf.setLenient(false);
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/uuuu")
+                    .withResolverStyle(ResolverStyle.STRICT);
             try {
-                startDate = sdf.parse(txtSD.getText().trim());
-                endDate = sdf.parse(txtED.getText().trim());
-            } catch (ParseException ex) {
+                startDate = LocalDate.parse(txtSD.getText().trim(), formatter).atStartOfDay();
+                endDate = LocalDate.parse(txtED.getText().trim(), formatter).atStartOfDay();
+            } catch (DateTimeParseException ex) {
                 JOptionPane.showMessageDialog(this,
                         "Invalid date format! Please enter dates in dd/MM/yyyy format (e.g. 01/05/2020).");
                 return;
             }
 
-            if (!startDate.before(endDate)) {
+            if (!startDate.isBefore(endDate)) {
                 JOptionPane.showMessageDialog(this,
                         "End date must be after start date!");
                 return;
@@ -143,7 +145,7 @@ public class RoomStatFrm extends JFrame implements ActionListener {
                 value[i][2] = rs.getType();
                 value[i][3] = rs.getDes();
                 value[i][4] = String.valueOf(rs.getTotalDay());
-                value[i][5] = String.valueOf(rs.getTotalIncome());
+                value[i][5] = rs.getTotalIncome().toPlainString();
             }
             DefaultTableModel model = new DefaultTableModel(value, columnNames) {
                 private static final long serialVersionUID = 1L;

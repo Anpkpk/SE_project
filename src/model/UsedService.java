@@ -1,26 +1,27 @@
 package model;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 
 public class UsedService implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private int id;
     private Service service;
-    private float price;
+    private BigDecimal price = BigDecimal.ZERO;
     private int quantity;
-    private float saleoff;
+    private BigDecimal saleoff = BigDecimal.ZERO;
 
     public UsedService() {
         super();
     }
 
-    public UsedService(Service service, float price, int quantity, float saleoff) {
+    public UsedService(Service service, BigDecimal price, int quantity, BigDecimal saleoff) {
         super();
         this.service = service;
-        this.price = price;
+        this.price = price != null ? price : BigDecimal.ZERO;
         this.quantity = quantity;
-        this.saleoff = saleoff;
+        this.saleoff = saleoff != null ? saleoff : BigDecimal.ZERO;
     }
 
     public int getId() {
@@ -39,12 +40,12 @@ public class UsedService implements Serializable {
         this.service = service;
     }
 
-    public float getPrice() {
+    public BigDecimal getPrice() {
         return price;
     }
 
-    public void setPrice(float price) {
-        this.price = price;
+    public void setPrice(BigDecimal price) {
+        this.price = price != null ? price : BigDecimal.ZERO;
     }
 
     public int getQuantity() {
@@ -55,15 +56,15 @@ public class UsedService implements Serializable {
         this.quantity = quantity;
     }
 
-    public float getSaleoff() {
+    public BigDecimal getSaleoff() {
         return saleoff;
     }
 
-    public void setSaleoff(float saleoff) {
-        this.saleoff = saleoff;
+    public void setSaleoff(BigDecimal saleoff) {
+        this.saleoff = saleoff != null ? saleoff : BigDecimal.ZERO;
     }
 
-    public float getTotal() {
-        return price * quantity - saleoff;
+    public BigDecimal getTotal() {
+        return price.multiply(BigDecimal.valueOf(quantity)).subtract(saleoff);
     }
 }

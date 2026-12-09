@@ -1,7 +1,7 @@
 package test.unit;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Calendar;
 import org.junit.Assert;
 import org.junit.Test;
 import dao.RoomDAO;
@@ -52,7 +52,7 @@ public class RoomDaoTest extends DaoTestSupport {
     public void testUpdateRoom() {
         String newType = "test type";
         String newDes = "test des";
-        float newPrice = 5f;
+        BigDecimal newPrice = new BigDecimal("5");
         String key = "102";
 
         runInRollbackTransaction(() -> {
@@ -67,14 +67,14 @@ public class RoomDaoTest extends DaoTestSupport {
             ArrayList<Room> updated = rd.searchRoom(key);
             Assert.assertTrue(updated.get(0).getName().contains(key));
             Assert.assertEquals(newType, updated.get(0).getType());
-            Assert.assertEquals(newPrice, updated.get(0).getPrice(), 0.000001f);
+            assertMoneyEquals(newPrice, updated.get(0).getPrice());
             Assert.assertEquals(newDes, updated.get(0).getDes());
         });
     }
 
     @Test
     public void testUpdateRoomNotFound() {
-        Room nonExisting = new Room("999", "vip", 999f, "not in database");
+        Room nonExisting = new Room("999", "vip", new BigDecimal("999"), "not in database");
         nonExisting.setId(9999);
         Assert.assertFalse(rd.updateRoom(nonExisting));
     }
@@ -82,8 +82,8 @@ public class RoomDaoTest extends DaoTestSupport {
     @Test
     public void testSearchFreeRoom1() {
         ArrayList<Room> listRoom = rd.searchFreeRoom(
-                date(2020, Calendar.APRIL, 28),
-                date(2020, Calendar.APRIL, 30));
+                date(2020, 4, 28),
+                date(2020, 4, 30));
         Assert.assertNotNull(listRoom);
         Assert.assertEquals(10, listRoom.size());
     }
@@ -91,8 +91,8 @@ public class RoomDaoTest extends DaoTestSupport {
     @Test
     public void testSearchFreeRoom2() {
         ArrayList<Room> listRoom = rd.searchFreeRoom(
-                date(2020, Calendar.APRIL, 28),
-                date(2020, Calendar.MAY, 1));
+                date(2020, 4, 28),
+                date(2020, 5, 1));
         Assert.assertNotNull(listRoom);
         Assert.assertEquals(7, listRoom.size());
         for (Room room : listRoom) {
@@ -105,8 +105,8 @@ public class RoomDaoTest extends DaoTestSupport {
     @Test
     public void testSearchFreeRoom3() {
         ArrayList<Room> listRoom = rd.searchFreeRoom(
-                date(2020, Calendar.MAY, 1),
-                date(2020, Calendar.MAY, 6));
+                date(2020, 5, 1),
+                date(2020, 5, 6));
         Assert.assertNotNull(listRoom);
         Assert.assertEquals(7, listRoom.size());
         for (Room room : listRoom) {
@@ -119,8 +119,8 @@ public class RoomDaoTest extends DaoTestSupport {
     @Test
     public void testSearchFreeRoom4() {
         ArrayList<Room> listRoom = rd.searchFreeRoom(
-                date(2020, Calendar.MAY, 2),
-                date(2020, Calendar.MAY, 5));
+                date(2020, 5, 2),
+                date(2020, 5, 5));
         Assert.assertNotNull(listRoom);
         Assert.assertEquals(8, listRoom.size());
         for (Room room : listRoom) {
@@ -132,8 +132,8 @@ public class RoomDaoTest extends DaoTestSupport {
     @Test
     public void testSearchFreeRoom5() {
         ArrayList<Room> listRoom = rd.searchFreeRoom(
-                date(2020, Calendar.MAY, 9),
-                date(2020, Calendar.MAY, 11));
+                date(2020, 5, 9),
+                date(2020, 5, 11));
         Assert.assertNotNull(listRoom);
         Assert.assertEquals(9, listRoom.size());
         for (Room room : listRoom) {
@@ -144,8 +144,8 @@ public class RoomDaoTest extends DaoTestSupport {
     @Test
     public void testSearchFreeRoom6() {
         ArrayList<Room> listRoom = rd.searchFreeRoom(
-                date(2020, Calendar.MAY, 11),
-                date(2020, Calendar.MAY, 13));
+                date(2020, 5, 11),
+                date(2020, 5, 13));
         Assert.assertNotNull(listRoom);
         Assert.assertEquals(10, listRoom.size());
     }

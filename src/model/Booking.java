@@ -1,15 +1,16 @@
 package model;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Date;
 
 public class Booking implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private int id;
-    private Date bookedDate;
-    private float saleoff;
+    private LocalDateTime bookedDate;
+    private BigDecimal saleoff = BigDecimal.ZERO;
     private String note;
     private Client client;
     private User creator;
@@ -20,10 +21,10 @@ public class Booking implements Serializable {
         this.bookedRoom = new ArrayList<BookedRoom>();
     }
 
-    public Booking(Date bookedDate, float saleoff, String note, Client client, User creator) {
+    public Booking(LocalDateTime bookedDate, BigDecimal saleoff, String note, Client client, User creator) {
         super();
         this.bookedDate = bookedDate;
-        this.saleoff = saleoff;
+        this.saleoff = saleoff != null ? saleoff : BigDecimal.ZERO;
         this.note = note;
         this.client = client;
         this.creator = creator;
@@ -38,20 +39,20 @@ public class Booking implements Serializable {
         this.id = id;
     }
 
-    public Date getBookedDate() {
+    public LocalDateTime getBookedDate() {
         return bookedDate;
     }
 
-    public void setBookedDate(Date bookedDate) {
+    public void setBookedDate(LocalDateTime bookedDate) {
         this.bookedDate = bookedDate;
     }
 
-    public float getSaleoff() {
+    public BigDecimal getSaleoff() {
         return saleoff;
     }
 
-    public void setSaleoff(float saleoff) {
-        this.saleoff = saleoff;
+    public void setSaleoff(BigDecimal saleoff) {
+        this.saleoff = saleoff != null ? saleoff : BigDecimal.ZERO;
     }
 
     public String getNote() {
@@ -87,15 +88,22 @@ public class Booking implements Serializable {
     }
 
     /**
-     * Calculate total amount of this booking across all booked rooms minus booking-level saleoff.
+     * Calculate total amount of all booked rooms before booking-level saleoff.
      */
-    public float getTotal() {
-        float total = 0f;
+    public BigDecimal getSubtotal() {
+        BigDecimal total = BigDecimal.ZERO;
         if (bookedRoom != null) {
             for (BookedRoom br : bookedRoom) {
-                total += br.getTotal();
+                total = total.add(br.getTotal());
             }
         }
-        return total - saleoff;
+        return total;
+    }
+
+    /**
+     * Calculate total amount of this booking across all booked rooms minus booking-level saleoff.
+     */
+    public BigDecimal getTotal() {
+        return getSubtotal().subtract(saleoff);
     }
 }

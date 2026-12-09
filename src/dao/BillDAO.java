@@ -3,12 +3,13 @@ package dao;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
-import java.text.SimpleDateFormat;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Date;
 import model.Bill;
 import model.Booking;
 import model.User;
+import java.math.BigDecimal;
 
 public class BillDAO extends DAO {
 
@@ -26,18 +27,17 @@ public class BillDAO extends DAO {
         if (con == null || bill == null
                 || bill.getBooking() == null || bill.getBooking().getId() <= 0
                 || bill.getCreator() == null || bill.getCreator().getId() <= 0
-                || bill.getAmount() < 0) {
+                || bill.getAmount() == null || bill.getAmount().compareTo(BigDecimal.ZERO) < 0) {
             return false;
         }
         String sql = "INSERT INTO tblBill(idbooking, iduser, paymentdate, amount, paymenttype, note) "
                 + "VALUES(?, ?, ?, ?, ?, ?)";
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-        Date paymentDate = bill.getPaymentDate() != null ? bill.getPaymentDate() : new Date();
+        LocalDateTime paymentDate = bill.getPaymentDate() != null ? bill.getPaymentDate() : LocalDateTime.now();
         try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setInt(1, bill.getBooking().getId());
             ps.setInt(2, bill.getCreator().getId());
-            ps.setString(3, sdf.format(paymentDate));
-            ps.setFloat(4, bill.getAmount());
+            ps.setTimestamp(3, Timestamp.valueOf(paymentDate));
+            ps.setBigDecimal(4, bill.getAmount());
             ps.setString(5, bill.getPaymentType());
             ps.setString(6, bill.getNote() != null ? bill.getNote() : "");
             ps.executeUpdate();
@@ -77,8 +77,9 @@ public class BillDAO extends DAO {
                 while (rs.next()) {
                     Bill bill = new Bill();
                     bill.setId(rs.getInt("id"));
-                    bill.setPaymentDate(rs.getTimestamp("paymentdate"));
-                    bill.setAmount(rs.getFloat("amount"));
+                    Timestamp paymentTs = rs.getTimestamp("paymentdate");
+                    bill.setPaymentDate(paymentTs != null ? paymentTs.toLocalDateTime() : null);
+                    bill.setAmount(rs.getBigDecimal("amount"));
                     bill.setPaymentType(rs.getString("paymenttype"));
                     bill.setNote(rs.getString("note"));
 
@@ -109,9 +110,9 @@ public class BillDAO extends DAO {
      * @param endDate   period end date
      * @return list of bills
      */
-    public ArrayList<Bill> getBillByRoom(int idRoom, Date startDate, Date endDate) {
+    public ArrayList<Bill> getBillByRoom(int idRoom, LocalDateTime startDate, LocalDateTime endDate) {
         ArrayList<Bill> result = new ArrayList<Bill>();
-        if (con == null || idRoom <= 0 || startDate == null || endDate == null || !startDate.before(endDate)) {
+        if (con == null || idRoom <= 0 || startDate == null || endDate == null || !startDate.isBefore(endDate)) {
             return result;
         }
         String sql = "SELECT DISTINCT bl.id, bl.paymentdate, bl.amount, bl.paymenttype, bl.note, "
@@ -122,17 +123,17 @@ public class BillDAO extends DAO {
                 + "WHERE br.idroom = ? AND br.ischeckin = 1 "
                 + "AND br.checkout > ? AND br.checkin < ? "
                 + "ORDER BY bl.paymentdate ASC, bl.id ASC";
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, idRoom);
-            ps.setString(2, sdf.format(startDate));
-            ps.setString(3, sdf.format(endDate));
+            ps.setTimestamp(2, Timestamp.valueOf(startDate));
+            ps.setTimestamp(3, Timestamp.valueOf(endDate));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Bill bill = new Bill();
                     bill.setId(rs.getInt("id"));
-                    bill.setPaymentDate(rs.getTimestamp("paymentdate"));
-                    bill.setAmount(rs.getFloat("amount"));
+                    Timestamp paymentTs = rs.getTimestamp("paymentdate");
+                    bill.setPaymentDate(paymentTs != null ? paymentTs.toLocalDateTime() : null);
+                    bill.setAmount(rs.getBigDecimal("amount"));
                     bill.setPaymentType(rs.getString("paymenttype"));
                     bill.setNote(rs.getString("note"));
 

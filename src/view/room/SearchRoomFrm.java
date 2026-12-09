@@ -126,7 +126,7 @@ public class SearchRoomFrm extends JFrame implements ActionListener {
                 value[i][0] = String.valueOf(rm.getId());
                 value[i][1] = rm.getName();
                 value[i][2] = rm.getType();
-                value[i][3] = String.valueOf(rm.getPrice());
+                value[i][3] = rm.getPrice().toPlainString();
                 value[i][4] = rm.getDes();
             }
             DefaultTableModel tableModel = new DefaultTableModel(value, columnNames) {

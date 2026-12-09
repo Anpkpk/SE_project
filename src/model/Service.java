@@ -1,6 +1,7 @@
 package model;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 
 public class Service implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -8,18 +9,18 @@ public class Service implements Serializable {
     private int id;
     private String name;
     private String unity;
-    private float price;
+    private BigDecimal price = BigDecimal.ZERO;
     private String des;
 
     public Service() {
         super();
     }
 
-    public Service(String name, String unity, float price, String des) {
+    public Service(String name, String unity, BigDecimal price, String des) {
         super();
         this.name = name;
         this.unity = unity;
-        this.price = price;
+        this.price = price != null ? price : BigDecimal.ZERO;
         this.des = des;
     }
 
@@ -47,12 +48,12 @@ public class Service implements Serializable {
         this.unity = unity;
     }
 
-    public float getPrice() {
+    public BigDecimal getPrice() {
         return price;
     }
 
-    public void setPrice(float price) {
-        this.price = price;
+    public void setPrice(BigDecimal price) {
+        this.price = price != null ? price : BigDecimal.ZERO;
     }
 
     public String getDes() {

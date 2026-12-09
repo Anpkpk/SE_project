@@ -7,10 +7,13 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
-import java.util.Date;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -35,8 +38,8 @@ public class SearchFreeRoomFrm extends JFrame implements ActionListener {
 
     private User user;
     private ArrayList<Room> listRoom;
-    private Date checkinDate;
-    private Date checkoutDate;
+    private LocalDateTime checkinDate;
+    private LocalDateTime checkoutDate;
     private JTextField txtCheckin;
     private JTextField txtCheckout;
     private JButton btnSearch;
@@ -86,8 +89,8 @@ public class SearchFreeRoomFrm extends JFrame implements ActionListener {
                     Room selectedRoom = listRoom.get(row);
                     Booking booking = new Booking();
                     booking.setCreator(user);
-                    booking.setBookedDate(new Date());
-                    booking.setSaleoff(0f);
+                    booking.setBookedDate(LocalDateTime.now());
+                    booking.setSaleoff(BigDecimal.ZERO);
                     booking.setNote("");
 
                     BookedRoom br = new BookedRoom();
@@ -95,7 +98,7 @@ public class SearchFreeRoomFrm extends JFrame implements ActionListener {
                     br.setCheckin(checkinDate);
                     br.setCheckout(checkoutDate);
                     br.setPrice(selectedRoom.getPrice());
-                    br.setSaleoff(0f);
+                    br.setSaleoff(BigDecimal.ZERO);
                     br.setChecked(false);
                     booking.getBookedRoom().add(br);
 
@@ -132,18 +135,18 @@ public class SearchFreeRoomFrm extends JFrame implements ActionListener {
             return;
         }
         if (btnClicked.equals(btnSearch)) {
-            SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
-            sdf.setLenient(false);
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/uuuu")
+                    .withResolverStyle(ResolverStyle.STRICT);
             try {
-                checkinDate = sdf.parse(txtCheckin.getText().trim());
-                checkoutDate = sdf.parse(txtCheckout.getText().trim());
-            } catch (ParseException ex) {
+                checkinDate = LocalDate.parse(txtCheckin.getText().trim(), formatter).atStartOfDay();
+                checkoutDate = LocalDate.parse(txtCheckout.getText().trim(), formatter).atStartOfDay();
+            } catch (DateTimeParseException ex) {
                 JOptionPane.showMessageDialog(this,
                         "Invalid date format! Please enter dates in dd/MM/yyyy format (e.g. 30/04/2020).");
                 return;
             }
 
-            if (!checkinDate.before(checkoutDate)) {
+            if (!checkinDate.isBefore(checkoutDate)) {
                 JOptionPane.showMessageDialog(this,
                         "Check-out date must be after check-in date!");
                 return;
@@ -159,7 +162,7 @@ public class SearchFreeRoomFrm extends JFrame implements ActionListener {
                 value[i][0] = String.valueOf(rm.getId());
                 value[i][1] = rm.getName();
                 value[i][2] = rm.getType();
-                value[i][3] = String.valueOf(rm.getPrice());
+                value[i][3] = rm.getPrice().toPlainString();
                 value[i][4] = rm.getDes();
             }
             DefaultTableModel model = new DefaultTableModel(value, columnNames) {

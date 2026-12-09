@@ -5,9 +5,10 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.text.SimpleDateFormat;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Date;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -33,11 +34,11 @@ public class RoomDetailFrm extends JFrame implements ActionListener {
     private JButton btnOK;
     private JButton btnBack;
 
-    public RoomDetailFrm(User user, RoomStat roomStat, Date startDate, Date endDate) {
+    public RoomDetailFrm(User user, RoomStat roomStat, LocalDateTime startDate, LocalDateTime endDate) {
         super("Room detail statistic");
         this.user = user;
 
-        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
         JPanel pnMain = new JPanel();
         pnMain.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
@@ -49,7 +50,7 @@ public class RoomDetailFrm extends JFrame implements ActionListener {
         pnMain.add(lblTitle);
         pnMain.add(Box.createRigidArea(new Dimension(0, 6)));
 
-        JLabel lblRange = new JLabel("Period: " + sdf.format(startDate) + " - " + sdf.format(endDate));
+        JLabel lblRange = new JLabel("Period: " + startDate.format(formatter) + " - " + endDate.format(formatter));
         lblRange.setAlignmentX(Component.CENTER_ALIGNMENT);
         pnMain.add(lblRange);
         pnMain.add(Box.createRigidArea(new Dimension(0, 12)));
@@ -60,23 +61,23 @@ public class RoomDetailFrm extends JFrame implements ActionListener {
         String[] columnNames = { "No.", "Client", "Start", "End", "Price", "Days", "Income" };
         String[][] data = new String[listBooking.size() + 1][7];
         int totalDays = 0;
-        float totalIncome = 0f;
+        BigDecimal totalIncome = BigDecimal.ZERO;
 
         for (int i = 0; i < listBooking.size(); i++) {
             Booking b = listBooking.get(i);
             BookedRoom br = b.getBookedRoom().get(0);
             int days = br.getTotalDay();
-            float income = b.getTotal();
+            BigDecimal income = b.getTotal();
             totalDays += days;
-            totalIncome += income;
+            totalIncome = totalIncome.add(income);
 
             data[i][0] = String.valueOf(i + 1);
             data[i][1] = b.getClient() != null ? b.getClient().getName() : "";
-            data[i][2] = sdf.format(br.getCheckin());
-            data[i][3] = sdf.format(br.getCheckout());
-            data[i][4] = String.valueOf(br.getPrice());
+            data[i][2] = br.getCheckin() != null ? br.getCheckin().format(formatter) : "";
+            data[i][3] = br.getCheckout() != null ? br.getCheckout().format(formatter) : "";
+            data[i][4] = br.getPrice().toPlainString();
             data[i][5] = String.valueOf(days);
-            data[i][6] = String.valueOf(income);
+            data[i][6] = income.toPlainString();
         }
 
         // Summary row
@@ -87,7 +88,7 @@ public class RoomDetailFrm extends JFrame implements ActionListener {
         data[summaryIdx][3] = "";
         data[summaryIdx][4] = "";
         data[summaryIdx][5] = String.valueOf(totalDays);
-        data[summaryIdx][6] = String.valueOf(totalIncome);
+        data[summaryIdx][6] = totalIncome.toPlainString();
 
         tblBill = new JTable(new DefaultTableModel(data, columnNames) {
             private static final long serialVersionUID = 1L;

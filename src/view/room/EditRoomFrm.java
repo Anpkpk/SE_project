@@ -6,6 +6,7 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.math.BigDecimal;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -96,7 +97,7 @@ public class EditRoomFrm extends JFrame implements ActionListener {
             txtId.setText(String.valueOf(room.getId()));
             txtName.setText(room.getName());
             txtType.setText(room.getType());
-            txtPrice.setText(String.valueOf(room.getPrice()));
+            txtPrice.setText(room.getPrice() != null ? room.getPrice().toPlainString() : "0");
             txtDes.setText(room.getDes());
         }
     }
@@ -132,10 +133,10 @@ public class EditRoomFrm extends JFrame implements ActionListener {
             return;
         }
 
-        float price;
+        BigDecimal price;
         try {
-            price = Float.parseFloat(priceStr);
-            if (price < 0) {
+            price = new BigDecimal(priceStr);
+            if (price.compareTo(BigDecimal.ZERO) < 0) {
                 JOptionPane.showMessageDialog(this, "Price must be a non-negative number!");
                 return;
             }

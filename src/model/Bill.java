@@ -1,14 +1,15 @@
 package model;
 
 import java.io.Serializable;
-import java.util.Date;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 public class Bill implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private int id;
-    private Date paymentDate;
-    private float amount;
+    private LocalDateTime paymentDate;
+    private BigDecimal amount = BigDecimal.ZERO;
     private String paymentType;
     private String note;
     private User creator;
@@ -18,10 +19,11 @@ public class Bill implements Serializable {
         super();
     }
 
-    public Bill(Date paymentDate, float amount, String paymentType, String note, User creator, Booking booking) {
+    public Bill(LocalDateTime paymentDate, BigDecimal amount, String paymentType, String note, User creator,
+            Booking booking) {
         super();
         this.paymentDate = paymentDate;
-        this.amount = amount;
+        this.amount = amount != null ? amount : BigDecimal.ZERO;
         this.paymentType = paymentType;
         this.note = note;
         this.creator = creator;
@@ -36,20 +38,20 @@ public class Bill implements Serializable {
         this.id = id;
     }
 
-    public Date getPaymentDate() {
+    public LocalDateTime getPaymentDate() {
         return paymentDate;
     }
 
-    public void setPaymentDate(Date paymentDate) {
+    public void setPaymentDate(LocalDateTime paymentDate) {
         this.paymentDate = paymentDate;
     }
 
-    public float getAmount() {
+    public BigDecimal getAmount() {
         return amount;
     }
 
-    public void setAmount(float amount) {
-        this.amount = amount;
+    public void setAmount(BigDecimal amount) {
+        this.amount = amount != null ? amount : BigDecimal.ZERO;
     }
 
     public String getPaymentType() {
