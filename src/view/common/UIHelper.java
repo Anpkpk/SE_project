@@ -48,7 +48,9 @@ public final class UIHelper {
         frame.getContentPane().setBackground(ThemeManager.BG_APP);
         frame.setSize(width, height);
         frame.setMinimumSize(new Dimension(Math.min(width, 640), Math.min(height, 420)));
+        frame.setResizable(true);
         frame.setLocationRelativeTo(null);
+        frame.setExtendedState(frame.getExtendedState() | JFrame.MAXIMIZED_BOTH);
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
     }
 

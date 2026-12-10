@@ -4,13 +4,13 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>vn.edu.ptit.cnpm</groupId>
+    <groupId>com.hotel.management</groupId>
     <artifactId>hotel</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
 
-    <name>Hotel Management System (PTIT CNPM Case Study)</name>
-    <description>Java Swing + JDBC + JUnit project based on PTIT Nhap mon Cong nghe phan mem (Chapter 9.5, pages 178-224)</description>
+    <name>Hotel Management System</name>
+    <description>Java Swing + JDBC + MySQL + JUnit Hotel Management System</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

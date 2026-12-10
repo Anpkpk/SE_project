@@ -1,6 +1,5 @@
 -- ============================================================================
 -- Hotel Management System Database Schema
--- Reference: PTIT - Nhap mon Cong nghe phan mem (Chuong 8 & Chuong 9, tr. 135-224)
 -- ============================================================================
 
 DROP DATABASE IF EXISTS hotel;

@@ -1,6 +1,6 @@
 # Danh Sách Các Mục Cần Cải Thiện & Nâng Cấp
 
-Tài liệu tổng hợp kết quả rà soát mã nguồn của **Hotel Management System (PTIT CNPM)**, chia thành 5 nhóm ưu tiên để làm lộ trình cải thiện và nâng cấp.
+Tài liệu tổng hợp kết quả rà soát mã nguồn của **Hotel Management System**, chia thành 5 nhóm ưu tiên để làm lộ trình cải thiện và nâng cấp.
 
 ---
 

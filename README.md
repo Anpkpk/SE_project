@@ -1,6 +1,6 @@
 # Phần mềm Quản lý Đặt phòng Khách sạn (Hotel Management System)
 
-Dự án Java (Swing + JDBC + MySQL + JUnit 4) được xây dựng theo Case Study **Mục 9.5: Case Study cho Pha Cài đặt** (trang 178–224) và thiết kế **Mục 8.5** (trang 134–149) trong giáo trình *Nhập môn Công nghệ phần mềm — PTIT (2020)*.
+Dự án Java (Swing + FlatLaf + JDBC + MySQL + JUnit 4) xây dựng **Phần mềm Quản lý Đặt phòng Khách sạn (Hotel Management System)**.
 
 ---
 

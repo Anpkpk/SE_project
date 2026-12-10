@@ -68,7 +68,7 @@ public class LoginFrm extends JFrame {
 
         hero.add(Box.createVerticalGlue());
 
-        JLabel lblFooter = new JLabel("PTIT CNPM \u2022 Hotel Suite");
+        JLabel lblFooter = new JLabel("Grand Metropole \u2022 Hotel Suite");
         lblFooter.setFont(ThemeManager.FONT_SMALL);
         lblFooter.setForeground(new Color(0x94, 0xA3, 0xB8));
         lblFooter.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -136,11 +136,8 @@ public class LoginFrm extends JFrame {
         root.add(right, BorderLayout.CENTER);
 
         setContentPane(root);
-        setSize(680, 420);
-        setResizable(false);
-        setLocationRelativeTo(null);
+        UIHelper.initFrame(this, 680, 420);
         getRootPane().setDefaultButton(btnLogin);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
     }
 
     private void doLogin() {
