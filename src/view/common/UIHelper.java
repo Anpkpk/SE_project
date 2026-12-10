@@ -337,4 +337,55 @@ public final class UIHelper {
         }
         return MONEY_FMT.format(value);
     }
+
+    /**
+     * Give text inputs and combo boxes a comfortable height for modern forms.
+     */
+    public static void styleInput(JComponent field) {
+        Dimension pref = field.getPreferredSize();
+        field.setPreferredSize(new Dimension(Math.max(pref.width, 220), Math.max(pref.height, 36)));
+    }
+
+    /**
+     * Center a content panel with a responsive max width so forms, dashboards,
+     * and selectors stay well-proportioned when the window is maximized,
+     * while shrinking cleanly when the user resizes the window smaller.
+     */
+    public static JScrollPane wrapCentered(JComponent content, int maxWidth) {
+        JPanel viewportPanel = new JPanel() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void doLayout() {
+                Insets in = getInsets();
+                int availW = Math.max(0, getWidth() - in.left - in.right);
+                int availH = Math.max(0, getHeight() - in.top - in.bottom);
+                int targetW = Math.min(maxWidth, availW);
+                content.setSize(targetW, Short.MAX_VALUE);
+                Dimension pref = content.getPreferredSize();
+                int targetH = pref.height;
+                int x = in.left + Math.max(0, (availW - targetW) / 2);
+                int y = in.top + Math.max(0, (availH - targetH) / 3);
+                content.setBounds(x, y, targetW, targetH);
+            }
+
+            @Override
+            public Dimension getPreferredSize() {
+                Insets in = getInsets();
+                Dimension pref = content.getPreferredSize();
+                return new Dimension(Math.min(maxWidth, pref.width) + in.left + in.right,
+                        pref.height + in.top + in.bottom);
+            }
+        };
+        viewportPanel.setBackground(ThemeManager.BG_APP);
+        viewportPanel.setBorder(BorderFactory.createEmptyBorder(28, 28, 28, 28));
+        viewportPanel.add(content);
+
+        JScrollPane scroll = new JScrollPane(viewportPanel);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        scroll.getViewport().setBackground(ThemeManager.BG_APP);
+        return scroll;
+    }
 }

@@ -54,36 +54,46 @@ public class EditRoomFrm extends JFrame {
                 isAddMode ? "Register a new room in the hotel inventory" : "Modify room details and nightly rate",
                 user), BorderLayout.NORTH);
 
-        JPanel body = new JPanel(new BorderLayout(0, 14));
+        JPanel body = new JPanel(new BorderLayout(0, 16));
         body.setOpaque(false);
-        body.setBorder(BorderFactory.createEmptyBorder(18, 24, 18, 24));
 
-        JPanel card = UIHelper.createCardPanel(new GridBagLayout());
+        JPanel card = UIHelper.createCardPanel(new BorderLayout(0, 14));
+        card.add(UIHelper.createSectionLabel(isAddMode ? "Room Information" : "Update Room Details"),
+                BorderLayout.NORTH);
+
+        JPanel form = new JPanel(new GridBagLayout());
+        form.setOpaque(false);
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(8, 6, 8, 6);
+        gbc.insets = new Insets(9, 8, 9, 8);
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.anchor = GridBagConstraints.WEST;
 
         txtId = new JTextField(18);
         txtId.setEditable(false);
+        UIHelper.styleInput(txtId);
         txtName = new JTextField(18);
         UIHelper.setPlaceholder(txtName, "e.g. 301");
+        UIHelper.styleInput(txtName);
         cbxType = new JComboBox<String>(new String[] { "single", "double", "twin", "vip", "suite" });
         cbxType.setEditable(true);
+        UIHelper.styleInput(cbxType);
         txtPrice = new JTextField(18);
         UIHelper.setPlaceholder(txtPrice, "e.g. 1000");
+        UIHelper.styleInput(txtPrice);
         txtDes = new JTextField(18);
         UIHelper.setPlaceholder(txtDes, "e.g. garden view, balcony");
+        UIHelper.styleInput(txtDes);
 
         int row = 0;
         if (!isAddMode) {
-            addRow(card, gbc, row++, "Room ID", txtId);
+            addRow(form, gbc, row++, "Room ID", txtId);
         }
-        addRow(card, gbc, row++, "Room Name (*)", txtName);
-        addRow(card, gbc, row++, "Room Type (*)", cbxType);
-        addRow(card, gbc, row++, "Price / Night (*)", txtPrice);
-        addRow(card, gbc, row++, "Description", txtDes);
+        addRow(form, gbc, row++, "Room Name (*)", txtName);
+        addRow(form, gbc, row++, "Room Type (*)", cbxType);
+        addRow(form, gbc, row++, "Price / Night (*)", txtPrice);
+        addRow(form, gbc, row++, "Description", txtDes);
 
+        card.add(form, BorderLayout.CENTER);
         body.add(card, BorderLayout.CENTER);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
@@ -106,7 +116,7 @@ public class EditRoomFrm extends JFrame {
 
         initForm();
 
-        root.add(body, BorderLayout.CENTER);
+        root.add(UIHelper.wrapCentered(body, 680), BorderLayout.CENTER);
         setContentPane(root);
         getRootPane().setDefaultButton(btnSave);
     }

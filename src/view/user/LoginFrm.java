@@ -35,8 +35,14 @@ public class LoginFrm extends JFrame {
         super("Hotel Management System - Sign In");
         ThemeManager.install();
 
+        JPanel outer = new JPanel(new GridBagLayout());
+        outer.setBackground(ThemeManager.BG_APP);
+        outer.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
+
         JPanel root = new JPanel(new BorderLayout());
         root.setBackground(Color.WHITE);
+        root.setBorder(BorderFactory.createLineBorder(ThemeManager.BORDER_LIGHT, 1));
+        root.setPreferredSize(new Dimension(760, 450));
 
         // Left dark navy brand hero
         JPanel hero = new JPanel();
@@ -134,9 +140,10 @@ public class LoginFrm extends JFrame {
 
         root.add(hero, BorderLayout.WEST);
         root.add(right, BorderLayout.CENTER);
+        outer.add(root);
 
-        setContentPane(root);
-        UIHelper.initFrame(this, 680, 420);
+        setContentPane(outer);
+        UIHelper.initFrame(this, 840, 540);
         getRootPane().setDefaultButton(btnLogin);
     }
 

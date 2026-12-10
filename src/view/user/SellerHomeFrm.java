@@ -33,12 +33,12 @@ public class SellerHomeFrm extends JFrame {
                 "Book rooms, check-in guests, record room services, cancel reservations & collect payments", user),
                 BorderLayout.NORTH);
 
-        JPanel body = new JPanel(new BorderLayout(0, 18));
+        JPanel body = new JPanel(new BorderLayout(0, 22));
         body.setOpaque(false);
-        body.setBorder(BorderFactory.createEmptyBorder(24, 28, 20, 28));
 
-        JPanel grid = new JPanel(new GridLayout(2, 2, 16, 16));
+        JPanel grid = new JPanel(new GridLayout(2, 2, 20, 20));
         grid.setOpaque(false);
+        grid.setPreferredSize(new java.awt.Dimension(920, 320));
 
         JButton btnBook = UIHelper.createDashboardTile(
                 "Book Room (Multi-Room)",
@@ -92,7 +92,7 @@ public class SellerHomeFrm extends JFrame {
         footer.add(btnLogout);
         body.add(footer, BorderLayout.SOUTH);
 
-        root.add(body, BorderLayout.CENTER);
+        root.add(UIHelper.wrapCentered(body, 960), BorderLayout.CENTER);
         setContentPane(root);
     }
 }

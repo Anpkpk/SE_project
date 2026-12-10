@@ -44,30 +44,36 @@ public class AddClientFrm extends JFrame {
                 "Register a new guest profile with validated ID card, phone & email", booking.getCreator()),
                 BorderLayout.NORTH);
 
-        JPanel body = new JPanel(new BorderLayout(0, 14));
+        JPanel body = new JPanel(new BorderLayout(0, 16));
         body.setOpaque(false);
-        body.setBorder(BorderFactory.createEmptyBorder(18, 24, 18, 24));
 
-        JPanel card = UIHelper.createCardPanel(new BorderLayout(0, 12));
+        JPanel card = UIHelper.createCardPanel(new BorderLayout(0, 14));
+        card.add(UIHelper.createSectionLabel("Guest Profile Details"), BorderLayout.NORTH);
         JPanel form = new JPanel(new GridBagLayout());
         form.setOpaque(false);
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(7, 6, 7, 6);
+        gbc.insets = new Insets(8, 8, 8, 8);
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.anchor = GridBagConstraints.WEST;
 
         txtName = new JTextField(20);
         UIHelper.setPlaceholder(txtName, "e.g. Nguyen Van An");
+        UIHelper.styleInput(txtName);
         txtIdCard = new JTextField(20);
         UIHelper.setPlaceholder(txtIdCard, "6-20 alphanumeric chars (e.g. 001200012345)");
+        UIHelper.styleInput(txtIdCard);
         txtAddress = new JTextField(20);
         UIHelper.setPlaceholder(txtAddress, "City / Street address");
+        UIHelper.styleInput(txtAddress);
         txtTel = new JTextField(20);
         UIHelper.setPlaceholder(txtTel, "9-15 digits (e.g. 0901234567)");
+        UIHelper.styleInput(txtTel);
         txtEmail = new JTextField(20);
         UIHelper.setPlaceholder(txtEmail, "e.g. guest@example.com");
+        UIHelper.styleInput(txtEmail);
         txtNote = new JTextField(20);
         UIHelper.setPlaceholder(txtNote, "VIP preferences, special requests...");
+        UIHelper.styleInput(txtNote);
 
         addRow(form, gbc, 0, "Full Name (*)", txtName);
         addRow(form, gbc, 1, "ID Card / CCCD (*)", txtIdCard);
@@ -102,7 +108,7 @@ public class AddClientFrm extends JFrame {
         actions.add(btnSave);
         body.add(actions, BorderLayout.SOUTH);
 
-        root.add(body, BorderLayout.CENTER);
+        root.add(UIHelper.wrapCentered(body, 700), BorderLayout.CENTER);
         setContentPane(root);
         getRootPane().setDefaultButton(btnSave);
     }
