@@ -69,7 +69,16 @@ public final class ConnectionPool {
     }
 
     private static String property(Properties props, String key, String defaultValue) {
-        return System.getProperty(key, props.getProperty(key, defaultValue));
+        String sysVal = System.getProperty(key);
+        if (sysVal != null) {
+            return sysVal;
+        }
+        String envKey = key.toUpperCase().replace('.', '_');
+        String envVal = System.getenv(envKey);
+        if (envVal != null) {
+            return envVal;
+        }
+        return props.getProperty(key, defaultValue);
     }
 
     private static Properties loadDbProperties() {
@@ -78,6 +87,13 @@ public final class ConnectionPool {
             props.load(in);
         } catch (Exception e) {
             LOG.warn("config/db.properties not found or unreadable, using defaults/system properties");
+        }
+        // Optional per-machine override (gitignored) so local credentials are never committed
+        try (InputStream localIn = new FileInputStream("config/db.local.properties")) {
+            props.load(localIn);
+            LOG.info("Loaded local database overrides from config/db.local.properties");
+        } catch (Exception ignored) {
+            // Local override file is optional
         }
         return props;
     }
