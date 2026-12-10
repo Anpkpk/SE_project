@@ -45,7 +45,13 @@ MYSQL_USER=root MYSQL_PASSWORD=your_pass ./init_db.sh blackbox
 
 \subsection{Trên Windows}
 
+Trước khi chạy các script thao tác với MySQL/MariaDB, cần khai báo biến môi trường \texttt{MYSQL\_HOME} và \texttt{MYSQL\_PASSWORD} trong CMD:
+
 \begin{lstlisting}[style=plaintext]
+:: 0. Khai bao bien moi truong
+set MYSQL_HOME=C:\path\to\mysql
+set MYSQL_PASSWORD=your_pass
+
 :: 1. Khoi dong MySQL (neu dung ban portable) va nap du lieu mau
 start_mysql.bat
 init_db_junit.bat

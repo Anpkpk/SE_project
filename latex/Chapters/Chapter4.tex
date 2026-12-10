@@ -6,12 +6,13 @@
 
 \section{Kết quả đạt được}
 
-Qua quá trình phân tích, thiết kế, cài đặt và kiểm thử, dự án **Phần mềm Quản lý Đặt phòng Khách sạn** đã hoàn thành đầy đủ các mục tiêu đề ra:
+Qua quá trình phân tích, thiết kế, cài đặt và kiểm thử, dự án \textbf{Phần mềm Quản lý Đặt phòng Khách sạn} đã hoàn thành đầy đủ các mục tiêu đề ra:
 \begin{itemize}
     \item Xây dựng thành công ứng dụng Java Swing kết nối MySQL qua JDBC theo kiến trúc phân lớp rõ ràng (\texttt{model} -- \texttt{dao} -- \texttt{view}), đáp ứng trọn vẹn ba phân hệ nghiệp vụ cốt lõi: \textit{Sửa thông tin phòng}, \textit{Đặt phòng} và \textit{Thống kê phòng theo doanh thu}.
     \item Thiết kế và chuẩn hóa cơ sở dữ liệu quan hệ 9 bảng InnoDB cùng hai bộ dữ liệu tách biệt cho kiểm thử đơn vị và kiểm thử hộp đen.
+    \item Tăng cường bảo mật và toàn vẹn dữ liệu ở tầng DAO: mã hóa mật khẩu bằng \texttt{PBKDF2WithHmacSHA256}, chống đặt trùng phòng, kiểm tra hợp lệ tham số đầu vào tại các DAO nghiệp vụ.
     \item Nâng cấp quy trình build lên Java 17 LTS trên Maven, chuẩn hóa toàn bộ script vận hành trên cả Windows (\texttt{.bat}) và Linux/macOS (\texttt{.sh}), không phụ thuộc đường dẫn cứng.
-    \item Hoàn thiện bộ 44 kiểm thử đơn vị JUnit 4 (tích hợp cơ chế tự động rollback qua \texttt{DaoTestSupport}) và 11 kịch bản kiểm thử hộp đen chi tiết.
+    \item Hoàn thiện bộ 52 kiểm thử đơn vị JUnit 4 (tích hợp cơ chế tự động rollback qua \texttt{DaoTestSupport}) và 11 kịch bản kiểm thử hộp đen chi tiết.
 \end{itemize}
 
 \section{Hạn chế hiện tại và Lộ trình cải thiện}
@@ -19,11 +20,6 @@ Qua quá trình phân tích, thiết kế, cài đặt và kiểm thử, dự á
 Bên cạnh các kết quả đạt được, qua rà soát mã nguồn toàn diện (chi tiết lưu tại \texttt{docs/CaiThienVaNangCap.md}), hệ thống vẫn còn một số điểm cần tiếp tục nâng cấp nếu đưa vào vận hành thực tế:
 
 \begin{enumerate}
-    \item \textbf{Bảo mật và toàn vẹn dữ liệu:}
-    \begin{itemize}
-        \item Băm mật khẩu người dùng bằng \textbf{BCrypt} thay vì lưu plaintext trong \texttt{tblUser}.
-        \item Bổ sung khóa dòng \texttt{SELECT ... FOR UPDATE} trong \texttt{BookingDAO.addBooking()} để loại bỏ nguy cơ race condition khi nhiều nhân viên đặt cùng một phòng đồng thời.
-    \end{itemize}
     \item \textbf{Độ chính xác tính toán nghiệp vụ:}
     \begin{itemize}
         \item Chuyển toàn bộ kiểu tiền tệ từ \texttt{float}/\texttt{FLOAT} sang \texttt{BigDecimal}/\texttt{DECIMAL(12,2)} để tránh sai số dấu phẩy động.

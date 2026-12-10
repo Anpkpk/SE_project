@@ -12,6 +12,7 @@ Dự án tuân thủ bố cục tổ chức mã nguồn phân lớp trong \cite{
     \item \texttt{dao}: Chứa lớp cơ sở \texttt{DAO} quản lý kết nối JDBC qua \texttt{config/db.properties} cùng 6 lớp DAO chuyên biệt cho từng thực thể/nghiệp vụ.
     \item \texttt{view.user}, \texttt{view.room}, \texttt{view.booking}, \texttt{view.stat.room}: Tổ chức 13 màn hình giao diện Swing theo từng phân hệ chức năng.
     \item \texttt{test.unit}: Chứa lớp tiện ích dùng chung \texttt{DaoTestSupport} và 7 lớp kiểm thử đơn vị JUnit 4.
+    \item \texttt{util}: Chứa lớp tiện ích bảo mật \texttt{PasswordUtil} thực hiện băm và xác thực mật khẩu bằng thuật toán \texttt{PBKDF2WithHmacSHA256}.
 \end{itemize}
 
 \section{Thiết kế cơ sở dữ liệu quan hệ}
@@ -87,14 +88,17 @@ Các công thức nghiệp vụ được đóng gói trực tiếp trong tầng 
 
 \subsection{Tầng DAO và xử lý truy vấn trọng tâm}
 
-Tất cả các lớp DAO đều kế thừa lớp cha \texttt{DAO}, đọc cấu hình kết nối theo thứ tự ưu tiên: Java System Property $\rightarrow$ file \texttt{config/db.properties} $\rightarrow$ giá trị mặc định, và sử dụng \texttt{PreparedStatement} nhằm tránh lỗi SQL Injection. Hai bài toán dữ liệu quan trọng nhất được xử lý như sau:
+Tất cả các lớp DAO đều kế thừa lớp cha \texttt{DAO}, đọc cấu hình kết nối theo thứ tự ưu tiên: Java System Property $\rightarrow$ file \texttt{config/db.properties} $\rightarrow$ giá trị mặc định, và sử dụng \texttt{PreparedStatement} nhằm tránh lỗi SQL Injection. Các bài toán dữ liệu và bảo mật trọng tâm được xử lý như sau:
 
 \begin{enumerate}
-    \item \textbf{Tìm phòng trống và chống chồng lấn lịch (\texttt{RoomDAO}, \texttt{BookingDAO}):} Hai khoảng thời gian $[checkin, checkout)$ và $[start, end)$ giao nhau khi và chỉ khi:
+    \item \textbf{Bảo mật mật khẩu và kiểm tra dữ liệu tại tầng DAO (\texttt{PasswordUtil}, \texttt{UserDAO} và các DAO):} Mật khẩu được băm qua lớp \texttt{PasswordUtil} theo chuẩn \texttt{PBKDF2WithHmacSHA256} (65.536 vòng lặp, \textit{salt} ngẫu nhiên 16 byte, độ dài khóa 256 bit, lưu dưới định dạng \texttt{pbkdf2\$65536\$[salt]\$[hash]}). Trong \texttt{UserDAO.checkLogin(User)}, mật khẩu người dùng nhập được đối chiếu theo thời gian cố định (\texttt{MessageDigest.isEqual}) để chống tấn công đo thời gian; đồng thời tự động nâng cấp mật khẩu cũ chưa băm trong CSDL ở lần đăng nhập hợp lệ đầu tiên và xóa mật khẩu thô khỏi đối tượng \texttt{User} trả về. Các thao tác thêm/cập nhật người dùng (\texttt{addUser}, \texttt{updatePassword}) luôn lưu mật khẩu ở dạng băm. Cùng với đó, các DAO nghiệp vụ (\texttt{RoomDAO}, \texttt{ClientDAO}, \texttt{BillDAO}, \texttt{RoomStatDAO}) đều kiểm tra tính hợp lệ của tham số đầu vào (ID dương, chuỗi bắt buộc khác rỗng, giá trị tiền không âm, ngày bắt đầu nhỏ hơn ngày kết thúc) trước khi thực thi truy vấn SQL.
+    
+    \item \textbf{Tìm phòng trống và chống tranh chấp đồng thời (\texttt{RoomDAO}, \texttt{BookingDAO}):} Hai khoảng thời gian $[checkin, checkout)$ và $[start, end)$ giao nhau khi và chỉ khi:
     \begin{equation}
         \text{checkout} > \text{start} \quad \wedge \quad \text{checkin} < \text{end}
     \end{equation}
-    Trong \texttt{BookingDAO.addBooking(Booking)}, hệ thống tự động nhận diện giao dịch bên ngoài (\texttt{!con.getAutoCommit()}), chèn \texttt{tblBooking}, sau đó kiểm tra điều kiện giao nhau cho từng \texttt{BookedRoom} trước khi chèn. Nếu có bất kỳ phòng nào bị trùng hoặc lỗi khóa ngoại, giao dịch lập tức thực hiện \texttt{rollback()}.
+    Trong \texttt{BookingDAO.addBooking(Booking)}, hệ thống thực hiện kiểm tra hợp lệ đầu vào qua \texttt{isValidBooking} (ID hợp lệ, $\text{checkin} < \text{checkout}$, giá phòng và giảm giá không âm), sau đó thực thi trong một giao dịch duy nhất: tự động nhận diện giao dịch bên ngoài (\texttt{!con.getAutoCommit()}), chèn \texttt{tblBooking}, đồng thời áp dụng khóa mức dòng (\textit{row-level lock}) bằng câu lệnh \texttt{SELECT ... FOR UPDATE} trên \texttt{tblRoom} và \texttt{tblBookedRoom} trước khi kiểm tra trùng lịch và chèn dữ liệu nhằm ngăn chặn tình trạng đặt trùng phòng đồng thời (\textit{race condition}). Nếu phòng không tồn tại, đã có người đặt trùng lịch hoặc lỗi khóa ngoại, giao dịch lập tức thực hiện \texttt{rollback()}.
+
     \item \textbf{Thống kê doanh thu cắt theo khoảng thời gian (\texttt{RoomStatDAO}, \texttt{BookingDAO}):} Với một lượt thuê đã check-in (\texttt{ischeckin = 1}) có thời gian giao với $[startDate, endDate]$, số ngày thực tế thuộc kỳ thống kê được cắt bằng:
     \begin{equation}
         d = \text{DATEDIFF}\big(\min(\text{checkout}, \text{endDate}),\; \max(\text{checkin}, \text{startDate})\big)

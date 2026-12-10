@@ -1,16 +1,28 @@
 package dao;
 
+import java.math.BigDecimal;
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
+import java.sql.Savepoint;
 import java.sql.Statement;
-import java.text.SimpleDateFormat;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Date;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import model.BookedRoom;
 import model.Booking;
 import model.Client;
+import model.Room;
+import model.Service;
+import model.UsedService;
+import model.User;
 
 public class BookingDAO extends DAO {
+    private static final Logger LOG = LoggerFactory.getLogger(BookingDAO.class);
 
     public BookingDAO() {
         super();
@@ -18,115 +30,162 @@ public class BookingDAO extends DAO {
 
     /**
      * Insert a new booking into the database, including its booked rooms,
-     * within a single transaction.
-     *
-     * Automatically detects whether a transaction was already started by the caller
-     * (e.g. JUnit test rollback mode) so both UI commits and JUnit rollbacks work
-     * without commenting out code.
+     * within a single transaction using row-level locking (SELECT ... FOR UPDATE).
+     * If called inside an outer transaction, only the work of this call is rolled back (via a savepoint).
      *
      * @param b booking to persist
-     * @return true if added successfully, false if any room is unavailable or error occurs
+     * @return true if added successfully, false if validation fails, any room is unavailable,
+     *         or the client/creator/room does not exist
+     * @throws DataAccessException on other database errors
      */
     public boolean addBooking(Booking b) {
-        if (con == null || b == null || b.getCreator() == null || b.getClient() == null
-                || b.getBookedRoom() == null || b.getBookedRoom().isEmpty()) {
+        if (!isValidBooking(b)) {
             return false;
         }
 
-        String sqlAddBooking = "INSERT INTO tblBooking(idcreator, idclient, bookingdate, saleoff, note) "
-                + "VALUES(?, ?, ?, ?, ?)";
-        String sqlAddBookedRoom = "INSERT INTO tblBookedRoom(idbooking, idroom, checkin, checkout, price, saleoff, ischeckin) "
-                + "VALUES(?, ?, ?, ?, ?, ?, ?)";
-        String sqlCheckBookedRoom = "SELECT id FROM tblBookedRoom WHERE idroom = ? AND checkout > ? AND checkin < ?";
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-        boolean result = true;
-        boolean externalTransaction = false;
-
-        try {
-            externalTransaction = !con.getAutoCommit();
-            if (!externalTransaction) {
+        try (Connection con = getConnection()) {
+            boolean externalTransaction = !con.getAutoCommit();
+            Savepoint savepoint = null;
+            if (externalTransaction) {
+                savepoint = con.setSavepoint();
+            } else {
                 con.setAutoCommit(false);
             }
 
-            Date bookedDate = b.getBookedDate() != null ? b.getBookedDate() : new Date();
-            try (PreparedStatement ps = con.prepareStatement(sqlAddBooking, Statement.RETURN_GENERATED_KEYS)) {
-                ps.setInt(1, b.getCreator().getId());
-                ps.setInt(2, b.getClient().getId());
-                ps.setString(3, sdf.format(bookedDate));
-                ps.setFloat(4, b.getSaleoff());
-                ps.setString(5, b.getNote() != null ? b.getNote() : "");
-                ps.executeUpdate();
-
-                try (ResultSet generatedKeys = ps.getGeneratedKeys()) {
-                    if (generatedKeys.next()) {
-                        b.setId(generatedKeys.getInt(1));
-                    } else {
-                        throw new Exception("Failed to retrieve generated booking ID");
-                    }
-                }
-            }
-
-            // Validate availability and insert each booked room
-            for (BookedRoom br : b.getBookedRoom()) {
-                if (br.getRoom() == null || br.getCheckin() == null || br.getCheckout() == null) {
-                    result = false;
-                    con.rollback();
-                    return false;
-                }
-                try (PreparedStatement psCheck = con.prepareStatement(sqlCheckBookedRoom)) {
-                    psCheck.setInt(1, br.getRoom().getId());
-                    psCheck.setString(2, sdf.format(br.getCheckin()));
-                    psCheck.setString(3, sdf.format(br.getCheckout()));
-                    try (ResultSet rs = psCheck.executeQuery()) {
-                        if (rs.next()) {
-                            // Room is unavailable in this period
-                            result = false;
-                            con.rollback();
-                            return false;
-                        }
-                    }
-                }
-
-                try (PreparedStatement psRoom = con.prepareStatement(sqlAddBookedRoom, Statement.RETURN_GENERATED_KEYS)) {
-                    psRoom.setInt(1, b.getId());
-                    psRoom.setInt(2, br.getRoom().getId());
-                    psRoom.setString(3, sdf.format(br.getCheckin()));
-                    psRoom.setString(4, sdf.format(br.getCheckout()));
-                    psRoom.setFloat(5, br.getPrice());
-                    psRoom.setFloat(6, br.getSaleoff());
-                    psRoom.setBoolean(7, br.isChecked());
-                    psRoom.executeUpdate();
-
-                    try (ResultSet generatedKeys = psRoom.getGeneratedKeys()) {
-                        if (generatedKeys.next()) {
-                            br.setId(generatedKeys.getInt(1));
-                        }
-                    }
-                }
-            }
-
-            if (!externalTransaction) {
-                con.commit();
-            }
-        } catch (Exception e) {
-            result = false;
             try {
-                con.rollback();
-            } catch (Exception ex) {
-                ex.printStackTrace();
-            }
-            e.printStackTrace();
-        } finally {
-            if (!externalTransaction) {
+                boolean inserted = insertBooking(con, b);
+                if (inserted) {
+                    if (!externalTransaction) {
+                        con.commit();
+                    }
+                } else {
+                    rollbackTransaction(con, externalTransaction, savepoint);
+                }
+                return inserted;
+            } catch (SQLIntegrityConstraintViolationException e) {
+                rollbackTransaction(con, externalTransaction, savepoint);
+                LOG.warn("Booking rejected by database constraint: {}", e.getMessage());
+                return false;
+            } catch (SQLException e) {
                 try {
+                    rollbackTransaction(con, externalTransaction, savepoint);
+                } catch (SQLException rollbackError) {
+                    e.addSuppressed(rollbackError);
+                }
+                throw e;
+            } finally {
+                if (!externalTransaction) {
                     con.setAutoCommit(true);
-                } catch (Exception ex) {
-                    result = false;
-                    ex.printStackTrace();
+                }
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to add booking for client id=" + b.getClient().getId(), e);
+        }
+    }
+
+    /**
+     * @return false if a room does not exist or is already booked in the requested period
+     */
+    private boolean insertBooking(Connection con, Booking b) throws SQLException {
+        String sqlAddBooking = "INSERT INTO tblBooking(idcreator, idclient, bookingdate, saleoff, note) "
+                + "VALUES(?, ?, ?, ?, ?)";
+        String sqlLockRoom = "SELECT id FROM tblRoom WHERE id = ? FOR UPDATE";
+        String sqlCheckBookedRoom = "SELECT id FROM tblBookedRoom "
+                + "WHERE idroom = ? AND checkout > ? AND checkin < ? FOR UPDATE";
+        String sqlAddBookedRoom = "INSERT INTO tblBookedRoom(idbooking, idroom, checkin, checkout, price, saleoff, ischeckin) "
+                + "VALUES(?, ?, ?, ?, ?, ?, ?)";
+
+        LocalDateTime bookedDate = b.getBookedDate() != null ? b.getBookedDate() : LocalDateTime.now();
+        try (PreparedStatement ps = con.prepareStatement(sqlAddBooking, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, b.getCreator().getId());
+            ps.setInt(2, b.getClient().getId());
+            ps.setTimestamp(3, Timestamp.valueOf(bookedDate));
+            ps.setBigDecimal(4, b.getSaleoff() != null ? b.getSaleoff() : BigDecimal.ZERO);
+            ps.setString(5, b.getNote() != null ? b.getNote() : "");
+            ps.executeUpdate();
+
+            try (ResultSet generatedKeys = ps.getGeneratedKeys()) {
+                if (!generatedKeys.next()) {
+                    throw new SQLException("Failed to retrieve generated booking ID");
+                }
+                b.setId(generatedKeys.getInt(1));
+            }
+        }
+
+        // Lock each room row, validate availability, and insert each booked room
+        for (BookedRoom br : b.getBookedRoom()) {
+            try (PreparedStatement psLockRoom = con.prepareStatement(sqlLockRoom)) {
+                psLockRoom.setInt(1, br.getRoom().getId());
+                try (ResultSet rsRoom = psLockRoom.executeQuery()) {
+                    if (!rsRoom.next()) {
+                        LOG.info("Booking rejected: room id={} does not exist", br.getRoom().getId());
+                        return false;
+                    }
+                }
+            }
+
+            try (PreparedStatement psCheck = con.prepareStatement(sqlCheckBookedRoom)) {
+                psCheck.setInt(1, br.getRoom().getId());
+                psCheck.setTimestamp(2, Timestamp.valueOf(br.getCheckin()));
+                psCheck.setTimestamp(3, Timestamp.valueOf(br.getCheckout()));
+                try (ResultSet rs = psCheck.executeQuery()) {
+                    if (rs.next()) {
+                        LOG.info("Booking rejected: room id={} is already booked between {} and {}",
+                                br.getRoom().getId(), br.getCheckin(), br.getCheckout());
+                        return false;
+                    }
+                }
+            }
+
+            try (PreparedStatement psRoom = con.prepareStatement(sqlAddBookedRoom, Statement.RETURN_GENERATED_KEYS)) {
+                psRoom.setInt(1, b.getId());
+                psRoom.setInt(2, br.getRoom().getId());
+                psRoom.setTimestamp(3, Timestamp.valueOf(br.getCheckin()));
+                psRoom.setTimestamp(4, Timestamp.valueOf(br.getCheckout()));
+                psRoom.setBigDecimal(5, br.getPrice());
+                psRoom.setBigDecimal(6, br.getSaleoff() != null ? br.getSaleoff() : BigDecimal.ZERO);
+                psRoom.setBoolean(7, br.isChecked());
+                psRoom.executeUpdate();
+
+                try (ResultSet generatedKeys = psRoom.getGeneratedKeys()) {
+                    if (generatedKeys.next()) {
+                        br.setId(generatedKeys.getInt(1));
+                    }
                 }
             }
         }
-        return result;
+        return true;
+    }
+
+    private boolean isValidBooking(Booking b) {
+        if (b == null
+                || b.getCreator() == null || b.getCreator().getId() <= 0
+                || b.getClient() == null || b.getClient().getId() <= 0
+                || b.getBookedRoom() == null || b.getBookedRoom().isEmpty()
+                || (b.getSaleoff() != null && b.getSaleoff().compareTo(BigDecimal.ZERO) < 0)) {
+            return false;
+        }
+        for (BookedRoom br : b.getBookedRoom()) {
+            if (br == null || br.getRoom() == null || br.getRoom().getId() <= 0
+                    || br.getCheckin() == null || br.getCheckout() == null
+                    || !br.getCheckin().isBefore(br.getCheckout())
+                    || br.getPrice() == null || br.getPrice().compareTo(BigDecimal.ZERO) < 0
+                    || (br.getSaleoff() != null && br.getSaleoff().compareTo(BigDecimal.ZERO) < 0)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void rollbackTransaction(Connection con, boolean externalTransaction, Savepoint savepoint)
+            throws SQLException {
+        if (externalTransaction) {
+            if (savepoint != null) {
+                con.rollback(savepoint);
+            }
+        } else {
+            con.rollback();
+        }
     }
 
     /**
@@ -137,9 +196,9 @@ public class BookingDAO extends DAO {
      * @param endDate   end of statistic period
      * @return list of bookings clipped to [startDate, endDate]
      */
-    public ArrayList<Booking> getBookingOfRoom(int idroom, Date startDate, Date endDate) {
+    public ArrayList<Booking> getBookingOfRoom(int idroom, LocalDateTime startDate, LocalDateTime endDate) {
         ArrayList<Booking> result = new ArrayList<Booking>();
-        if (con == null || startDate == null || endDate == null) {
+        if (idroom <= 0 || startDate == null || endDate == null || !startDate.isBefore(endDate)) {
             return result;
         }
         String sql = "SELECT a.id AS idbookedroom, GREATEST(a.checkin, ?) AS checkin, "
@@ -150,18 +209,18 @@ public class BookingDAO extends DAO {
                 + "WHERE a.idroom = ? AND a.ischeckin = 1 AND a.checkout > ? AND a.checkin < ? "
                 + "AND b.id = a.idbooking AND c.id = b.idclient "
                 + "ORDER BY a.checkin ASC, a.id ASC";
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, sdf.format(startDate));
-            ps.setString(2, sdf.format(endDate));
+        try (Connection con = getConnection();
+                PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setTimestamp(1, Timestamp.valueOf(startDate));
+            ps.setTimestamp(2, Timestamp.valueOf(endDate));
             ps.setInt(3, idroom);
-            ps.setString(4, sdf.format(startDate));
-            ps.setString(5, sdf.format(endDate));
+            ps.setTimestamp(4, Timestamp.valueOf(startDate));
+            ps.setTimestamp(5, Timestamp.valueOf(endDate));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Booking b = new Booking();
                     b.setId(rs.getInt("idbooking"));
-                    b.setSaleoff(rs.getFloat("bookingsaleoff"));
+                    b.setSaleoff(rs.getBigDecimal("bookingsaleoff"));
 
                     Client c = new Client();
                     c.setId(rs.getInt("idclient"));
@@ -173,19 +232,248 @@ public class BookingDAO extends DAO {
 
                     BookedRoom br = new BookedRoom();
                     br.setId(rs.getInt("idbookedroom"));
-                    br.setSaleoff(rs.getFloat("roomsaleoff"));
-                    br.setPrice(rs.getFloat("price"));
-                    br.setCheckin(rs.getDate("checkin"));
-                    br.setCheckout(rs.getDate("checkout"));
+                    br.setSaleoff(rs.getBigDecimal("roomsaleoff"));
+                    br.setPrice(rs.getBigDecimal("price"));
+                    Timestamp checkinTs = rs.getTimestamp("checkin");
+                    Timestamp checkoutTs = rs.getTimestamp("checkout");
+                    br.setCheckin(checkinTs != null ? checkinTs.toLocalDateTime() : null);
+                    br.setCheckout(checkoutTs != null ? checkoutTs.toLocalDateTime() : null);
                     br.setChecked(true);
+                    br.setListUsedService(getUsedServicesByBookedRoom(con, br.getId()));
                     b.getBookedRoom().add(br);
 
                     result.add(b);
                 }
             }
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to load bookings of room id=" + idroom, e);
         }
         return result;
+    }
+
+    private ArrayList<UsedService> getUsedServicesByBookedRoom(Connection con, int bookedRoomId) throws SQLException {
+        ArrayList<UsedService> services = new ArrayList<UsedService>();
+        String sql = "SELECT us.id, us.quantity, us.price, us.saleoff, "
+                + "s.id AS idservice, s.name, s.unity, s.price AS serviceprice, s.des "
+                + "FROM tblUsedService us "
+                + "LEFT JOIN tblService s ON s.id = us.idservice "
+                + "WHERE us.idbookedroom = ? "
+                + "ORDER BY us.id ASC";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, bookedRoomId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Service s = new Service();
+                    s.setId(rs.getInt("idservice"));
+                    s.setName(rs.getString("name"));
+                    s.setUnity(rs.getString("unity"));
+                    BigDecimal servicePrice = rs.getBigDecimal("serviceprice");
+                    s.setPrice(servicePrice != null ? servicePrice : BigDecimal.ZERO);
+                    s.setDes(rs.getString("des"));
+
+                    UsedService us = new UsedService();
+                    us.setId(rs.getInt("id"));
+                    us.setService(s);
+                    us.setQuantity(rs.getInt("quantity"));
+                    us.setPrice(rs.getBigDecimal("price"));
+                    us.setSaleoff(rs.getBigDecimal("saleoff"));
+                    services.add(us);
+                }
+            }
+        }
+        return services;
+    }
+
+    /**
+     * Search bookings by client name, ID card, or booking ID (blank returns all bookings, newest first).
+     */
+    public ArrayList<Booking> searchBookings(String keyword) {
+        ArrayList<Booking> result = new ArrayList<Booking>();
+        String key = keyword != null ? keyword.trim() : "";
+        String sql = "SELECT bk.id, bk.bookingdate, bk.saleoff, bk.note, "
+                + "c.id AS idclient, c.name AS cname, c.idcard, c.address, c.tel, c.email, "
+                + "u.id AS iduser, u.name AS uname, u.position "
+                + "FROM tblBooking bk "
+                + "JOIN tblClient c ON c.id = bk.idclient "
+                + "JOIN tblUser u ON u.id = bk.idcreator "
+                + "WHERE (? = '' OR c.name LIKE ? OR c.idcard LIKE ? OR CAST(bk.id AS CHAR) = ?) "
+                + "ORDER BY bk.id DESC";
+        try (Connection con = getConnection();
+                PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, key);
+            ps.setString(2, "%" + key + "%");
+            ps.setString(3, "%" + key + "%");
+            ps.setString(4, key);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Booking b = new Booking();
+                    b.setId(rs.getInt("id"));
+                    Timestamp bd = rs.getTimestamp("bookingdate");
+                    b.setBookedDate(bd != null ? bd.toLocalDateTime() : null);
+                    b.setSaleoff(rs.getBigDecimal("saleoff"));
+                    b.setNote(rs.getString("note"));
+
+                    Client c = new Client();
+                    c.setId(rs.getInt("idclient"));
+                    c.setName(rs.getString("cname"));
+                    c.setIdCard(rs.getString("idcard"));
+                    c.setAddress(rs.getString("address"));
+                    c.setTel(rs.getString("tel"));
+                    c.setEmail(rs.getString("email"));
+                    b.setClient(c);
+
+                    User u = new User();
+                    u.setId(rs.getInt("iduser"));
+                    u.setName(rs.getString("uname"));
+                    u.setPosition(rs.getString("position"));
+                    b.setCreator(u);
+
+                    b.setBookedRoom(getBookedRoomsByBooking(con, b.getId()));
+                    result.add(b);
+                }
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to search bookings by keyword '" + key + "'", e);
+        }
+        return result;
+    }
+
+    private ArrayList<BookedRoom> getBookedRoomsByBooking(Connection con, int bookingId) throws SQLException {
+        ArrayList<BookedRoom> list = new ArrayList<BookedRoom>();
+        String sql = "SELECT br.id, br.checkin, br.checkout, br.price, br.saleoff, br.ischeckin, br.note, "
+                + "r.id AS idroom, r.name AS rname, r.type AS rtype, r.price AS rprice, r.des AS rdes "
+                + "FROM tblBookedRoom br "
+                + "JOIN tblRoom r ON r.id = br.idroom "
+                + "WHERE br.idbooking = ? ORDER BY br.id ASC";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, bookingId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Room r = new Room();
+                    r.setId(rs.getInt("idroom"));
+                    r.setName(rs.getString("rname"));
+                    r.setType(rs.getString("rtype"));
+                    r.setPrice(rs.getBigDecimal("rprice"));
+                    r.setDes(rs.getString("rdes"));
+
+                    BookedRoom br = new BookedRoom();
+                    br.setId(rs.getInt("id"));
+                    br.setRoom(r);
+                    Timestamp ci = rs.getTimestamp("checkin");
+                    Timestamp co = rs.getTimestamp("checkout");
+                    br.setCheckin(ci != null ? ci.toLocalDateTime() : null);
+                    br.setCheckout(co != null ? co.toLocalDateTime() : null);
+                    br.setPrice(rs.getBigDecimal("price"));
+                    br.setSaleoff(rs.getBigDecimal("saleoff"));
+                    br.setChecked(rs.getBoolean("ischeckin"));
+                    br.setNote(rs.getString("note"));
+                    br.setListUsedService(getUsedServicesByBookedRoom(con, br.getId()));
+                    list.add(br);
+                }
+            }
+        }
+        return list;
+    }
+
+    public boolean checkInBookedRoom(int bookedRoomId) {
+        if (bookedRoomId <= 0) {
+            return false;
+        }
+        String sql = "UPDATE tblBookedRoom SET ischeckin = 1 WHERE id = ? AND ischeckin = 0";
+        try (Connection con = getConnection();
+                PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, bookedRoomId);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to check in bookedRoom id=" + bookedRoomId, e);
+        }
+    }
+
+    public boolean checkInBooking(int bookingId) {
+        if (bookingId <= 0) {
+            return false;
+        }
+        String sql = "UPDATE tblBookedRoom SET ischeckin = 1 WHERE idbooking = ? AND ischeckin = 0";
+        try (Connection con = getConnection();
+                PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, bookingId);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to check in booking id=" + bookingId, e);
+        }
+    }
+
+    /**
+     * Cancel an unchecked-in, unbilled booking inside a single transaction.
+     *
+     * @return true if cancelled, false if booking is already checked in, has bills, or does not exist
+     */
+    public boolean cancelBooking(int bookingId) {
+        if (bookingId <= 0) {
+            return false;
+        }
+        try (Connection con = getConnection()) {
+            boolean externalTransaction = !con.getAutoCommit();
+            Savepoint savepoint = null;
+            if (externalTransaction) {
+                savepoint = con.setSavepoint();
+            } else {
+                con.setAutoCommit(false);
+            }
+            try {
+                try (PreparedStatement psCheck = con.prepareStatement(
+                        "SELECT COUNT(*) FROM tblBookedRoom WHERE idbooking = ? AND ischeckin = 1")) {
+                    psCheck.setInt(1, bookingId);
+                    try (ResultSet rs = psCheck.executeQuery()) {
+                        if (rs.next() && rs.getInt(1) > 0) {
+                            rollbackTransaction(con, externalTransaction, savepoint);
+                            return false;
+                        }
+                    }
+                }
+                try (PreparedStatement psBill = con.prepareStatement(
+                        "SELECT COUNT(*) FROM tblBill WHERE idbooking = ?")) {
+                    psBill.setInt(1, bookingId);
+                    try (ResultSet rs = psBill.executeQuery()) {
+                        if (rs.next() && rs.getInt(1) > 0) {
+                            rollbackTransaction(con, externalTransaction, savepoint);
+                            return false;
+                        }
+                    }
+                }
+                try (PreparedStatement psDelRooms = con.prepareStatement(
+                        "DELETE FROM tblBookedRoom WHERE idbooking = ?")) {
+                    psDelRooms.setInt(1, bookingId);
+                    psDelRooms.executeUpdate();
+                }
+                int deleted;
+                try (PreparedStatement psDelBooking = con.prepareStatement(
+                        "DELETE FROM tblBooking WHERE id = ?")) {
+                    psDelBooking.setInt(1, bookingId);
+                    deleted = psDelBooking.executeUpdate();
+                }
+                if (deleted > 0) {
+                    if (!externalTransaction) {
+                        con.commit();
+                    }
+                    return true;
+                }
+                rollbackTransaction(con, externalTransaction, savepoint);
+                return false;
+            } catch (SQLException e) {
+                try {
+                    rollbackTransaction(con, externalTransaction, savepoint);
+                } catch (SQLException rollbackError) {
+                    e.addSuppressed(rollbackError);
+                }
+                throw e;
+            } finally {
+                if (!externalTransaction) {
+                    con.setAutoCommit(true);
+                }
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to cancel booking id=" + bookingId, e);
+        }
     }
 }
