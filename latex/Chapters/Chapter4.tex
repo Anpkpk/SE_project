@@ -22,7 +22,7 @@ Bên cạnh các kết quả đạt được, qua rà soát mã nguồn toàn di
 \begin{enumerate}
     \item \textbf{Độ chính xác tính toán nghiệp vụ:}
     \begin{itemize}
-        \item Chuyển toàn bộ kiểu tiền tệ từ \texttt{float}/\texttt{FLOAT} sang \texttt{BigDecimal}/\texttt{DECIMAL(12,2)} để tránh sai số dấu phẩy động.
+        \item Chuyển toàn bộ kiểu tiền tệ từ \texttt{float}/\texttt{FLOAT} sang \texttt{BigDecimal}/\texttt{\newline DECIMAL(12,2)} để tránh sai số dấu phẩy động.
         \item Đồng nhất công thức tính doanh thu giữa \texttt{RoomStatDAO} (có trừ \texttt{saleoff} và cộng \texttt{tblUsedService}) và \texttt{RoomDetailFrm}.
         \item Chuyển đổi truyền tham số ngày giờ sang \texttt{java.time} và \texttt{PreparedStatement.setTimestamp()} / \texttt{rs.getTimestamp()}.
     \end{itemize}

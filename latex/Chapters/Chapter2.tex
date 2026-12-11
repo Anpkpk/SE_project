@@ -57,7 +57,7 @@ Cơ sở dữ liệu \texttt{hotel} sử dụng bộ mã \texttt{utf8mb4\_unicod
 \centering
 \caption{Mô tả chi tiết 9 bảng trong cơ sở dữ liệu \texttt{hotel}}
 \label{tab:db_tables}
-\begin{tabularx}{\textwidth}{|l|l|X|}
+\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}p{5cm}|>{\raggedright\arraybackslash}X|}
 \hline
 \textbf{Tên bảng} & \textbf{Khóa chính / Khóa ngoại} & \textbf{Mô tả nghiệp vụ} \\ \hline
 \texttt{tblHotel} & PK: \texttt{id} & Lưu thông tin khách sạn (tên, địa chỉ, hạng sao, mô tả). \\ \hline
@@ -81,7 +81,7 @@ Tầng \texttt{model} bao gồm 10 lớp cài đặt giao diện \texttt{Seriali
 Các công thức nghiệp vụ được đóng gói trực tiếp trong tầng Model:
 \begin{itemize}
     \item \texttt{UsedService.getTotal()}: tính theo công thức $\text{price} \times \text{quantity} - \text{saleoff}$.
-    \item \texttt{BookedRoom.getTotalDay()}: tính số ngày lưu trú bằng \texttt{ChronoUnit.DAYS.between(start, end)}; trả về $0$ nếu ngày nhận/trả bị \texttt{null} hoặc $\text{checkout.toLocalDate()} \le \text{checkin.toLocalDate()}$.
+    \item \texttt{BookedRoom.getTotalDay()}: tính số ngày lưu trú bằng \texttt{ChronoUnit.\allowbreak DAYS.between(start, end)}; trả về $0$ nếu ngày nhận/trả bị \texttt{null} hoặc \allowbreak $\text{checkout.toLocalDate()} \le \text{checkin.toLocalDate()}$.
     \item \texttt{BookedRoom.getTotal()}: tính tổng tiền phòng cộng tổng tiền các dịch vụ đã sử dụng trừ giảm giá cấp phòng.
     \item \texttt{Booking.getTotal()}: tính tổng tiền của tất cả các phòng trong đơn trừ giảm giá cấp đơn đặt phòng.
 \end{itemize}

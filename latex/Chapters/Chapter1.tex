@@ -24,12 +24,12 @@ Hệ thống phân định vai trò người dùng thông qua trường \texttt{
 \centering
 \caption{Danh sách tác nhân và vai trò trong hệ thống}
 \label{tab:actors}
-\begin{tabularx}{\textwidth}{|l|l|X|}
+\begin{tabularx}{\textwidth}{|l|p{3.5cm}|>{\raggedright\arraybackslash}X|}
 \hline
 \textbf{Tác nhân} & \textbf{Mã vai trò} & \textbf{Phạm vi chức năng} \\ \hline
 Quản lý & \texttt{manager} & Đăng nhập vào \texttt{ManagerHomeFrm}; quản lý phòng (tìm kiếm và sửa thông tin phòng); xem thống kê phòng theo doanh thu và chi tiết từng lượt thuê phòng. \\ \hline
 Nhân viên bán hàng & \texttt{seller} & Đăng nhập vào \texttt{SellerHomeFrm}; tìm phòng trống theo khoảng ngày, tìm kiếm hoặc thêm mới khách hàng, xác nhận tạo đơn đặt phòng. \\ \hline
-Lễ tân / Quản trị & \texttt{receptionist}, \texttt{administrator} & Đã được khởi tạo trong dữ liệu mẫu và sẵn sàng mở rộng cho các phân hệ check-in, check-out, thanh toán hóa đơn và quản trị người dùng. \\ \hline
+Lễ tân / Quản trị & \texttt{receptionist}, \newline \texttt{administrator} & Đã được khởi tạo trong dữ liệu mẫu và sẵn sàng mở rộng cho các phân hệ check-in, check-out, thanh toán hóa đơn và quản trị người dùng. \\ \hline
 \end{tabularx}
 \end{table}
 
@@ -47,7 +47,7 @@ Lễ tân / Quản trị & \texttt{receptionist}, \texttt{administrator} & Đã 
 \begin{itemize}
     \item \textbf{Tính toàn vẹn dữ liệu:} Thao tác thêm đơn đặt phòng phải thực thi theo nguyên tắc nguyên tử (atomic transaction): nếu bất kỳ phòng nào không còn trống hoặc xảy ra lỗi khóa ngoại thì toàn bộ giao dịch phải được rollback.
     \item \textbf{Tính dễ bảo trì và kiểm thử:} Tách biệt rõ tầng giao diện (\texttt{view}), tầng thực thể (\texttt{model}) và tầng truy cập dữ liệu (\texttt{dao}); tách biệt dữ liệu kiểm thử đơn vị và kiểm thử hộp đen.
-    \item \textbf{Tính khả chuyển (Portability):} Không gán cứng đường dẫn máy cá nhân trong cấu hình hoặc script; đọc thông số kết nối CSDL từ file ngoài \texttt{config/db.properties} hoặc biến hệ thống Java.
+    \item \textbf{Tính khả chuyển (Portability):} Không gán cứng đường dẫn máy cá nhân trong cấu hình hoặc script; đọc thông số kết nối CSDL từ file ngoài \texttt{config/db.\allowbreak properties} hoặc biến hệ thống Java.
 \end{itemize}
 
 Bảng~\ref{tab:techstack} tóm tắt các công nghệ và công cụ được sử dụng trong dự án.
@@ -56,7 +56,7 @@ Bảng~\ref{tab:techstack} tóm tắt các công nghệ và công cụ được 
 \centering
 \caption{Các công nghệ và công cụ sử dụng trong dự án}
 \label{tab:techstack}
-\begin{tabularx}{\textwidth}{|l|l|X|}
+\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}p{4cm}|>{\raggedright\arraybackslash}X|}
 \hline
 \textbf{Thành phần} & \textbf{Công nghệ / Phiên bản} & \textbf{Vai trò} \\ \hline
 Ngôn ngữ & Java 17 LTS \cite{oracle_jdk17} & Ngôn ngữ lập trình chính (hỗ trợ biên dịch chuẩn \texttt{--release 17}). \\ \hline

@@ -42,14 +42,14 @@ Bộ kiểm thử đơn vị gồm \textbf{7 lớp test với tổng cộng 59 t
 \centering
 \caption{Tổng hợp bộ kiểm thử đơn vị JUnit 4}
 \label{tab:unit_tests}
-\begin{tabularx}{\textwidth}{|l|c|X|}
+\begin{tabularx}{\textwidth}{|l|>{\centering\arraybackslash}p{0.5cm}|>{\raggedright\arraybackslash}X|}
 \hline
 \textbf{Lớp kiểm thử} & \textbf{Số test} & \textbf{Phạm vi kiểm thử} \\ \hline
 \texttt{ModelCalculationTest} & 6 & Pure unit test (không cần MySQL): tính số ngày ở, trường hợp biên (\texttt{null}, cùng ngày, ngày ngược), tổng dịch vụ, tổng phòng và tổng đơn nhiều phòng có giảm giá. \\ \hline
 \texttt{UserDaoTest} & 8 & Đăng nhập thành công vai trò \texttt{manager}, \texttt{seller}; sai mật khẩu; tài khoản không tồn tại; tham số \texttt{null}; xác thực mật khẩu băm \texttt{PBKDF2}, tự động nâng cấp mật khẩu chưa băm khi đăng nhập và lưu dưới dạng băm khi thêm/cập nhật người dùng. \\ \hline
 \texttt{RoomDaoTest} & 12 & Tìm phòng theo tên (2 ngoại lệ, 2 chuẩn), cập nhật phòng (có rollback), cập nhật phòng không tồn tại, 6 kịch bản tìm phòng trống theo các mốc giao nhau của ngày. \\ \hline
 \texttt{ClientDaoTest} & 3 & Tìm khách hàng (chuẩn và không tồn tại), thêm mới khách hàng và kiểm tra tự động sinh khóa chính (có rollback). \\ \hline
-\texttt{BookingDaoTest} & 21 & Đặt phòng trùng lịch, đặt trùng phòng, đặt 1/2 phòng thành công, lỗi khóa ngoại khách hàng/phòng, 6 kịch bản truy vấn chi tiết lượt thuê theo phòng, 7 kịch bản kiểm tra hợp lệ đầu vào, kiểm thử hai luồng đặt chéo nhiều phòng, kiểm thử hủy đặt phòng chưa/đã check-in. \\ \hline
+\texttt{BookingDaoTest} & 21 & Đặt phòng trùng lịch, đặt 1 phòng/2 phòng thành công, lỗi khóa ngoại khách hàng/phòng, 6 kịch bản truy vấn chi tiết lượt thuê theo phòng, 7 kịch bản kiểm tra hợp lệ đầu vào, kiểm thử hai luồng đặt nhiều phòng, kiểm thử hủy đặt phòng chưa/đã check-in. \\ \hline
 \texttt{RoomStatDaoTest} & 5 & Thống kê doanh thu phòng trong khoảng ngắn, khoảng dài, khoảng không có dữ liệu, đơn đặt nhiều phòng không bị trừ trùng giảm giá cấp đơn, lượt thuê kéo dài qua nhiều kỳ không tính lặp giảm giá/dịch vụ. \\ \hline
 \texttt{BillDaoTest} & 4 & Truy vấn hóa đơn theo đơn đặt phòng, thêm hóa đơn mới (có rollback) và trả về \texttt{false} khi mã đơn đặt phòng không tồn tại. \\ \hline
 \textbf{Tổng cộng} & \textbf{59} & \textbf{Bao phủ toàn bộ các DAO chính và logic tính toán tầng Model.} \\ \hline
@@ -66,7 +66,7 @@ Song song với kiểm thử đơn vị, dự án xây dựng kế hoạch kiể
 \centering
 \caption{Kế hoạch kiểm thử chức năng hộp đen cho 3 phân hệ}
 \label{tab:blackbox_tests}
-\begin{tabularx}{\textwidth}{|c|l|X|}
+\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}p{3cm}|>{\raggedright\arraybackslash}X|}
 \hline
 \textbf{TT} & \textbf{Phân hệ} & \textbf{Trường hợp kiểm thử} \\ \hline
 1 & Sửa thông tin phòng & Sửa một phòng đã có trong CSDL (kiểm tra cập nhật \texttt{tblRoom}). \\ \hline
@@ -87,7 +87,7 @@ Song song với kiểm thử đơn vị, dự án xây dựng kế hoạch kiể
 
 \begin{enumerate}
     \item Khởi chạy \texttt{view.user.LoginFrm}, đăng nhập bằng tài khoản \texttt{seller} / \texttt{seller} $\rightarrow$ mở \texttt{SellerHomeFrm}.
-    \item Chọn \textbf{Book room} $\rightarrow$ nhập \texttt{Check-in = 30/04/2020}, \texttt{Check-out = 01/05/2020}, nhấn \textbf{Search} $\rightarrow$ hệ thống hiển thị các phòng còn trống (\texttt{201}, \texttt{202}).
+    \item Chọn \textbf{Book room} $\rightarrow$ nhập \texttt{Check-in = 30/04/2020}, \texttt{Check-out = \newline 01/05/2020}, nhấn \textbf{Search} $\rightarrow$ hệ thống hiển thị các phòng còn trống (\texttt{201}, \texttt{202}).
     \item Chọn phòng \texttt{202} $\rightarrow$ tìm khách hàng với từ khóa \texttt{An} $\rightarrow$ chọn khách hàng \textit{Lê Văn An} $\rightarrow$ mở màn hình xác nhận \texttt{ConfirmFrm}.
     \item Nhấn \textbf{Confirm} $\rightarrow$ hiển thị thông báo \texttt{Booking successfully!}, quay về \texttt{SellerHomeFrm} và ghi nhận bản ghi mới trong \texttt{tblBooking} cùng \texttt{tblBookedRoom}.
 \end{enumerate}
