@@ -108,7 +108,7 @@ Branch: `feat/phan-3-architecture` (tách từ `main` tại `5712b31`).
 | `ConfirmFrm` hợp lệ → "Booking successfully!", quay về `SellerHomeFrm` | PASS |
 | MySQL không chạy: EDT không bị chặn (EDT phản hồi trong khoảng 11ms), hiện dialog "Database Error" | PASS |
 
-## 6b. Kiểm chứng lại ngày 11/12/2026
+## 6b. Kiểm chứng lại
 
 Các số liệu ở mục 6 (67/67 test, EDT phản hồi khoảng 11 ms) là số tự báo cáo lúc làm Phần 3, không có output lưu lại, và code đã đổi nhiều ở Phần 4. Đã chạy lại trên code hiện tại (sau khi gộp `origin/main`):
 

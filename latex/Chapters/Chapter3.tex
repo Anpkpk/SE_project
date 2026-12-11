@@ -85,7 +85,7 @@ Bộ kiểm thử đơn vị gồm \textbf{9 lớp test với tổng cộng 81 t
 \end{tabularx}
 \end{table}
 
-Lệnh \texttt{./run\_tests.sh --model-only} chạy \texttt{ModelCalculationTest} và \texttt{ServiceTest} (21 test) mà không cần MySQL. 60 test còn lại (DAO và connection pool) chạy trực tiếp với bộ dữ liệu \texttt{sql/hotel\_data\_junit.sql}. Lần chạy ngày 11/12/2026 trên mã nguồn hiện tại (JDK 17.0.21, MySQL 8.0.46, sau khi gộp bản sửa DAO mới nhất trên \texttt{main}) cho kết quả \textbf{OK (81 tests)}; output đầy đủ lưu tại \texttt{docs/smoke-test/junit-output.txt}.
+Lệnh \texttt{./run\_tests.sh --model-only} chạy \texttt{ModelCalculationTest} và \texttt{ServiceTest} (21 test) mà không cần MySQL. 60 test còn lại (DAO và connection pool) chạy trực tiếp với bộ dữ liệu \texttt{sql/hotel\_data\_junit.sql}. Lần chạy trên mã nguồn hiện tại (JDK 17.0.21, MySQL 8.0.46, sau khi gộp bản sửa DAO mới nhất trên \texttt{main}) cho kết quả \textbf{OK (81 tests)}; output đầy đủ lưu tại \texttt{docs/smoke-test/junit-output.txt}.
 
 \section{Kiểm thử chức năng hộp đen (Blackbox Testing)}
 
@@ -138,7 +138,7 @@ Bằng chứng chính là file log của ứng dụng (\texttt{docs/smoke-test/s
 Mọi dòng log của tầng service đều nằm trên luồng \texttt{SwingWorker-pool-*}, xác nhận truy vấn CSDL không chạy trên EDT (\texttt{AWT-EventQueue-0}). Bảng~\ref{tab:smoke_tests} tổng hợp kết quả.
 
 \begin{longtable}{|c|p{5.2cm}|p{7.2cm}|c|}
-\caption{Kết quả kiểm thử khói trên giao diện (11/12/2026)}
+\caption{Kết quả kiểm thử khói trên giao diện}
 \label{tab:smoke_tests} \\
 \hline
 \textbf{Mã} & \textbf{Kịch bản} & \textbf{Kết quả quan sát (log / hộp thoại)} & \textbf{KQ} \\ \hline

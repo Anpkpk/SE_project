@@ -1,6 +1,6 @@
-# Bằng chứng kiểm thử (11/12/2026)
+# Bằng chứng kiểm thử
 
-Chạy lúc 22:50 ngày 11/12/2026 trên nhánh `feat/smoke-test-log` sau khi gộp `origin/main` (`164802e`, gồm bản sửa DAO của ToQuangHan25). JDK Temurin 17.0.21, MySQL 8.0.46 (instance tạm trên cổng 3407), bộ dữ liệu `sql/hotel_data_junit.sql`.
+Chạy trên nhánh `feat/smoke-test-log` sau khi gộp `origin/main` (`164802e`, gồm bản sửa DAO của ToQuangHan25). JDK Temurin 17.0.21, MySQL 8.0.46 (instance tạm trên cổng 3407), bộ dữ liệu `sql/hotel_data_junit.sql`.
 
 | File | Nội dung |
 |---|---|
