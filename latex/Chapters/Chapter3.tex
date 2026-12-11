@@ -25,9 +25,10 @@ Dự án được cài đặt hoàn chỉnh theo cấu trúc chuẩn của giáo
 
     \item \textbf{Triển khai bảo mật mật khẩu, khóa đồng thời và kiểm tra đầu vào ở tầng DAO:}
     \begin{itemize}
-        \item Bổ sung lớp tiện ích \texttt{PasswordUtil}, cập nhật \texttt{UserDAO} (\texttt{checkLogin()}, \texttt{addUser()}, \texttt{updatePassword()}) và chuyển đổi dữ liệu tài khoản mẫu trong thư mục \texttt{sql/} từ văn bản thuần sang chuỗi băm \texttt{PBKDF2}.
-        \item Bổ sung cơ chế khóa dòng \texttt{SELECT ... FOR UPDATE} và hàm \texttt{isValidBooking()} vào \texttt{BookingDAO.addBooking()} để xử lý tranh chấp đặt phòng đồng thời.
-        \item Bổ sung bước kiểm tra điều kiện hợp lệ của tham số đầu vào trước khi thực thi truy vấn tại \texttt{RoomDAO}, \texttt{ClientDAO}, \texttt{BillDAO} và \texttt{RoomStatDAO}.
+        \item Bổ sung \texttt{PasswordUtil}, cập nhật \texttt{UserDAO} (\texttt{checkLogin()}, \texttt{addUser()}, \texttt{updatePassword()}), chuyển dữ liệu tài khoản mẫu trong thư mục \texttt{sql/} sang chuỗi băm \texttt{PBKDF2}; đóng kết nối khi \texttt{DAO.beginTransaction()} lỗi.
+        \item Hoàn thiện giao dịch và khóa đồng thời trong \texttt{BookingDAO}: khóa \texttt{SELECT ... FOR UPDATE} theo \texttt{room.getId()} tăng dần trước khi chèn \texttt{tblBooking}, bổ sung cột \texttt{note}, reset ID khi \texttt{rollback()}, mở rộng \texttt{isValidBooking()} và thêm khóa dòng trong \texttt{cancelBooking()}.
+        \item Đồng bộ thống kê trong \texttt{RoomStatDAO.getRoomStat()} và \texttt{BookingDAO.getBookingOfRoom()} để phân bổ đều giảm giá cấp đơn và không tính lặp giảm giá/dịch vụ qua nhiều kỳ.
+        \item Bổ sung kiểm tra điều kiện hợp lệ của tham số đầu vào trước khi thực thi truy vấn tại \texttt{RoomDAO}, \texttt{ClientDAO}, \texttt{BillDAO} và \texttt{RoomStatDAO}.
     \end{itemize}
 \end{enumerate}
 
@@ -35,7 +36,7 @@ Dự án được cài đặt hoàn chỉnh theo cấu trúc chuẩn của giáo
 
 Để giảm trùng lặp mã quản lý giao dịch trong các bài test có ghi dữ liệu, dự án tách lớp nền \texttt{DaoTestSupport} cung cấp phương thức \texttt{runInRollbackTransaction(...)} và hàm tạo ngày \texttt{date(year, month, day)}. Mọi test thêm/sửa dữ liệu đều chạy trong giao dịch chưa commit và tự động \texttt{rollback()} ở khối \texttt{finally}, đảm bảo bộ dữ liệu kiểm thử (\texttt{sql/hotel\_data\_junit.sql}) luôn giữ nguyên trạng thái ban đầu.
 
-Bộ kiểm thử đơn vị gồm \textbf{7 lớp test với tổng cộng 52 test cases}, được tổng hợp trong Bảng~\ref{tab:unit_tests}.
+Bộ kiểm thử đơn vị gồm \textbf{7 lớp test với tổng cộng 59 test cases}, được tổng hợp trong Bảng~\ref{tab:unit_tests}.
 
 \begin{table}[htbp]
 \centering
@@ -48,14 +49,14 @@ Bộ kiểm thử đơn vị gồm \textbf{7 lớp test với tổng cộng 52 t
 \texttt{UserDaoTest} & 8 & Đăng nhập thành công vai trò \texttt{manager}, \texttt{seller}; sai mật khẩu; tài khoản không tồn tại; tham số \texttt{null}; xác thực mật khẩu băm \texttt{PBKDF2}, tự động nâng cấp mật khẩu chưa băm khi đăng nhập và lưu dưới dạng băm khi thêm/cập nhật người dùng. \\ \hline
 \texttt{RoomDaoTest} & 12 & Tìm phòng theo tên (2 ngoại lệ, 2 chuẩn), cập nhật phòng (có rollback), cập nhật phòng không tồn tại, 6 kịch bản tìm phòng trống theo các mốc giao nhau của ngày. \\ \hline
 \texttt{ClientDaoTest} & 3 & Tìm khách hàng (chuẩn và không tồn tại), thêm mới khách hàng và kiểm tra tự động sinh khóa chính (có rollback). \\ \hline
-\texttt{BookingDaoTest} & 17 & Đặt phòng trùng lịch, đặt trùng cùng phòng trong 1 đơn, đặt 1 phòng/2 phòng thành công, lỗi khóa ngoại khách hàng/phòng, 6 kịch bản truy vấn chi tiết lượt thuê theo phòng, 5 kịch bản kiểm tra hợp lệ đầu vào. \\ \hline
-\texttt{RoomStatDaoTest} & 3 & Thống kê doanh thu phòng trong khoảng ngắn, khoảng dài (sắp xếp giảm dần theo doanh thu/số ngày) và khoảng không có dữ liệu. \\ \hline
-\texttt{BillDaoTest} & 3 & Truy vấn hóa đơn theo đơn đặt phòng (có và không có dữ liệu) và thêm hóa đơn mới (có rollback). \\ \hline
-\textbf{Tổng cộng} & \textbf{52} & \textbf{Bao phủ toàn bộ các DAO chính và logic tính toán tầng Model.} \\ \hline
+\texttt{BookingDaoTest} & 21 & Đặt phòng trùng lịch, đặt trùng phòng, đặt 1/2 phòng thành công, lỗi khóa ngoại khách hàng/phòng, 6 kịch bản truy vấn chi tiết lượt thuê theo phòng, 7 kịch bản kiểm tra hợp lệ đầu vào, kiểm thử hai luồng đặt chéo nhiều phòng, kiểm thử hủy đặt phòng chưa/đã check-in. \\ \hline
+\texttt{RoomStatDaoTest} & 5 & Thống kê doanh thu phòng trong khoảng ngắn, khoảng dài, khoảng không có dữ liệu, đơn đặt nhiều phòng không bị trừ trùng giảm giá cấp đơn, lượt thuê kéo dài qua nhiều kỳ không tính lặp giảm giá/dịch vụ. \\ \hline
+\texttt{BillDaoTest} & 4 & Truy vấn hóa đơn theo đơn đặt phòng, thêm hóa đơn mới (có rollback) và trả về \texttt{false} khi mã đơn đặt phòng không tồn tại. \\ \hline
+\textbf{Tổng cộng} & \textbf{59} & \textbf{Bao phủ toàn bộ các DAO chính và logic tính toán tầng Model.} \\ \hline
 \end{tabularx}
 \end{table}
 
-Kết quả thực thi bằng \texttt{./run\_tests.sh --model-only} xác nhận toàn bộ mã nguồn \texttt{src} và \texttt{src/test} biên dịch thành công ở chuẩn Java 17 và đạt \textbf{6/6 test pass} cho \texttt{ModelCalculationTest} trong 0{,}036 giây. Toàn bộ 46 test DAO còn lại chạy trực tiếp với bộ dữ liệu \texttt{sql/hotel\_data\_junit.sql}.
+Kết quả thực thi bằng \texttt{./run\_tests.sh --model-only} xác nhận toàn bộ mã nguồn \texttt{src} và \texttt{src/test} biên dịch thành công ở chuẩn Java 17 và đạt \textbf{6/6 test pass} cho \texttt{ModelCalculationTest} trong 0{,}036 giây. Toàn bộ 53 test DAO còn lại chạy trực tiếp với bộ dữ liệu \texttt{sql/hotel\_data\_junit.sql}.
 
 \section{Kiểm thử chức năng hộp đen (Blackbox Testing)}
 

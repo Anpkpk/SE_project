@@ -36,11 +36,18 @@ public class DAO {
         if (TRANSACTION.get() != null) {
             throw new IllegalStateException("A transaction is already active on this thread");
         }
+        Connection con = null;
         try {
-            Connection con = ConnectionPool.getConnection();
+            con = ConnectionPool.getConnection();
             con.setAutoCommit(false);
             TRANSACTION.set(con);
         } catch (SQLException e) {
+            if (con != null) {
+                try {
+                    con.close();
+                } catch (SQLException ignored) {
+                }
+            }
             throw new DataAccessException("Cannot start transaction", e);
         }
     }

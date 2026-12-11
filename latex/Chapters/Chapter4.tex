@@ -10,9 +10,9 @@ Qua quá trình phân tích, thiết kế, cài đặt và kiểm thử, dự á
 \begin{itemize}
     \item Xây dựng thành công ứng dụng Java Swing kết nối MySQL qua JDBC theo kiến trúc phân lớp rõ ràng (\texttt{model} -- \texttt{dao} -- \texttt{view}), đáp ứng trọn vẹn ba phân hệ nghiệp vụ cốt lõi: \textit{Sửa thông tin phòng}, \textit{Đặt phòng} và \textit{Thống kê phòng theo doanh thu}.
     \item Thiết kế và chuẩn hóa cơ sở dữ liệu quan hệ 9 bảng InnoDB cùng hai bộ dữ liệu tách biệt cho kiểm thử đơn vị và kiểm thử hộp đen.
-    \item Tăng cường bảo mật và toàn vẹn dữ liệu ở tầng DAO: mã hóa mật khẩu bằng \texttt{PBKDF2WithHmacSHA256}, chống đặt trùng phòng, kiểm tra hợp lệ tham số đầu vào tại các DAO nghiệp vụ.
+    \item Tăng cường bảo mật và toàn vẹn dữ liệu ở tầng DAO: mã hóa mật khẩu bằng \texttt{PBKDF2WithHmacSHA256}, chống đặt trùng phòng, chống \textit{deadlock} khi đặt nhiều phòng, chống tính lặp giảm giá/dịch vụ trong thống kê và kiểm tra hợp lệ tham số đầu vào tại các DAO nghiệp vụ.
     \item Nâng cấp quy trình build lên Java 17 LTS trên Maven, chuẩn hóa toàn bộ script vận hành trên cả Windows (\texttt{.bat}) và Linux/macOS (\texttt{.sh}), không phụ thuộc đường dẫn cứng.
-    \item Hoàn thiện bộ 52 kiểm thử đơn vị JUnit 4 (tích hợp cơ chế tự động rollback qua \texttt{DaoTestSupport}) và 11 kịch bản kiểm thử hộp đen chi tiết.
+    \item Hoàn thiện bộ 59 kiểm thử đơn vị JUnit 4 (tích hợp cơ chế tự động rollback qua \texttt{DaoTestSupport}) và 11 kịch bản kiểm thử hộp đen chi tiết.
 \end{itemize}
 
 \section{Hạn chế hiện tại và Lộ trình cải thiện}

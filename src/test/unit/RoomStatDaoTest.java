@@ -190,4 +190,74 @@ public class RoomStatDaoTest extends DaoTestSupport {
         Assert.assertTrue(bd.addBooking(booking));
         return br;
     }
+
+    @Test
+    public void testMultiRoomBookingSaleoffNotDoubleSubtracted() {
+        runInRollbackTransaction(() -> {
+            BookingDAO bd = new BookingDAO();
+            Booking booking = new Booking();
+            booking.setBookedDate(date(2020, 11, 1));
+            booking.setSaleoff(new BigDecimal("100"));
+            User creator = new User();
+            creator.setId(2);
+            booking.setCreator(creator);
+            Client client = new Client();
+            client.setId(6);
+            booking.setClient(client);
+
+            Room r2 = new Room();
+            r2.setId(2);
+            BookedRoom br2 = new BookedRoom(date(2020, 11, 5), date(2020, 11, 7),
+                    new BigDecimal("200"), BigDecimal.ZERO, true, r2); // 400
+            Room r4 = new Room();
+            r4.setId(4);
+            BookedRoom br4 = new BookedRoom(date(2020, 11, 5), date(2020, 11, 7),
+                    new BigDecimal("150"), BigDecimal.ZERO, true, r4); // 300
+            booking.getBookedRoom().add(br2);
+            booking.getBookedRoom().add(br4);
+            Assert.assertTrue(bd.addBooking(booking));
+
+            LocalDateTime start = date(2020, 11, 1);
+            LocalDateTime end = date(2020, 11, 30);
+            ArrayList<RoomStat> stats = rsd.getRoomStat(start, end);
+
+            RoomStat s2 = stats.stream().filter(s -> s.getId() == 2).findFirst().orElse(null);
+            RoomStat s4 = stats.stream().filter(s -> s.getId() == 4).findFirst().orElse(null);
+            Assert.assertNotNull(s2);
+            Assert.assertNotNull(s4);
+            // Total combined must be 400 + 300 - 100 = 600 (50 deducted per room, not 100 each)
+            assertMoneyEquals(new BigDecimal("350"), s2.getTotalIncome());
+            assertMoneyEquals(new BigDecimal("250"), s4.getTotalIncome());
+            assertMoneyEquals(s2.getTotalIncome(), bd.getBookingOfRoom(2, start, end).get(0).getTotal());
+            assertMoneyEquals(s4.getTotalIncome(), bd.getBookingOfRoom(4, start, end).get(0).getTotal());
+        });
+    }
+
+    @Test
+    public void testCrossPeriodStayDoesNotDoubleCountSaleoffOrUsedService() {
+        runInRollbackTransaction(() -> {
+            BookingDAO bd = new BookingDAO();
+            BookedRoom br = addCheckedInStay(bd, 2, date(2020, 11, 28), date(2020, 12, 3), "100"); // 5 nights = 500
+            try (PreparedStatement ps = connection().prepareStatement(
+                    "UPDATE tblBookedRoom SET saleoff = 40 WHERE id = ?")) {
+                ps.setInt(1, br.getId());
+                ps.executeUpdate();
+            }
+            try (PreparedStatement ps = connection().prepareStatement(
+                    "INSERT INTO tblUsedService(idbookedroom, idservice, quantity, price, saleoff) VALUES (?, 1, 2, 10, 0)")) {
+                ps.setInt(1, br.getId()); // +20
+                ps.executeUpdate();
+            }
+
+            RoomStat nov = rsd.getRoomStat(date(2020, 11, 1), date(2020, 12, 1)).stream()
+                    .filter(r -> r.getId() == 2).findFirst().orElse(null);
+            RoomStat dec = rsd.getRoomStat(date(2020, 12, 1), date(2021, 1, 1)).stream()
+                    .filter(r -> r.getId() == 2).findFirst().orElse(null);
+            Assert.assertNotNull(nov);
+            Assert.assertNotNull(dec);
+            // Nov: 3 nights (300) - 40 + 20 = 280; Dec: 2 nights (200) -> Sum = 480
+            assertMoneyEquals(new BigDecimal("280"), nov.getTotalIncome());
+            assertMoneyEquals(new BigDecimal("200"), dec.getTotalIncome());
+        });
+    }
 }
