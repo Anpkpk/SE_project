@@ -1,13 +1,13 @@
 JUnit version 4.13.2
-.........22:25:50.331 [main] WARN  dao.ConnectionPool - config/db.properties not found or unreadable, using defaults/system properties
-22:25:50.344 [main] INFO  dao.ConnectionPool - Initializing connection pool for jdbc:mysql://127.0.0.1:3407/hotel?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh
-...............................22:25:50.856 [main] INFO  dao.BookingDAO - Booking rejected: room id=9999 does not exist
-.22:25:50.866 [main] INFO  dao.BookingDAO - Booking rejected: room id=1 is already booked between 2020-04-28T00:00 and 2020-05-01T00:00
-.22:25:50.875 [main] INFO  dao.BookingDAO - Booking rejected: room id=1 is already booked between 2020-04-26T00:00 and 2020-04-28T00:00
-.....22:25:50.917 [main] INFO  dao.BookingDAO - Booking rejected: room id=1 is already booked between 2020-04-28T00:00 and 2020-05-01T00:00
-.22:25:50.930 [main] WARN  dao.BookingDAO - Booking rejected by database constraint: Cannot add or update a child row: a foreign key constraint fails (`hotel`.`tblBooking`, CONSTRAINT `fk_booking_client` FOREIGN KEY (`idclient`) REFERENCES `tblClient` (`id`))
-..........................
-Time: 1.647
+.........22:50:22.178 [main] WARN  dao.ConnectionPool - config/db.properties not found or unreadable, using defaults/system properties
+22:50:22.191 [main] INFO  dao.ConnectionPool - Initializing connection pool for jdbc:mysql://127.0.0.1:3407/hotel?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh
+................................22:50:22.518 [main] INFO  dao.BookingDAO - Booking rejected: room id=9999 does not exist
+.22:50:22.522 [main] INFO  dao.BookingDAO - Booking rejected: room id=1 is already booked between 2020-04-28T00:00 and 2020-05-01T00:00
+.......22:50:22.537 [main] INFO  dao.BookingDAO - Booking rejected: room id=1 is already booked between 2020-04-28T00:00 and 2020-05-01T00:00
+.22:50:22.546 [main] WARN  dao.BookingDAO - Booking rejected by database constraint: Cannot add or update a child row: a foreign key constraint fails (`hotel`.`tblBooking`, CONSTRAINT `fk_booking_client` FOREIGN KEY (`idclient`) REFERENCES `tblClient` (`id`))
+.22:50:22.553 [pool-1-thread-2] INFO  dao.BookingDAO - Booking rejected: room id=2 is already booked between 2021-01-10T00:00 and 2021-01-12T00:00
+..............................
+Time: 1.078
 
-OK (74 tests)
+OK (81 tests)
 

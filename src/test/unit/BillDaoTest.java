@@ -48,4 +48,14 @@ public class BillDaoTest extends DaoTestSupport {
             assertMoneyEquals(new BigDecimal("950"), bills.get(0).getAmount());
         });
     }
+
+    @Test
+    public void testAddBillInvalidBookingReturnsFalse() {
+        Booking invalidBooking = new Booking();
+        invalidBooking.setId(99999);
+        User creator = new User();
+        creator.setId(2);
+        Bill bill = new Bill(date(2020, 5, 10), new BigDecimal("100"), "cash", "", creator, invalidBooking);
+        runInRollbackTransaction(() -> Assert.assertFalse(bd.addBill(bill)));
+    }
 }

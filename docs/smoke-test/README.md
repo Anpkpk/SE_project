@@ -1,10 +1,10 @@
 # Bằng chứng kiểm thử (11/12/2026)
 
-Chạy trên commit `4b4d29b` (nhánh `feat/smoke-test-log`), JDK Temurin 17.0.21, MySQL 8.0.46 (instance tạm trên cổng 3407), bộ dữ liệu `sql/hotel_data_junit.sql`.
+Chạy lúc 22:50 ngày 11/12/2026 trên nhánh `feat/smoke-test-log` sau khi gộp `origin/main` (`164802e`, gồm bản sửa DAO của ToQuangHan25). JDK Temurin 17.0.21, MySQL 8.0.46 (instance tạm trên cổng 3407), bộ dữ liệu `sql/hotel_data_junit.sql`.
 
 | File | Nội dung |
 |---|---|
-| `junit-output.txt` | Output của JUnitCore cho 9 lớp test: **OK (74 tests)** |
+| `junit-output.txt` | Output của JUnitCore cho 9 lớp test: **OK (81 tests)** |
 | `smoke-log.txt` | Log của ứng dụng khi chạy smoke test: **16/16 PASS** (SM01–SM15 trong một lần chạy, SM16 chạy riêng) |
 | `db-verify.txt` | Truy vấn trực tiếp CSDL sau smoke test để đối chiếu với log |
 | `screens/` | Ảnh chụp từng bước, tên file bắt đầu bằng mã kịch bản |
@@ -36,3 +36,9 @@ java -Ddb.url="jdbc:mysql://127.0.0.1:3999/hotel?useSSL=false" -Ddb.user=root -D
 ```
 
 Kết quả nằm ở `logs/hotel.log` và thư mục `screens/`. Cần màn hình (DISPLAY) vì các cửa sổ Swing được mở thật.
+
+## Lưu ý
+
+- Lần chạy đầu (trước khi gộp `origin/main`) cho 74 test và doanh thu `1370.00`; sau khi gộp có thêm 7 test của `BookingDaoTest`/`RoomStatDaoTest`/`BillDaoTest` nên là 81 test, doanh thu hiển thị `1370.000000` (do công thức chia giảm giá cấp đơn theo số phòng). Kết quả smoke test không đổi.
+- Bằng chứng chỉ có ý nghĩa với đúng bản code đã chạy; sau khi sửa code cần chạy lại.
+- `SM16` (không có MySQL) đo độ trễ EDT bằng `invokeAndWait`: chậm nhất 98 ms trong 101 lần thăm dò, nên giao diện không bị đơ trong lúc chờ kết nối.

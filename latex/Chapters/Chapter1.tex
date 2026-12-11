@@ -25,7 +25,7 @@ Hệ thống phân định vai trò người dùng thông qua trường \texttt{
 \centering
 \caption{Danh sách tác nhân và vai trò trong hệ thống}
 \label{tab:actors}
-\begin{tabularx}{\textwidth}{|l|l|X|}
+\begin{tabularx}{\textwidth}{|l|p{3.5cm}|>{\raggedright\arraybackslash}X|}
 \hline
 \textbf{Tác nhân} & \textbf{Mã vai trò} & \textbf{Phạm vi chức năng} \\ \hline
 Quản lý / Quản trị & \texttt{manager}, \texttt{administrator} & Đăng nhập vào \texttt{ManagerHomeFrm}; quản lý thông tin khách sạn; thêm, sửa, xóa phòng; quản lý danh mục dịch vụ; xem các báo cáo thống kê (phòng, dịch vụ, khách hàng, doanh thu theo kỳ, khách sạn) và chi tiết từng lượt thuê; truy cập màn hình quầy lễ tân. \\ \hline
@@ -51,7 +51,7 @@ Nhân viên bán hàng / Lễ tân & \texttt{seller}, \texttt{receptionist} & Đ
     \item \textbf{Độ chính xác tính toán:} Mọi giá trị tiền tệ dùng kiểu \texttt{DECIMAL(12,2)} trong MySQL và \texttt{BigDecimal} trong Java; ngày giờ dùng \texttt{LocalDateTime} (gói \texttt{java.time}) và \texttt{Timestamp} để không mất phần giờ/phút.
     \item \textbf{Tính dễ bảo trì và kiểm thử:} Tách biệt rõ tầng giao diện (\texttt{view}), tầng nghiệp vụ (\texttt{service}), tầng thực thể (\texttt{model}) và tầng truy cập dữ liệu (\texttt{dao}); tách biệt dữ liệu kiểm thử đơn vị và kiểm thử hộp đen.
     \item \textbf{Hiệu năng và độ ổn định:} Dùng connection pool thay cho một kết nối tĩnh; truy vấn CSDL chạy ở luồng nền để giao diện không bị đơ; ghi log ra file để theo dõi lỗi.
-    \item \textbf{Tính khả chuyển (Portability):} Không gán cứng đường dẫn máy cá nhân trong cấu hình hoặc script; đọc thông số kết nối CSDL từ file ngoài \texttt{config/db.properties} hoặc biến hệ thống Java.
+    \item \textbf{Tính khả chuyển (Portability):} Không gán cứng đường dẫn máy cá nhân trong cấu hình hoặc script; đọc thông số kết nối CSDL từ file ngoài \texttt{config/db.\allowbreak properties} hoặc biến hệ thống Java.
 \end{itemize}
 
 Bảng~\ref{tab:techstack} tóm tắt các công nghệ và công cụ được sử dụng trong dự án.
@@ -60,7 +60,7 @@ Bảng~\ref{tab:techstack} tóm tắt các công nghệ và công cụ được 
 \centering
 \caption{Các công nghệ và công cụ sử dụng trong dự án}
 \label{tab:techstack}
-\begin{tabularx}{\textwidth}{|l|l|X|}
+\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}p{4cm}|>{\raggedright\arraybackslash}X|}
 \hline
 \textbf{Thành phần} & \textbf{Công nghệ / Phiên bản} & \textbf{Vai trò} \\ \hline
 Ngôn ngữ & Java 17 LTS \cite{oracle_jdk17} & Ngôn ngữ lập trình chính (hỗ trợ biên dịch chuẩn \texttt{--release 17}). \\ \hline

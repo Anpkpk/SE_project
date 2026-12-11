@@ -12,6 +12,7 @@ import model.Booking;
 import model.Client;
 import model.Room;
 import model.User;
+import java.util.concurrent.*;
 
 public class BookingDaoTest extends DaoTestSupport {
     private BookingDAO bd = new BookingDAO();
@@ -291,5 +292,89 @@ public class BookingDaoTest extends DaoTestSupport {
                 1, date(2020, 4, 25), date(2020, 4, 28), new BigDecimal("200")));
 
         runInRollbackTransaction(() -> Assert.assertFalse(bd.addBooking(booking)));
+    }
+
+    @Test
+    public void testAddBookingSameDayDifferentHoursRejected() {
+        // Exception: check-in and check-out on the same calendar day (0 nights)
+        Booking booking = createBooking(2, 6);
+        booking.getBookedRoom().add(createBookedRoom(
+                1, dateTime(2020, 4, 25, 10, 0), dateTime(2020, 4, 25, 18, 0), new BigDecimal("200")));
+
+        runInRollbackTransaction(() -> Assert.assertFalse(bd.addBooking(booking)));
+        Assert.assertEquals(0, booking.getId());
+    }
+
+    @Test
+    public void testAddBookingSaleoffExceedingSubtotalRejectedWithoutStaleId() {
+        Booking booking = createBooking(2, 6);
+        booking.setSaleoff(new BigDecimal("9999"));
+        booking.getBookedRoom().add(createBookedRoom(
+                1, date(2020, 4, 25), date(2020, 4, 28), new BigDecimal("200")));
+
+        runInRollbackTransaction(() -> Assert.assertFalse(bd.addBooking(booking)));
+        Assert.assertEquals(0, booking.getId());
+    }
+
+    @Test
+    public void testConcurrentReverseOrderMultiRoomBookingsDoNotDeadlock() throws Exception {
+        // Two threads book (room 2, room 4) vs (room 4, room 2) in the same period.
+        // Deterministic room-ID lock ordering must prevent deadlock and allow exactly one to succeed.
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        Booking b1 = createBooking(2, 6);
+        b1.getBookedRoom().add(createBookedRoom(2, date(2021, 1, 10), date(2021, 1, 12), new BigDecimal("250")));
+        b1.getBookedRoom().add(createBookedRoom(4, date(2021, 1, 10), date(2021, 1, 12), new BigDecimal("150")));
+
+        Booking b2 = createBooking(2, 6);
+        b2.getBookedRoom().add(createBookedRoom(4, date(2021, 1, 10), date(2021, 1, 12), new BigDecimal("150")));
+        b2.getBookedRoom().add(createBookedRoom(2, date(2021, 1, 10), date(2021, 1, 12), new BigDecimal("250")));
+
+        try {
+            Future<Boolean> f1 = pool.submit(() -> {
+                ready.countDown();
+                start.await();
+                return bd.addBooking(b1);
+            });
+            Future<Boolean> f2 = pool.submit(() -> {
+                ready.countDown();
+                start.await();
+                return bd.addBooking(b2);
+            });
+            ready.await(5, TimeUnit.SECONDS);
+            start.countDown();
+
+            boolean r1 = f1.get(10, TimeUnit.SECONDS);
+            boolean r2 = f2.get(10, TimeUnit.SECONDS);
+            Assert.assertTrue("Exactly one booking should succeed without deadlock", r1 ^ r2);
+        } finally {
+            pool.shutdownNow();
+            if (b1.getId() > 0) {
+                bd.cancelBooking(b1.getId());
+            }
+            if (b2.getId() > 0) {
+                bd.cancelBooking(b2.getId());
+            }
+        }
+    }
+
+    @Test
+    public void testCancelBookingRejectsCheckedInAndAcceptsPending() {
+        runInRollbackTransaction(() -> {
+            Booking pending = createBooking(2, 6);
+            pending.getBookedRoom().add(createBookedRoom(
+                    2, date(2020, 10, 1), date(2020, 10, 3), new BigDecimal("250")));
+            Assert.assertTrue(bd.addBooking(pending));
+            Assert.assertTrue(bd.cancelBooking(pending.getId()));
+
+            Booking checkedIn = createBooking(2, 6);
+            BookedRoom br = createBookedRoom(
+                    2, date(2020, 10, 5), date(2020, 10, 7), new BigDecimal("250"));
+            br.setChecked(true);
+            checkedIn.getBookedRoom().add(br);
+            Assert.assertTrue(bd.addBooking(checkedIn));
+            Assert.assertFalse(bd.cancelBooking(checkedIn.getId()));
+        });
     }
 }

@@ -12,6 +12,7 @@ import model.Bill;
 import model.Booking;
 import model.User;
 import java.math.BigDecimal;
+import java.sql.SQLIntegrityConstraintViolationException;
 
 public class BillDAO extends DAO {
 
@@ -29,7 +30,7 @@ public class BillDAO extends DAO {
         if (bill == null
                 || bill.getBooking() == null || bill.getBooking().getId() <= 0
                 || bill.getCreator() == null || bill.getCreator().getId() <= 0
-                || bill.getAmount() == null || bill.getAmount().compareTo(BigDecimal.ZERO) < 0) {
+                || bill.getAmount() == null || bill.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             return false;
         }
         String sql = "INSERT INTO tblBill(idbooking, iduser, paymentdate, amount, paymenttype, note) "
@@ -41,8 +42,8 @@ public class BillDAO extends DAO {
             ps.setInt(2, bill.getCreator().getId());
             ps.setTimestamp(3, Timestamp.valueOf(paymentDate));
             ps.setBigDecimal(4, bill.getAmount());
-            ps.setString(5, bill.getPaymentType());
-            ps.setString(6, bill.getNote() != null ? bill.getNote() : "");
+            ps.setString(5, bill.getPaymentType() != null ? bill.getPaymentType().trim() : "");
+            ps.setString(6, bill.getNote() != null ? bill.getNote().trim() : "");
             ps.executeUpdate();
 
             try (ResultSet generatedKeys = ps.getGeneratedKeys()) {
@@ -51,6 +52,8 @@ public class BillDAO extends DAO {
                 }
             }
             return true;
+        } catch (SQLIntegrityConstraintViolationException e) {
+            return false;
         } catch (SQLException e) {
             throw new DataAccessException("Failed to add bill for booking id=" + bill.getBooking().getId(), e);
         }

@@ -19,7 +19,7 @@ Do giới hạn về độ dài của phụ lục, toàn bộ mã nguồn dự �
 
 Các phương thức \texttt{isValidBooking(Booking)} và \texttt{addBooking(Booking)} trong \texttt{BookingDAO} thực hiện kiểm tra hợp lệ đầu vào, tự động nhận diện giao dịch bên ngoài, áp dụng khóa dòng \texttt{SELECT ... FOR UPDATE} nhằm chống đặt trùng phòng và thực hiện \texttt{commit}/\texttt{rollback} nguyên tử (dùng \texttt{Savepoint} khi chạy trong giao dịch bên ngoài):
 
-\lstinputlisting[style=codeJava, firstline=41, lastline=189]{Code/BookingDAO.java}
+\lstinputlisting[style=codeJava, firstline=44, lastline=236]{Code/BookingDAO.java}
 
 \newpage
 

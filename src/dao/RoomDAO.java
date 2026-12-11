@@ -30,10 +30,10 @@ public class RoomDAO extends DAO {
         if (key == null) {
             return result;
         }
-        String sql = "SELECT * FROM tblRoom WHERE name LIKE ? ORDER BY id ASC";
+        String sql = "SELECT * FROM tblRoom WHERE name LIKE ? ESCAPE '!' ORDER BY id ASC";
         try (Connection con = getConnection();
                 PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, "%" + key + "%");
+            ps.setString(1, "%" + escapeLike(key) + "%");
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     result.add(mapRoom(rs));
@@ -62,10 +62,10 @@ public class RoomDAO extends DAO {
         String sql = "UPDATE tblRoom SET name = ?, type = ?, price = ?, des = ? WHERE id = ?";
         try (Connection con = getConnection();
                 PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, rm.getName());
-            ps.setString(2, rm.getType());
+            ps.setString(1, rm.getName().trim());
+            ps.setString(2, rm.getType().trim());
             ps.setBigDecimal(3, rm.getPrice());
-            ps.setString(4, rm.getDes());
+            ps.setString(4, rm.getDes() != null ? rm.getDes().trim() : "");
             ps.setInt(5, rm.getId());
             int affectedRows = ps.executeUpdate();
             return affectedRows > 0;
@@ -152,6 +152,8 @@ public class RoomDAO extends DAO {
                 }
             }
             return true;
+        } catch (SQLIntegrityConstraintViolationException e) {
+            return false;
         } catch (SQLException e) {
             throw new DataAccessException("Failed to add room '" + rm.getName() + "'", e);
         }
@@ -184,5 +186,11 @@ public class RoomDAO extends DAO {
         rm.setPrice(rs.getBigDecimal("price"));
         rm.setDes(rs.getString("des"));
         return rm;
+    }
+
+    private static String escapeLike(String keyword) {
+        return keyword.replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
     }
 }

@@ -11,11 +11,11 @@ Qua quá trình phân tích, thiết kế, cài đặt và kiểm thử, dự á
     \item Xây dựng thành công ứng dụng Java Swing kết nối MySQL qua JDBC theo kiến trúc phân lớp rõ ràng (\texttt{view} -- \texttt{service} -- \texttt{dao} -- \texttt{model}), đáp ứng trọn vẹn ba phân hệ nghiệp vụ cốt lõi: \textit{Sửa thông tin phòng}, \textit{Đặt phòng} và \textit{Thống kê phòng theo doanh thu}.
     \item Hoàn thiện các chức năng vận hành còn thiếu: quản lý khách sạn, thêm/xóa phòng, danh mục dịch vụ, đặt nhiều phòng trong một đơn, check-in, ghi nhận dịch vụ, thanh toán hóa đơn, hủy đặt phòng và các báo cáo thống kê dịch vụ, khách hàng, doanh thu theo tháng/quý/năm, khách sạn kèm biểu đồ.
     \item Thiết kế và chuẩn hóa cơ sở dữ liệu quan hệ 9 bảng InnoDB (tiền tệ \texttt{DECIMAL(12,2)}, có chỉ mục cho các truy vấn thường dùng) cùng hai bộ dữ liệu tách biệt cho kiểm thử đơn vị và kiểm thử hộp đen.
-    \item Tăng cường bảo mật và toàn vẹn dữ liệu: băm mật khẩu theo chuẩn \texttt{PBKDF2WithHmacSHA256}, chống đặt trùng phòng bằng khóa dòng, dùng \texttt{Savepoint} trong giao dịch lồng, kiểm tra hợp lệ tham số đầu vào tại DAO và service.
-    \item Đồng nhất công thức doanh thu giữa thống kê tổng và chi tiết; dùng \texttt{BigDecimal} và \texttt{LocalDateTime} để tránh sai số tiền và mất phần giờ/phút.
+    \item Tăng cường bảo mật và toàn vẹn dữ liệu: băm mật khẩu theo chuẩn \texttt{PBKDF2WithHmacSHA256}, chống đặt trùng phòng bằng khóa dòng theo thứ tự cố định (tránh \textit{deadlock} khi đặt nhiều phòng), dùng \texttt{Savepoint} trong giao dịch lồng, kiểm tra hợp lệ tham số đầu vào tại DAO và service.
+    \item Đồng nhất công thức doanh thu giữa thống kê tổng và chi tiết, chia đều giảm giá cấp đơn cho các phòng và không tính lặp các khoản một lần qua nhiều kỳ báo cáo; dùng \texttt{BigDecimal} và \texttt{LocalDateTime} để tránh sai số tiền và mất phần giờ/phút.
     \item Nâng cấp kiến trúc: connection pool HikariCP, logging SLF4J/Logback, xử lý ngoại lệ phân biệt lỗi nghiệp vụ và lỗi CSDL, truy vấn chạy ở luồng nền bằng \texttt{SwingWorker}; giao diện được làm mới bằng FlatLaf với bộ chọn ngày và cửa sổ co giãn.
     \item Nâng cấp quy trình build lên Java 17 LTS trên Maven, chuẩn hóa toàn bộ script vận hành trên cả Windows (\texttt{.bat}) và Linux/macOS (\texttt{.sh}), không phụ thuộc đường dẫn cứng.
-    \item Hoàn thiện bộ 74 kiểm thử đơn vị JUnit 4 (tích hợp cơ chế tự động rollback qua \texttt{DaoTestSupport}) và 11 kịch bản kiểm thử hộp đen chi tiết; chạy kiểm thử khói 16 kịch bản trên giao diện thật với log và ảnh chụp làm bằng chứng (tất cả đạt).
+    \item Hoàn thiện bộ 81 kiểm thử đơn vị JUnit 4 (tích hợp cơ chế tự động rollback qua \texttt{DaoTestSupport}) và 11 kịch bản kiểm thử hộp đen chi tiết; chạy kiểm thử khói 16 kịch bản trên giao diện thật với log và ảnh chụp làm bằng chứng (tất cả đạt).
 \end{itemize}
 
 \section{Hạn chế hiện tại và Hướng phát triển}
