@@ -77,6 +77,12 @@ chapterinoneline,
 \fvset{tabsize=4,vspace=0pt,fontsize=\footnotesize}
 
 \usepackage{longtable} 		% Bảng dài - Long table
+% Khắc phục lỗi TeX Live 2025 (longtable v4.24): \vss (minus 1fil) trong \LT@output
+% gây "Infinite glue shrinkage found in box being split" khi tách trang
+\makeatletter
+\patchcmd{\LT@output}{\vss}{\vfil}{}{}
+\patchcmd{\LT@output}{\vss}{\vfil}{}{}
+\makeatother
 
 \usepackage[figuresright]{rotating} % Bảng ngang - Sideways table
 \usepackage{tabularx}
