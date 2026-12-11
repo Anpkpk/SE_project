@@ -3,100 +3,164 @@
 \chapter{Tổng quan bài toán và Phân tích yêu cầu}
 \label{Chapter1}
 %----------------------------------------------------------------------------------------
+\newcommand{\keyword}[1]{\textbf{#1}}
+\newcommand{\tabhead}[1]{\textbf{#1}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\file}[1]{\texttt{\bfseries#1}}
+\newcommand{\option}[1]{\texttt{\itshape#1}}
 
 \section{Bối cảnh và mục tiêu đề tài}
 
-Hệ thống quản lý khách sạn cần hỗ trợ nhiều nhóm nhân sự với quyền hạn khác nhau trong việc quản lý tài nguyên phòng, tiếp nhận yêu cầu đặt phòng của khách hàng và theo dõi hiệu quả khai thác kinh doanh. Theo Case Study chuẩn trong \cite{ptit2020cnpm}, đề tài đặt ra các mục tiêu cụ thể:
+Trong bối cảnh ngành dịch vụ lưu trú ngày càng phát triển, công tác vận hành khách sạn đòi hỏi sự phối hợp chặt chẽ giữa nhiều bộ phận. Các hoạt động như quản lý thông tin phòng, tiếp nhận yêu cầu đặt phòng, quản lý hồ sơ khách hàng, ghi nhận dịch vụ và theo dõi doanh thu cần được thực hiện chính xác, thống nhất và kịp thời. Nếu các công việc này được xử lý thủ công hoặc bằng những công cụ rời rạc, khách sạn dễ gặp phải tình trạng trùng lặp dữ liệu, sai sót khi cập nhật, tốn nhiều thời gian phục vụ một yêu cầu và khó tổng hợp số liệu phục vụ ra quyết định.
+
+Mặt khác, mỗi nhóm nhân sự đảm nhiệm những trách nhiệm khác nhau. Nhân viên bán hàng và lễ tân làm việc trực tiếp với khách: tìm phòng trống, lập đơn đặt phòng, làm thủ tục nhận phòng và thu tiền. Người quản lý chịu trách nhiệm về danh mục phòng, giá cả, danh mục dịch vụ và theo dõi hiệu quả kinh doanh. Vì vậy, hệ thống cần có cơ chế \textbf{xác thực} (biết người dùng là ai) và \textbf{phân quyền} (người dùng được làm gì) để mỗi tài khoản chỉ truy cập đúng những chức năng thuộc phạm vi công việc của mình.
+
+Dựa trên Case Study trong tài liệu \cite{ptit2020cnpm}, đề tài đặt ra các mục tiêu sau:
+
 \begin{enumerate}
-    \item Xây dựng ứng dụng desktop trực quan bằng Java Swing, phân quyền rõ ràng sau khi đăng nhập theo vai trò người dùng.
-    \item Tổ chức cơ sở dữ liệu quan hệ chuẩn hóa trên MySQL (9 bảng) đảm bảo toàn vẹn khóa ngoại và hỗ trợ giao dịch (transaction) khi đặt phòng.
-    \item Hoàn thiện ba phân hệ nghiệp vụ chính: \textit{Sửa thông tin phòng} (dành cho Quản lý), \textit{Đặt phòng} (dành cho Nhân viên bán hàng) và \textit{Thống kê phòng theo doanh thu} (dành cho Quản lý).
-    \item Mở rộng hệ thống với các chức năng vận hành còn thiếu: quản lý khách sạn, thêm/sửa/xóa phòng, danh mục dịch vụ, đặt nhiều phòng trong một đơn, check-in, ghi nhận dịch vụ sử dụng, thanh toán hóa đơn, hủy đặt phòng và các báo cáo thống kê theo nhiều tiêu chí.
-    \item Xây dựng quy trình biên dịch, khởi tạo dữ liệu và kiểm thử tự động (Unit Test với JUnit 4 và Blackbox Test) hoạt động ổn định trên cả Windows và Linux/macOS.
+    \item \textbf{Xây dựng ứng dụng desktop trực quan, có phân quyền theo vai trò.} Người dùng phải đăng nhập trước khi sử dụng; sau khi xác thực thành công, hệ thống tự động đưa người dùng tới trang chủ tương ứng với vai trò và chỉ hiển thị các chức năng phù hợp.
+    \item \textbf{Thiết kế cơ sở dữ liệu quan hệ chặt chẽ.} Dữ liệu được tổ chức thành các bảng có khóa chính, khóa ngoại và ràng buộc toàn vẹn rõ ràng. Những thao tác gồm nhiều bước (như lập một đơn đặt nhiều phòng) phải được thực hiện trọn vẹn hoặc không thực hiện gì cả, để dữ liệu luôn ở trạng thái nhất quán.
+    \item \textbf{Hoàn thiện ba phân hệ cốt lõi theo giáo trình} gồm \textit{Sửa thông tin phòng}, \textit{Đặt phòng} và \textit{Thống kê phòng theo doanh thu}, đồng thời \textbf{mở rộng} thành một quy trình vận hành khép kín: quản lý khách sạn, quản lý danh mục dịch vụ, nhận phòng, ghi nhận dịch vụ đã sử dụng, hủy đơn, thanh toán và các báo cáo thống kê đa chiều.
+    \item \textbf{Bảo đảm chất lượng bằng kiểm thử có hệ thống}, kết hợp kiểm thử đơn vị tự động và kiểm thử chức năng hộp đen trên giao diện.
 \end{enumerate}
 
-\section{Phân tích tác nhân và yêu cầu chức năng}
+\section{Các tác nhân của hệ thống}
 
-\subsection{Các tác nhân của hệ thống}
-
-Hệ thống phân định vai trò người dùng thông qua trường \texttt{position} trong bảng \texttt{tblUser}. Bảng~\ref{tab:actors} tổng hợp các tác nhân và phạm vi chức năng tương ứng trong phiên bản hiện tại.
+Tác nhân (\textit{actor}) là một vai trò bên ngoài tương tác với hệ thống. Mỗi tài khoản người dùng được gán một \textit{chức vụ}; dựa vào chức vụ này, hệ thống xác định tác nhân và quyết định giao diện được mở sau khi đăng nhập. Bảng~\ref{tab:actors} tổng hợp các tác nhân và phạm vi chức năng của từng tác nhân.
 
 \begin{table}[htbp]
 \centering
-\caption{Danh sách tác nhân và vai trò trong hệ thống}
+\caption{Các tác nhân và phạm vi chức năng}
 \label{tab:actors}
-\begin{tabularx}{\textwidth}{|l|p{3.5cm}|>{\raggedright\arraybackslash}X|}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}X|}
 \hline
-\textbf{Tác nhân} & \textbf{Mã vai trò} & \textbf{Phạm vi chức năng} \\ \hline
-Quản lý / Quản trị & \texttt{manager}, \texttt{administrator} & Đăng nhập vào \texttt{ManagerHomeFrm}; quản lý thông tin khách sạn; thêm, sửa, xóa phòng; quản lý danh mục dịch vụ; xem các báo cáo thống kê (phòng, dịch vụ, khách hàng, doanh thu theo kỳ, khách sạn) và chi tiết từng lượt thuê; truy cập màn hình quầy lễ tân. \\ \hline
-Nhân viên bán hàng / Lễ tân & \texttt{seller}, \texttt{receptionist} & Đăng nhập vào \texttt{SellerHomeFrm}; đặt một hoặc nhiều phòng trong cùng một đơn, tìm kiếm hoặc thêm mới khách hàng; check-in từng phòng hoặc cả đơn; ghi nhận dịch vụ sử dụng; thanh toán và xuất hóa đơn; hủy đơn chưa check-in. \\ \hline
+\textbf{Tác nhân} & \textbf{Phạm vi chức năng} \\ \hline
+Quản lý \newline (gồm cả Quản trị viên) & Quản lý thông tin khách sạn; quản lý phòng (tìm kiếm, thêm, sửa, xóa); quản lý danh mục dịch vụ; xem các báo cáo thống kê (theo phòng, dịch vụ, khách hàng, doanh thu theo kỳ, khách sạn) và xem chi tiết từng lượt thuê. Quản lý cũng có thể mở màn hình lễ tân để giám sát các đơn đặt phòng. \\ \hline
+Nhân viên bán hàng \newline / Lễ tân & Tìm phòng trống theo khoảng ngày và đặt một hoặc nhiều phòng cho khách; tìm kiếm hoặc thêm mới khách hàng; làm thủ tục nhận phòng; ghi nhận dịch vụ khách sử dụng trong thời gian lưu trú; hủy đơn chưa nhận phòng; xem bảng kê chi phí và lập hóa đơn thanh toán. \\ \hline
 \end{tabularx}
 \end{table}
 
-\subsection{Yêu cầu chức năng cốt lõi}
-
-\begin{enumerate}
-    \item \textbf{Đăng nhập và phân quyền (\texttt{view.user}):} Kiểm tra cặp \texttt{username}/\texttt{password} trong \texttt{tblUser}; điều hướng tới trang chủ tương ứng (\texttt{ManagerHomeFrm} cho \texttt{manager} và \texttt{administrator}, \texttt{SellerHomeFrm} cho \texttt{seller} và \texttt{receptionist}); hỗ trợ đăng xuất và thông báo rõ khi mất kết nối CSDL hoặc sai thông tin đăng nhập.
-    \item \textbf{Phân hệ Quản lý phòng (\texttt{view.room}):} Cho phép Quản lý tìm kiếm phòng theo tên (tìm gần đúng bằng \texttt{LIKE}), chọn phòng từ bảng kết quả và cập nhật tên, loại phòng, đơn giá, mô tả; đồng thời thêm phòng mới và xóa phòng chưa phát sinh đặt phòng. Hệ thống kiểm tra bắt buộc nhập và đơn giá không âm trước khi lưu vào \texttt{tblRoom}.
-    \item \textbf{Phân hệ Đặt phòng (\texttt{view.booking}):} Cho phép Nhân viên bán hàng chọn ngày nhận phòng (\texttt{check-in}) và trả phòng (\texttt{check-out}) bằng bộ chọn ngày (\textit{DatePicker}), kiểm tra hợp lệ (\texttt{check-in < check-out}), liệt kê các phòng chưa bị đặt chồng lấn trong khoảng thời gian đó, thêm một hoặc nhiều phòng vào giỏ phòng đã chọn, chọn khách hàng cũ hoặc thêm khách hàng mới (kiểm tra định dạng CCCD, số điện thoại, email), nhập mức giảm giá (tổng tiền được cập nhật tức thời, giảm giá không vượt quá tổng) và ghi chú, sau đó lưu đồng thời vào \texttt{tblBooking} và \texttt{tblBookedRoom} trong một giao dịch duy nhất.
-    \item \textbf{Phân hệ Quầy lễ tân (\texttt{ManageBookingFrm}):} Tra cứu đơn đặt phòng theo từ khóa và trạng thái; check-in từng phòng hoặc cả đơn; ghi nhận và gỡ dịch vụ đã sử dụng cho từng phòng; ghi nhận thanh toán và xuất hóa đơn (\texttt{tblBill}); hủy đơn đặt phòng chưa check-in và chưa thanh toán.
-    \item \textbf{Phân hệ Thống kê (\texttt{view.stat.room}):} Cho phép Quản lý chọn đối tượng và loại thống kê, nhập khoảng thời gian $[startDate, endDate]$. Với thống kê phòng, hệ thống hiển thị tất cả các phòng sắp xếp theo doanh thu, số ngày thuê hoặc tỷ lệ lấp đầy (chỉ tính các lượt đã check-in với \texttt{ischeckin = 1}, cắt phần ngày giao với khoảng thống kê) và cho xem chi tiết từng lượt thuê của một phòng. Ngoài ra còn có thống kê dịch vụ, khách hàng, doanh thu theo tháng/quý/năm và thống kê khách sạn kèm biểu đồ cột.
-    \item \textbf{Quản lý khách sạn và danh mục dịch vụ (\texttt{view.hotel}, \texttt{view.service}):} Cho phép Quản lý thêm, cập nhật thông tin khách sạn (tên, địa chỉ, hạng sao, mô tả) và thêm, sửa, xóa dịch vụ (tên, đơn vị tính, đơn giá).
-\end{enumerate}
-
-\section{Yêu cầu phi chức năng và Công nghệ sử dụng}
-
-\begin{itemize}
-    \item \textbf{Tính toàn vẹn dữ liệu:} Thao tác thêm đơn đặt phòng phải thực thi theo nguyên tắc nguyên tử (atomic transaction): nếu bất kỳ phòng nào không còn trống hoặc xảy ra lỗi khóa ngoại thì toàn bộ giao dịch phải được rollback.
-    \item \textbf{Độ chính xác tính toán:} Mọi giá trị tiền tệ dùng kiểu \texttt{DECIMAL(12,2)} trong MySQL và \texttt{BigDecimal} trong Java; ngày giờ dùng \texttt{LocalDateTime} (gói \texttt{java.time}) và \texttt{Timestamp} để không mất phần giờ/phút.
-    \item \textbf{Tính dễ bảo trì và kiểm thử:} Tách biệt rõ tầng giao diện (\texttt{view}), tầng nghiệp vụ (\texttt{service}), tầng thực thể (\texttt{model}) và tầng truy cập dữ liệu (\texttt{dao}); tách biệt dữ liệu kiểm thử đơn vị và kiểm thử hộp đen.
-    \item \textbf{Hiệu năng và độ ổn định:} Dùng connection pool thay cho một kết nối tĩnh; truy vấn CSDL chạy ở luồng nền để giao diện không bị đơ; ghi log ra file để theo dõi lỗi.
-    \item \textbf{Tính khả chuyển (Portability):} Không gán cứng đường dẫn máy cá nhân trong cấu hình hoặc script; đọc thông số kết nối CSDL từ file ngoài \texttt{config/db.\allowbreak properties} hoặc biến hệ thống Java.
-\end{itemize}
-
-Bảng~\ref{tab:techstack} tóm tắt các công nghệ và công cụ được sử dụng trong dự án.
-
-\begin{table}[htbp]
-\centering
-\caption{Các công nghệ và công cụ sử dụng trong dự án}
-\label{tab:techstack}
-\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}p{4cm}|>{\raggedright\arraybackslash}X|}
-\hline
-\textbf{Thành phần} & \textbf{Công nghệ / Phiên bản} & \textbf{Vai trò} \\ \hline
-Ngôn ngữ & Java 17 LTS \cite{oracle_jdk17} & Ngôn ngữ lập trình chính (hỗ trợ biên dịch chuẩn \texttt{--release 17}). \\ \hline
-Giao diện & Java Swing + FlatLaf 3.5.4 & Xây dựng 17 cửa sổ giao diện desktop cho các phân hệ nghiệp vụ với giao diện phẳng hiện đại. \\ \hline
-Cơ sở dữ liệu & MySQL 8.4 + JDBC 8.4.0 \cite{mysql84} & Lưu trữ dữ liệu quan hệ InnoDB, hỗ trợ transaction và khóa ngoại. \\ \hline
-Connection pool & HikariCP 5.1.0 & Quản lý và tái sử dụng kết nối CSDL an toàn đa luồng. \\ \hline
-Logging & SLF4J 2.0.16 + Logback 1.5.12 & Ghi log ra console và file \texttt{logs/hotel.log} (xoay vòng theo ngày). \\ \hline
-Quản lý build & Apache Maven + Script \texttt{.bat}/\texttt{.sh} \cite{maven_docs} & Quản lý thư viện phụ thuộc, biên dịch tách biệt \texttt{main}/\texttt{test} và đóng gói JAR. \\ \hline
-Kiểm thử & JUnit 4.13.2 \cite{junit4} & Thực thi bộ kiểm thử đơn vị tự động cho DAO và tầng Model. \\ \hline
-\end{tabularx}
-\end{table}
+Hình~\ref{fig:usecase} biểu diễn tổng quát các ca sử dụng (\textit{use case}) chính theo từng tác nhân. Ca sử dụng ``Đăng nhập'' là điều kiện tiên quyết của mọi ca sử dụng khác.
 
 \begin{figure}[htbp]
 \centering
 \begin{tikzpicture}[
-    node distance=1.1cm,
+    uc/.style={ellipse, draw=blue!60!black, fill=blue!5, minimum width=4.6cm, minimum height=0.75cm, align=center, font=\scriptsize},
+    actor/.style={rectangle, draw=black!70, fill=orange!10, rounded corners=3pt, minimum width=2.4cm, minimum height=0.9cm, align=center, font=\small\bfseries},
+    ln/.style={semithick, draw=black!60}
+]
+    \node[draw=black!50, dashed, rounded corners=6pt, minimum width=10.4cm, minimum height=10.6cm] (sys) at (0,0) {};
+    \node[font=\small\bfseries, anchor=north] at (sys.north) {Phần mềm Quản lý Đặt phòng Khách sạn};
+
+    \node[uc] (login) at (0,4.3) {Đăng nhập / Đăng xuất};
+
+    \node[uc] (hotel) at (-2.5,3.1) {Quản lý khách sạn};
+    \node[uc] (room)  at (-2.5,2.0) {Quản lý phòng \\ (tìm, thêm, sửa, xóa)};
+    \node[uc] (svc)   at (-2.5,0.8) {Quản lý danh mục dịch vụ};
+    \node[uc] (stat)  at (-2.5,-0.4) {Thống kê phòng theo doanh thu};
+    \node[uc] (stat2) at (-2.5,-1.6) {Báo cáo dịch vụ, khách hàng, \\ doanh thu theo kỳ, khách sạn};
+
+    \node[uc] (book)  at (2.5,3.1) {Đặt phòng (nhiều phòng)};
+    \node[uc] (cli)   at (2.5,2.0) {Tìm / thêm khách hàng};
+    \node[uc] (ci)    at (2.5,0.8) {Nhận phòng (check-in)};
+    \node[uc] (us)    at (2.5,-0.4) {Ghi nhận dịch vụ sử dụng};
+    \node[uc] (cancel)at (2.5,-1.6) {Hủy đơn đặt phòng};
+    \node[uc] (pay)   at (2.5,-2.8) {Thanh toán, lập hóa đơn};
+
+    \node[actor] (mgr) at (-7.0,0.8) {Quản lý};
+    \node[actor] (sel) at (7.0,0.8) {Nhân viên \\ bán hàng};
+
+    \foreach \u in {login,hotel,room,svc,stat,stat2} \draw[ln] (mgr.east) -- (\u.west);
+    \foreach \u in {login,book,cli,ci,us,cancel,pay} \draw[ln] (sel.west) -- (\u.east);
+\end{tikzpicture}
+\caption{Sơ đồ ca sử dụng tổng quát của hệ thống}
+\label{fig:usecase}
+\end{figure}
+
+\section{Yêu cầu chức năng}
+
+Các yêu cầu chức năng được nhóm theo phân hệ. Ba phân hệ đầu tiên (đánh dấu $\star$) là phạm vi cốt lõi của Case Study; các phân hệ còn lại là phần mở rộng để hoàn thiện quy trình vận hành.
+
+\begin{enumerate}
+    \item \textbf{Đăng nhập và phân quyền.} Người dùng nhập tên đăng nhập và mật khẩu; hệ thống xác thực, xác định vai trò và mở trang chủ tương ứng. Nếu thông tin sai, hệ thống thông báo chung ``sai tên đăng nhập hoặc mật khẩu'' mà không tiết lộ cụ thể sai ở đâu. Nếu không kết nối được cơ sở dữ liệu, hệ thống thông báo lỗi kết nối riêng biệt.
+
+    \item \textbf{Sửa thông tin phòng} ($\star$) \textbf{và quản lý phòng.} Quản lý tìm phòng theo tên (tìm gần đúng), chọn một phòng trong kết quả và cập nhật tên, loại phòng, đơn giá, mô tả. Ngoài ra có thể thêm phòng mới và xóa phòng chưa từng phát sinh đặt phòng. Tên, loại và giá là bắt buộc; giá không được âm.
+
+    \item \textbf{Đặt phòng} ($\star$). Nhân viên chọn ngày nhận và ngày trả phòng; hệ thống liệt kê các phòng còn trống trong toàn bộ khoảng thời gian đó. Nhân viên có thể đưa nhiều phòng vào ``giỏ'', xem tổng tiền tạm tính, sau đó chọn khách hàng cũ hoặc thêm khách hàng mới, nhập giảm giá và ghi chú rồi xác nhận. Đơn đặt phòng và tất cả các phòng trong đơn phải được lưu đồng thời; nếu có bất kỳ phòng nào vừa bị người khác đặt mất, toàn bộ đơn bị hủy và người dùng được thông báo.
+
+    \item \textbf{Thống kê phòng theo doanh thu} ($\star$). Quản lý chọn khoảng thời gian thống kê; hệ thống hiển thị tất cả các phòng kèm số ngày được thuê, doanh thu và tỷ lệ lấp đầy trong kỳ, sắp xếp giảm dần theo doanh thu (hoặc theo số ngày thuê, tỷ lệ lấp đầy). Chọn một phòng để xem chi tiết từng lượt thuê. Chỉ những lượt thuê khách đã thực sự nhận phòng mới được tính, và chỉ tính phần thời gian nằm trong kỳ thống kê.
+
+    \item \textbf{Quản lý khách sạn.} Quản lý xem, thêm và sửa thông tin khách sạn (tên, hạng sao từ 1 đến 5, địa chỉ, mô tả).
+
+    \item \textbf{Quản lý danh mục dịch vụ.} Quản lý thêm, sửa, xóa các dịch vụ đi kèm (ví dụ: ăn sáng, giặt là, spa) với đơn vị tính và đơn giá. Không được xóa dịch vụ đã từng được khách sử dụng.
+
+    \item \textbf{Quản lý khách hàng.} Tìm khách hàng theo tên; thêm khách hàng mới với họ tên và số giấy tờ tùy thân là bắt buộc, số điện thoại và email (nếu có) phải đúng định dạng.
+
+    \item \textbf{Lễ tân: nhận phòng, dịch vụ, hủy đơn.} Tìm đơn theo mã đơn, tên khách hoặc số giấy tờ; lọc theo trạng thái (chờ nhận phòng, đã nhận phòng, đã thanh toán). Làm thủ tục nhận phòng cho từng phòng hoặc cả đơn; ghi nhận hoặc gỡ bỏ dịch vụ khách đã dùng cho một phòng đã nhận; hủy đơn khi khách chưa nhận phòng và chưa thanh toán.
+
+    \item \textbf{Trả phòng và thanh toán.} Hệ thống lập bảng kê gồm tiền phòng, tiền dịch vụ, giảm giá, tổng phải trả, số đã trả và số còn lại. Nhân viên lập hóa đơn với số tiền dương và một phương thức thanh toán (tiền mặt, thẻ, chuyển khoản, ví điện tử). Một đơn có thể được thanh toán nhiều lần; khi tổng các hóa đơn đạt tổng phải trả, đơn chuyển sang trạng thái ``đã thanh toán''.
+
+    \item \textbf{Báo cáo thống kê mở rộng.} Ngoài thống kê theo phòng, Quản lý có thể xem: thống kê dịch vụ (theo doanh thu hoặc số lượng), thống kê khách hàng (theo chi tiêu hoặc số lần lưu trú), doanh thu theo tháng/quý/năm, và tổng quan theo khách sạn (doanh thu, tỷ lệ lấp đầy). Mỗi báo cáo có bảng số liệu, các chỉ số tóm tắt và biểu đồ cột.
+\end{enumerate}
+
+\section{Yêu cầu phi chức năng}
+
+\begin{itemize}
+    \item \textbf{Tính toàn vẹn và nhất quán dữ liệu:} Không được để xảy ra đặt trùng phòng, kể cả khi hai nhân viên thao tác đồng thời. Những thao tác nhiều bước phải tuân theo nguyên tắc ``tất cả hoặc không có gì''.
+    \item \textbf{Tính chính xác tiền tệ:} Mọi giá trị tiền được lưu và tính toán bằng kiểu số thập phân chính xác, không dùng số thực dấu phẩy động, để tránh sai số làm tròn khi cộng dồn.
+    \item \textbf{Bảo mật:} Mật khẩu không bao giờ được lưu ở dạng gốc; dữ liệu người dùng nhập vào không được phép làm thay đổi cấu trúc câu truy vấn cơ sở dữ liệu.
+    \item \textbf{Khả năng đáp ứng của giao diện:} Các thao tác truy vấn cơ sở dữ liệu không được làm ``đơ'' giao diện; trong khi chờ, các nút liên quan bị khóa tạm thời để tránh bấm lặp.
+    \item \textbf{Tính dễ bảo trì và kiểm thử:} Giao diện, quy tắc nghiệp vụ và truy cập dữ liệu được tách thành các tầng riêng; dữ liệu kiểm thử đơn vị và kiểm thử hộp đen được tách biệt.
+    \item \textbf{Tính khả chuyển:} Ứng dụng chạy được trên Windows, Linux và macOS; thông số kết nối cơ sở dữ liệu được đọc từ tệp cấu hình bên ngoài, không gắn cứng vào chương trình.
+\end{itemize}
+
+\section{Công nghệ sử dụng}
+
+Bảng~\ref{tab:techstack} tóm tắt các công nghệ được lựa chọn và lý do lựa chọn.
+
+\begin{table}[htbp]
+\centering
+\caption{Các công nghệ sử dụng và vai trò}
+\label{tab:techstack}
+\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}p{3.8cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Thành phần} & \textbf{Công nghệ} & \textbf{Vai trò và lý do lựa chọn} \\ \hline
+Ngôn ngữ & Java 17 LTS \cite{oracle_jdk17} & Ngôn ngữ hướng đối tượng, chạy đa nền tảng, phiên bản hỗ trợ dài hạn. \\ \hline
+Giao diện & Java Swing + FlatLaf & Thư viện giao diện desktop có sẵn trong Java; FlatLaf mang lại giao diện phẳng, hiện đại. \\ \hline
+Cơ sở dữ liệu & MySQL 8 (InnoDB) \cite{mysql84} & Hệ quản trị CSDL quan hệ hỗ trợ giao dịch, khóa ngoại và khóa mức dòng. \\ \hline
+Kết nối CSDL & JDBC + HikariCP & Chuẩn kết nối CSDL của Java; HikariCP quản lý vùng kết nối dùng lại (connection pool). \\ \hline
+Ghi nhật ký & SLF4J + Logback & Ghi lại lỗi và sự kiện hệ thống ra màn hình và tệp nhật ký. \\ \hline
+Quản lý dự án & Apache Maven \cite{maven_docs} & Quản lý thư viện phụ thuộc, biên dịch và đóng gói. \\ \hline
+Kiểm thử & JUnit 4 \cite{junit4} & Viết và chạy tự động các ca kiểm thử đơn vị. \\ \hline
+\end{tabularx}
+\end{table}
+
+Hình~\ref{fig:architecture} cho thấy cách các công nghệ trên được tổ chức thành kiến trúc bốn tầng; nguyên lý của kiến trúc này được trình bày ở Chương~\ref{Chapter2}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    node distance=0.9cm,
     layer/.style={rectangle, draw=blue!60!black, fill=blue!6, rounded corners=4pt,
-                  text width=11cm, minimum height=1.1cm, align=center, font=\small},
+                  minimum width=11cm, minimum height=1.1cm, align=center, font=\small},
     db/.style={cylinder, shape border rotate=90, aspect=0.25, draw=green!50!black,
                fill=green!8, minimum width=4.2cm, minimum height=1.2cm, align=center, font=\small},
     arrow/.style={-{Stealth[length=3mm]}, thick, draw=black!75}
 ]
-    \node[layer] (view) {\textbf{Tầng Giao diện (View -- Java Swing + FlatLaf)}\\
-        \footnotesize \texttt{view.user}, \texttt{view.hotel}, \texttt{view.room}, \texttt{view.service}, \texttt{view.booking}, \texttt{view.stat.room}, \texttt{view.common} (17 JFrame)};
+    \node[layer] (view) {\textbf{Tầng Giao diện (View)}\\
+        \footnotesize Hiển thị màn hình, nhận thao tác người dùng, chạy tác vụ nền để không chặn giao diện};
     \node[layer, below=of view] (service) {\textbf{Tầng Nghiệp vụ (Service)}\\
-        \footnotesize \texttt{UserService}, \texttt{HotelService}, \texttt{RoomService}, \texttt{ServiceService}, \texttt{ClientService}, \texttt{BookingService}, \texttt{BillService}, \texttt{StatService}};
-    \node[layer, below=of service] (dao) {\textbf{Tầng Truy cập dữ liệu (DAO -- JDBC)}\\
-        \footnotesize \texttt{DAO}, \texttt{ConnectionPool}, \texttt{UserDAO}, \texttt{HotelDAO}, \texttt{RoomDAO}, \texttt{ServiceDAO}, \texttt{ClientDAO}, \texttt{BookingDAO}, \texttt{BillDAO}, \texttt{RoomStatDAO}, \texttt{StatDAO}};
-    \node[db, below=1.2cm of dao] (mysql) {\textbf{MySQL 8.4}\\ \footnotesize Database \texttt{hotel} (9 bảng InnoDB)};
-    \node[layer, text width=2.2cm, right=0.4cm of service] (model) {\textbf{Model}\\ \footnotesize 11 lớp POJO};
+        \footnotesize Kiểm tra quy tắc nghiệp vụ, điều phối các thao tác, trả thông báo lỗi dễ hiểu};
+    \node[layer, below=of service] (dao) {\textbf{Tầng Truy cập dữ liệu (DAO)}\\
+        \footnotesize Truy vấn tham số hóa, quản lý giao dịch và khóa dữ liệu, ánh xạ bảng $\leftrightarrow$ đối tượng};
+    \node[db, below=1.0cm of dao] (mysql) {\textbf{Cơ sở dữ liệu MySQL}\\ \footnotesize 9 bảng quan hệ};
+    \node[rectangle, draw=orange!70!black, fill=orange!8, rounded corners=4pt, minimum height=5.6cm, minimum width=1.6cm, align=center, font=\footnotesize, right=0.5cm of service]
+        (model) {\rotatebox{90}{\textbf{Tầng Thực thể (Model)} -- dùng chung}};
 
-    \draw[arrow] (view) -- node[left, font=\footnotesize, align=right]{\texttt{SwingWorker}\\(luồng nền)} (service);
-    \draw[arrow] (service) -- node[left, font=\footnotesize]{Kiểm tra nghiệp vụ, gọi DAO} (dao);
-    \draw[arrow] (dao) -- node[left, font=\footnotesize, align=right]{HikariCP / PreparedStatement\\ / Transaction (JDBC)} (mysql);
-    \draw[dashed, draw=black!50] (model) -- (service);
+    \draw[arrow] (view) -- node[right, font=\footnotesize]{gọi chức năng nghiệp vụ} (service);
+    \draw[arrow] (service) -- node[right, font=\footnotesize]{yêu cầu đọc/ghi dữ liệu} (dao);
+    \draw[arrow] (dao) -- node[right, font=\footnotesize]{câu truy vấn, giao dịch} (mysql);
 \end{tikzpicture}
-\caption{Kiến trúc phân lớp của Phần mềm Quản lý Đặt phòng Khách sạn}
+\caption{Kiến trúc phân tầng của Phần mềm Quản lý Đặt phòng Khách sạn}
 \label{fig:architecture}
 \end{figure}

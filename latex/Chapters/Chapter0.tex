@@ -5,17 +5,18 @@
 \label{Chapter0}
 %----------------------------------------------------------------------------------------
 
-Trong hoạt động kinh doanh khách sạn, các nghiệp vụ như quản lý danh mục phòng, tiếp nhận đặt phòng, quản lý thông tin khách hàng và thống kê doanh thu đóng vai trò cốt lõi quyết định hiệu quả vận hành cũng như chất lượng dịch vụ. Khi quy mô phòng và số lượt đặt tăng lên, việc ghi chép thủ công trên sổ sách hoặc bảng tính rời rạc dễ dẫn đến sai sót như trùng lịch đặt phòng (double-booking), chậm tra cứu phòng trống và khó tổng hợp doanh thu chính xác theo từng giai đoạn.
+Trong hoạt động kinh doanh khách sạn, các nghiệp vụ như quản lý danh mục phòng, tiếp nhận đặt phòng, đón khách nhận phòng, ghi nhận dịch vụ phát sinh, thanh toán và thống kê doanh thu đóng vai trò cốt lõi, quyết định hiệu quả vận hành cũng như chất lượng dịch vụ. Khi số lượng phòng và lượt đặt tăng lên, việc ghi chép thủ công trên sổ sách hoặc trên các bảng tính rời rạc dễ dẫn tới sai sót: một phòng bị đặt trùng cho hai khách trong cùng khoảng thời gian (\textit{double-booking}), việc tra cứu phòng trống chậm, số tiền phải thu tính sai khi có giảm giá, và rất khó tổng hợp doanh thu chính xác theo từng giai đoạn.
 
-Việc áp dụng quy trình công nghệ phần mềm bài bản — từ phân tích yêu cầu, thiết kế hướng đối tượng, thiết kế cơ sở dữ liệu quan hệ đến cài đặt phân lớp và kiểm thử có hệ thống — là giải pháp thiết yếu để xây dựng một phần mềm quản lý khách sạn tin cậy, dễ bảo trì và có khả năng mở rộng \cite{sommerville2016se,pressman2019se}.
+Áp dụng một quy trình công nghệ phần mềm bài bản --- đi từ phân tích yêu cầu, thiết kế hướng đối tượng, thiết kế cơ sở dữ liệu quan hệ, đến cài đặt theo kiến trúc phân lớp và kiểm thử có hệ thống --- là cách tiếp cận cần thiết để xây dựng một phần mềm quản lý khách sạn đáng tin cậy, dễ bảo trì và dễ mở rộng \cite{sommerville2016se,pressman2019se}.
 
-Xuất phát từ bài toán thực tiễn và Case Study trong giáo trình \textit{Nhập môn Công nghệ phần mềm} \cite{ptit2020cnpm}, dự án xây dựng **Phần mềm Quản lý Đặt phòng Khách sạn (Hotel Management System)** bằng ngôn ngữ Java (Swing với giao diện FlatLaf, JDBC qua connection pool HikariCP), hệ quản trị cơ sở dữ liệu MySQL, công cụ quản lý dự án Maven và khung kiểm thử JUnit 4. Hệ thống hoàn thiện ba phân hệ nghiệp vụ cốt lõi theo giáo trình: \textit{Sửa thông tin phòng}, \textit{Đặt phòng} và \textit{Thống kê phòng theo doanh thu}; sau đó được mở rộng thêm quản lý khách sạn, quản lý phòng và danh mục dịch vụ, đặt nhiều phòng trong một đơn, check-in, ghi nhận dịch vụ, thanh toán hóa đơn, hủy đặt phòng và các báo cáo thống kê mở rộng. Dự án đồng thời bổ sung bộ kịch bản kiểm thử đơn vị (Unit Test), kiểm thử hộp đen (Blackbox Test) và các script tự động hóa đa nền tảng.
+Xuất phát từ bài toán thực tế và Case Study trong giáo trình \textit{Nhập môn Công nghệ phần mềm} \cite{ptit2020cnpm}, nhóm thực hiện đề tài xây dựng \textbf{Phần mềm Quản lý Đặt phòng Khách sạn}, một ứng dụng desktop cho hai nhóm người dùng chính là \textit{Quản lý} và \textit{Nhân viên bán hàng / Lễ tân}. Ba phân hệ trọng tâm theo giáo trình là \textit{Sửa thông tin phòng}, \textit{Đặt phòng} và \textit{Thống kê phòng theo doanh thu}; trên nền đó, hệ thống được mở rộng thành một quy trình vận hành tương đối khép kín: quản lý khách sạn và danh mục dịch vụ, đặt nhiều phòng trong một đơn, nhận phòng, ghi nhận dịch vụ đã dùng, hủy đơn, thanh toán theo hóa đơn và nhiều loại báo cáo thống kê kèm biểu đồ.
 
-Bố cục của báo cáo được tổ chức gồm 4 chương và 2 phụ lục:
+Báo cáo này tập trung trình bày \textbf{các chức năng của hệ thống, cách mỗi chức năng vận hành và các nguyên lý, lý thuyết được vận dụng} để bảo đảm tính đúng đắn của chúng, thay vì đi sâu vào chi tiết mã nguồn. Bố cục gồm 5 chương và 2 phụ lục:
 \begin{itemize}
-    \item \textbf{Chương 1:} Tổng quan bài toán, phân tích yêu cầu và lựa chọn công nghệ.
-    \item \textbf{Chương 2:} Thiết kế kiến trúc hệ thống, cơ sở dữ liệu, tầng thực thể -- truy cập dữ liệu và luồng giao diện.
-    \item \textbf{Chương 3:} Cài đặt mã nguồn, các cải tiến kỹ thuật, kiểm thử đơn vị và kiểm thử hộp đen.
-    \item \textbf{Chương 4:} Kết luận, đánh giá hạn chế và lộ trình nâng cấp hệ thống.
-    \item \textbf{Phụ lục A \& B:} Hướng dẫn cài đặt, vận hành và mã nguồn tiêu biểu của dự án.
+    \item \textbf{Chương 1:} Tổng quan bài toán, các tác nhân, yêu cầu chức năng và phi chức năng.
+    \item \textbf{Chương 2:} Cơ sở lý thuyết và các nguyên lý thiết kế được áp dụng (kiến trúc phân lớp, cơ sở dữ liệu quan hệ, giao dịch, điều khiển tương tranh, bảo mật mật khẩu, kiểm thử phần mềm).
+    \item \textbf{Chương 3:} Phân tích và thiết kế chi tiết từng chức năng: mục đích, luồng xử lý, quy tắc nghiệp vụ và nguyên lý đảm bảo tính đúng đắn.
+    \item \textbf{Chương 4:} Chiến lược kiểm thử, các kịch bản kiểm thử và kết quả.
+    \item \textbf{Chương 5:} Kết luận, hạn chế và hướng phát triển.
+    \item \textbf{Phụ lục A \& B:} Hướng dẫn cài đặt, vận hành và một số mã nguồn tiêu biểu.
 \end{itemize}

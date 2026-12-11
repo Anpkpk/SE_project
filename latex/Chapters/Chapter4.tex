@@ -1,29 +1,100 @@
 % Chương 4
 
-\chapter{Kết luận và Hướng phát triển}
+\chapter{Kiểm thử và Đánh giá}
 \label{Chapter4}
 %----------------------------------------------------------------------------------------
 
-\section{Kết quả đạt được}
+\section{Chiến lược kiểm thử}
 
-Qua quá trình phân tích, thiết kế, cài đặt và kiểm thử, dự án \textbf{Phần mềm Quản lý Đặt phòng Khách sạn} đã hoàn thành đầy đủ các mục tiêu đề ra:
+Hệ thống được kiểm thử theo hai hướng bổ sung cho nhau, tương ứng với các khái niệm đã trình bày ở Chương~\ref{Chapter2}:
+
 \begin{itemize}
-    \item Xây dựng thành công ứng dụng Java Swing kết nối MySQL qua JDBC theo kiến trúc phân lớp rõ ràng (\texttt{view} -- \texttt{service} -- \texttt{dao} -- \texttt{model}), đáp ứng trọn vẹn ba phân hệ nghiệp vụ cốt lõi: \textit{Sửa thông tin phòng}, \textit{Đặt phòng} và \textit{Thống kê phòng theo doanh thu}.
-    \item Hoàn thiện các chức năng vận hành còn thiếu: quản lý khách sạn, thêm/xóa phòng, danh mục dịch vụ, đặt nhiều phòng trong một đơn, check-in, ghi nhận dịch vụ, thanh toán hóa đơn, hủy đặt phòng và các báo cáo thống kê dịch vụ, khách hàng, doanh thu theo tháng/quý/năm, khách sạn kèm biểu đồ.
-    \item Thiết kế và chuẩn hóa cơ sở dữ liệu quan hệ 9 bảng InnoDB (tiền tệ \texttt{DECIMAL(12,2)}, có chỉ mục cho các truy vấn thường dùng) cùng hai bộ dữ liệu tách biệt cho kiểm thử đơn vị và kiểm thử hộp đen.
-    \item Tăng cường bảo mật và toàn vẹn dữ liệu: băm mật khẩu theo chuẩn \texttt{PBKDF2WithHmacSHA256}, chống đặt trùng phòng bằng khóa dòng theo thứ tự cố định (tránh \textit{deadlock} khi đặt nhiều phòng), dùng \texttt{Savepoint} trong giao dịch lồng, kiểm tra hợp lệ tham số đầu vào tại DAO và service.
-    \item Đồng nhất công thức doanh thu giữa thống kê tổng và chi tiết, chia đều giảm giá cấp đơn cho các phòng và không tính lặp các khoản một lần qua nhiều kỳ báo cáo; dùng \texttt{BigDecimal} và \texttt{LocalDateTime} để tránh sai số tiền và mất phần giờ/phút.
-    \item Nâng cấp kiến trúc: connection pool HikariCP, logging SLF4J/Logback, xử lý ngoại lệ phân biệt lỗi nghiệp vụ và lỗi CSDL, truy vấn chạy ở luồng nền bằng \texttt{SwingWorker}; giao diện được làm mới bằng FlatLaf với bộ chọn ngày và cửa sổ co giãn.
-    \item Nâng cấp quy trình build lên Java 17 LTS trên Maven, chuẩn hóa toàn bộ script vận hành trên cả Windows (\texttt{.bat}) và Linux/macOS (\texttt{.sh}), không phụ thuộc đường dẫn cứng.
-    \item Hoàn thiện bộ 81 kiểm thử đơn vị JUnit 4 (tích hợp cơ chế tự động rollback qua \texttt{DaoTestSupport}) và 11 kịch bản kiểm thử hộp đen chi tiết; chạy kiểm thử khói 16 kịch bản trên giao diện thật với log và ảnh chụp làm bằng chứng (tất cả đạt).
+    \item \textbf{Kiểm thử đơn vị tự động} kiểm tra từng thành phần độc lập: các công thức tính tiền, các quy tắc nghiệp vụ, các thao tác truy cập dữ liệu và cơ chế quản lý kết nối. Các ca kiểm thử được thiết kế theo cả hướng hộp đen (phân hoạch tương đương, giá trị biên) lẫn hộp trắng (đi qua các nhánh hoàn tác, nhánh vi phạm ràng buộc, nhánh tương tranh).
+    \item \textbf{Kiểm thử chức năng hộp đen} được thực hiện thủ công trên giao diện, đóng vai người dùng thật đi qua trọn vẹn từng luồng nghiệp vụ.
 \end{itemize}
 
-\section{Hạn chế hiện tại và Hướng phát triển}
+Hai hướng kiểm thử dùng \textbf{hai bộ dữ liệu mẫu riêng biệt}. Bộ dữ liệu kiểm thử đơn vị được thiết kế để kết quả mong đợi của từng ca kiểm thử có thể tính tay chính xác; bộ dữ liệu kiểm thử hộp đen mô phỏng tình huống vận hành thực tế. Việc tách biệt giúp thay đổi dữ liệu của bên này không làm hỏng các ca kiểm thử của bên kia.
 
-Các hạng mục trong lộ trình cải thiện (chi tiết tại \texttt{docs/CaiThienVaNangCap.md}) về bảo mật, độ chính xác tính toán, kiến trúc và chức năng đã được triển khai. Nếu đưa vào vận hành thực tế, hệ thống vẫn còn một số điểm có thể tiếp tục nâng cấp:
+\textbf{Cô lập ca kiểm thử.} Mọi ca kiểm thử có ghi dữ liệu đều chạy bên trong một giao dịch chưa xác nhận và luôn được hoàn tác khi kết thúc, dù ca kiểm thử thành công hay thất bại. Nhờ đó dữ liệu mẫu luôn giữ nguyên trạng thái ban đầu, các ca kiểm thử không ảnh hưởng lẫn nhau và có thể chạy lại bao nhiêu lần cũng cho cùng kết quả. Đây cũng là lý do chức năng đặt phòng và hủy đơn hỗ trợ điểm lưu: khi chạy trong giao dịch của bộ kiểm thử, chúng chỉ hoàn tác phần việc của chính mình.
+
+\section{Kiểm thử đơn vị}
+
+Bộ kiểm thử đơn vị gồm \textbf{9 nhóm với tổng cộng 81 ca kiểm thử}, được tổng hợp trong Bảng~\ref{tab:unit_tests}. Hai nhóm đầu không cần cơ sở dữ liệu nên có thể chạy ở bất kỳ máy nào; các nhóm còn lại chạy trực tiếp trên bộ dữ liệu kiểm thử đơn vị.
+
+\begin{table}[htbp]
+\centering
+\caption{Tổng hợp bộ kiểm thử đơn vị}
+\label{tab:unit_tests}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.3cm}|>{\centering\arraybackslash}p{0.9cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Nhóm kiểm thử} & \textbf{Số ca} & \textbf{Nội dung kiểm thử} \\ \hline
+Công thức tính tiền \newline (không cần CSDL) & 7 & Số đêm lưu trú trong trường hợp chuẩn và các trường hợp biên (thiếu ngày, trả cùng ngày, ngày ngược); thành tiền dịch vụ; thành tiền phòng có dịch vụ và giảm giá; tổng đơn nhiều phòng có giảm giá cấp đơn; đơn rỗng; độ chính xác của phép tính thập phân. \\ \hline
+Quy tắc nghiệp vụ \newline (không cần CSDL) & 14 & Từ chối: giảm giá âm hoặc vượt tạm tính; ngày trả không sau ngày nhận; từ khóa tìm kiếm rỗng; giá phòng, giá dịch vụ âm; thiếu hoặc sai định dạng số giấy tờ; email, số điện thoại sai định dạng; hạng sao ngoài khoảng 1--5; giảm giá dịch vụ vượt thành tiền; số tiền thanh toán không dương; kỳ thống kê ngược. \\ \hline
+Đăng nhập & 8 & Đăng nhập thành công với vai trò Quản lý và Nhân viên; sai mật khẩu; tài khoản không tồn tại; thiếu thông tin; xác thực mật khẩu băm; tự động nâng cấp mật khẩu cũ; mật khẩu luôn được lưu dạng băm khi thêm hoặc đổi. \\ \hline
+Phòng & 12 & Tìm phòng theo tên (trường hợp chuẩn và ngoại lệ); cập nhật phòng có và không tồn tại; sáu kịch bản tìm phòng trống ứng với các vị trí tương đối của khoảng thời gian (trước, sau, giao đầu, giao cuối, lồng trong, bao trùm). \\ \hline
+Khách hàng & 3 & Tìm khách hàng có và không tồn tại; thêm khách hàng mới và kiểm tra mã được tự sinh. \\ \hline
+Đặt phòng & 23 & Đặt trùng lịch bị từ chối; đặt một phòng, hai phòng thành công; khách hàng hoặc phòng không tồn tại; điểm lưu không phá giao dịch bên ngoài; giữ nguyên giờ phút khi đọc lại; sáu kịch bản tra cứu lượt thuê theo phòng; bảy kịch bản dữ liệu không hợp lệ (cùng ngày, ngày ngược, giá âm, giảm giá âm, giảm giá vượt tổng); \textbf{hai luồng đồng thời đặt cùng các phòng theo thứ tự ngược nhau không gây bế tắc}; hủy đơn đã và chưa nhận phòng. \\ \hline
+Thống kê phòng & 7 & Kỳ ngắn, kỳ dài, kỳ không có dữ liệu; số liệu thống kê khớp màn hình chi tiết khi có giảm giá và dịch vụ; nhiều lượt thuê có nhiều dịch vụ không bị nhân dòng; đơn nhiều phòng không bị trừ trùng giảm giá cấp đơn; lượt thuê vắt qua hai kỳ không bị tính lặp giảm giá và dịch vụ. \\ \hline
+Hóa đơn & 4 & Tra cứu hóa đơn theo đơn; thêm hóa đơn mới; từ chối hóa đơn cho đơn không tồn tại. \\ \hline
+Vùng kết nối & 3 & Gọi liên tiếp nhiều lần hơn kích thước vùng mà không rò rỉ kết nối; nhiều truy vấn chạy song song trên nhiều luồng; giao dịch của một luồng không bị luồng khác nhìn thấy khi chưa xác nhận. \\ \hline
+\textbf{Tổng cộng} & \textbf{81} & \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsection{Một số ca kiểm thử tiêu biểu}
+
+\textbf{Kiểm thử chống bế tắc.} Hai luồng chạy đồng thời: luồng thứ nhất đặt phòng A rồi phòng B, luồng thứ hai đặt phòng B rồi phòng A, cho cùng một khoảng thời gian. Kết quả mong đợi: cả hai luồng đều kết thúc trong thời gian giới hạn (không bị treo), đúng một luồng đặt thành công và luồng còn lại bị từ chối. Ca kiểm thử này xác nhận trực tiếp hiệu quả của kỹ thuật sắp thứ tự tài nguyên.
+
+\textbf{Kiểm thử không tính lặp qua nhiều kỳ.} Tạo một lượt thuê vắt qua ranh giới hai kỳ, có giảm giá và có dùng dịch vụ. Lập báo cáo cho từng kỳ rồi cộng lại. Kết quả mong đợi: tổng hai kỳ bằng đúng doanh thu của lượt thuê --- giảm giá và dịch vụ chỉ xuất hiện ở kỳ chứa ngày nhận phòng.
+
+\textbf{Kiểm thử phân hoạch tương đương cho giảm giá.} Miền giá trị giảm giá cấp đơn được chia thành ba lớp: âm (không hợp lệ), từ 0 tới tạm tính (hợp lệ), lớn hơn tạm tính (không hợp lệ). Mỗi lớp được chọn một đại diện, kết hợp với các giá trị biên là 0 và đúng bằng tạm tính.
+
+\subsection{Kết quả}
+
+Hai nhóm kiểm thử không phụ thuộc cơ sở dữ liệu (công thức tính tiền và quy tắc nghiệp vụ) được chạy lại khi hoàn thiện báo cáo và đạt \textbf{21/21 ca thành công}, thời gian chạy dưới 0,2 giây. Các nhóm kiểm thử tầng truy cập dữ liệu được chạy trên máy chủ MySQL đã nạp bộ dữ liệu kiểm thử đơn vị.
+
+\section{Kiểm thử chức năng hộp đen}
+
+Kế hoạch kiểm thử hộp đen gồm 11 kịch bản cho ba phân hệ cốt lõi (Bảng~\ref{tab:blackbox_tests}). Các kịch bản được chọn theo nguyên lý phân hoạch tương đương và giá trị biên: với phân hệ đặt phòng là các tình huống có/không có phòng trống, khách cũ/khách mới và tranh chấp phòng cuối cùng; với phân hệ thống kê là các vị trí tương đối giữa lượt thuê và kỳ thống kê.
+
+\begin{table}[htbp]
+\centering
+\caption{Kế hoạch kiểm thử chức năng hộp đen}
+\label{tab:blackbox_tests}
+\begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{2.7cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{4.2cm}|}
+\hline
+\textbf{TT} & \textbf{Phân hệ} & \textbf{Tình huống kiểm thử} & \textbf{Kết quả mong đợi} \\ \hline
+1 & Sửa phòng & Sửa một phòng đã có. & Thông tin mới được lưu và hiển thị đúng. \\ \hline
+2 & Sửa phòng & Tìm một phòng không tồn tại. & Kết quả rỗng, không báo lỗi. \\ \hline
+3 & Sửa phòng & Sửa liên tiếp hai lần cùng một phòng. & Lần sửa sau ghi đè đúng lần sửa trước. \\ \hline
+4 & Đặt phòng & Có phòng trống, khách hàng đã có trong hệ thống. & Đặt thành công. \\ \hline
+5 & Đặt phòng & Có phòng trống, khách hàng mới. & Thêm khách rồi đặt thành công. \\ \hline
+6 & Đặt phòng & Không còn phòng trống trong khoảng ngày yêu cầu. & Danh sách phòng trống rỗng. \\ \hline
+7 & Đặt phòng & Đặt hai lần liên tiếp cùng phòng, cùng ngày khi chỉ còn một phòng trống. & Lần đầu thành công; lần sau phòng không còn trong danh sách. \\ \hline
+8 & Thống kê & Lượt thuê nằm gọn trong kỳ: $S < t^{in} < t^{out} < E$. & Tính đủ toàn bộ số ngày. \\ \hline
+9 & Thống kê & Lượt thuê giao đầu kỳ: $t^{in} < S < t^{out}$. & Chỉ tính từ $S$ tới $t^{out}$. \\ \hline
+10 & Thống kê & Lượt thuê giao cuối kỳ: $t^{in} < E < t^{out}$. & Chỉ tính từ $t^{in}$ tới $E$. \\ \hline
+11 & Thống kê & Không có lượt thuê nào trong kỳ. & Mọi phòng có doanh thu bằng 0. \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsection{Ví dụ kịch bản: phân hệ Đặt phòng}
 
 \begin{enumerate}
-    \item \textbf{Kiểm thử:} Chuyển sang \textbf{JUnit 5} và dùng \textbf{H2} hoặc \textbf{Testcontainers} để chạy toàn bộ test DAO mà không cần cài MySQL thủ công; bổ sung kiểm thử đơn vị cho các DAO mới (\texttt{HotelDAO}, \texttt{ServiceDAO}, \texttt{StatDAO}) và cập nhật bộ kịch bản hộp đen cho các màn hình mới (\texttt{ManageBookingFrm}, \texttt{GeneralStatFrm}).
-    \item \textbf{Tìm kiếm:} Truy vấn \texttt{LIKE '\%key\%'} chưa tận dụng được chỉ mục; có thể chuyển sang tìm theo tiền tố hoặc dùng chỉ mục \texttt{FULLTEXT} khi dữ liệu lớn.
-    \item \textbf{Quản trị người dùng:} Chưa có màn hình tạo tài khoản, đổi mật khẩu và phân quyền chi tiết cho từng vai trò.
+    \item Đăng nhập bằng tài khoản Nhân viên bán hàng; hệ thống mở trang chủ Nhân viên.
+    \item Chọn \textit{Đặt phòng}, chọn ngày nhận 30/04/2020 và ngày trả 01/05/2020, nhấn \textit{Tìm}. Hệ thống liệt kê các phòng còn trống, trong đó có phòng 201 và 202.
+    \item Thêm phòng 202 vào giỏ, chuyển sang bước chọn khách hàng, tìm với từ khóa ``An'' và chọn khách hàng \textit{Lê Văn An}.
+    \item Tại màn hình xác nhận, kiểm tra thông tin rồi nhấn \textit{Xác nhận}. Hệ thống báo đặt phòng thành công và quay về trang chủ.
+    \item Lặp lại bước 2 với cùng khoảng ngày: phòng 202 không còn xuất hiện trong danh sách phòng trống, chứng tỏ đơn đã được lưu và điều kiện chồng lấn hoạt động đúng.
 \end{enumerate}
+
+\section{Đánh giá}
+
+Đối chiếu với các yêu cầu ở Chương~\ref{Chapter1}:
+\begin{itemize}
+    \item \textbf{Yêu cầu chức năng:} cả ba phân hệ cốt lõi và các phân hệ mở rộng (quản lý khách sạn, dịch vụ, lễ tân, thanh toán, báo cáo mở rộng) đều đã được hiện thực và có kịch bản kiểm thử tương ứng.
+    \item \textbf{Toàn vẹn dữ liệu:} đặt trùng phòng bị ngăn chặn kể cả khi thao tác đồng thời; đơn nhiều phòng được lưu nguyên tử; xóa dữ liệu đang được tham chiếu bị từ chối.
+    \item \textbf{Chính xác tiền tệ:} mọi phép tính dùng số thập phân chính xác; các trường hợp dễ tính lặp trong thống kê (đơn nhiều phòng, lượt thuê vắt qua nhiều kỳ, lượt thuê nhiều dịch vụ) đã có kiểm thử xác nhận.
+    \item \textbf{Bảo mật:} mật khẩu được lưu dạng băm có muối; truy vấn luôn được tham số hóa.
+    \item \textbf{Khả năng đáp ứng:} giao diện không bị đóng băng khi truy vấn chậm hoặc khi mất kết nối cơ sở dữ liệu.
+\end{itemize}

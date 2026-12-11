@@ -1,185 +1,456 @@
 % Chương 3
 
-\chapter{Cài đặt, Kiểm thử và Đánh giá}
+\chapter{Phân tích và Thiết kế các Chức năng}
 \label{Chapter3}
 %----------------------------------------------------------------------------------------
 
-\section{Tổ chức mã nguồn và các cải tiến kỹ thuật đã triển khai}
+Chương này mô tả chi tiết từng chức năng của hệ thống theo cùng một khung: \textit{mục đích}, \textit{luồng xử lý}, \textit{quy tắc nghiệp vụ} và \textit{nguyên lý} bảo đảm chức năng hoạt động đúng. Trước hết, mục~\ref{sec:money} trình bày các quy tắc tính tiền dùng chung cho nhiều chức năng.
 
-Dự án được cài đặt hoàn chỉnh theo cấu trúc chuẩn của giáo trình \cite{ptit2020cnpm} và bổ sung nhiều cải tiến thực tế về biên dịch, tự động hóa script và kiểm thử:
+\section{Luồng điều hướng giao diện}
 
-\begin{enumerate}
-    \item \textbf{Khắc phục các điểm thiếu sót từ bản mẫu giáo trình:}
-    \begin{itemize}
-        \item \texttt{UserDAO.checkLogin()}: bổ sung đầy đủ cột \texttt{id, name, position} trong câu lệnh \texttt{SELECT} và gán lại cho đối tượng \texttt{User}.
-        \item \texttt{RoomDAO.updateRoom()}: kiểm tra \texttt{affectedRows > 0} thay vì luôn trả về \texttt{true}, giúp phát hiện chính xác trường hợp cập nhật phòng không tồn tại.
-        \item \texttt{BookingDAO.addBooking()}: tự động nhận diện giao dịch bên ngoài (\texttt{!con.getAutoCommit()}), nhờ đó vừa \texttt{commit()} thật khi chạy ứng dụng Swing, vừa hỗ trợ \texttt{rollback()} sạch khi chạy JUnit mà không cần sửa mã nguồn thủ công.
-        \item Hoàn thiện toàn bộ 8 màn hình giao diện bài tập sinh viên (\texttt{SellerHomeFrm}, \texttt{SearchFreeRoomFrm}, \texttt{SearchClientFrm}, \texttt{AddClientFrm}, \texttt{ConfirmFrm}, \texttt{SelectStatFrm}, \texttt{RoomStatFrm}, \texttt{RoomDetailFrm}) và các lớp \texttt{BillDAO}, \texttt{ClientDaoTest}, \texttt{BillDaoTest}.
-    \end{itemize}
-    \item \textbf{Nâng cấp cấu hình Build và Script đa nền tảng:}
-    \begin{itemize}
-        \item Nâng cấp \texttt{pom.xml} lên \textbf{Java 17 LTS}, tách phạm vi biên dịch \texttt{main} và \texttt{test}, đặt \texttt{junit} ở \texttt{<scope>test</scope>} và cấu hình \texttt{Main-Class} cho \texttt{maven-jar-plugin}.
-        \item Chuẩn hóa toàn bộ 6 script Windows (\texttt{.bat}) để tự động sử dụng \texttt{JAVA\_HOME}, \texttt{MAVEN\_HOME}, \texttt{MYSQL\_HOME}, \texttt{PATH} thay vì gán cứng đường dẫn máy cá nhân; bổ sung kiểm tra mã lỗi \texttt{errorlevel} và fallback dùng \texttt{javac} + \texttt{JUnitCore} khi chưa cài Maven.
-        \item Bổ sung bộ script cho Linux/macOS gồm \texttt{run\_app.sh}, \texttt{run\_tests.sh} (hỗ trợ tùy chọn \texttt{--model-only} chạy không cần MySQL) và \texttt{init\_db.sh} (hỗ trợ nạp nhanh bộ dữ liệu \texttt{junit} hoặc \texttt{blackbox}).
-    \end{itemize}
-
-    \item \textbf{Triển khai bảo mật mật khẩu, khóa đồng thời và kiểm tra đầu vào ở tầng DAO:}
-    \begin{itemize}
-        \item Bổ sung \texttt{PasswordUtil}, cập nhật \texttt{UserDAO} (\texttt{checkLogin()}, \texttt{addUser()}, \texttt{updatePassword()}), chuyển dữ liệu tài khoản mẫu trong thư mục \texttt{sql/} sang chuỗi băm \texttt{PBKDF2}; đóng kết nối khi \texttt{DAO.beginTransaction()} lỗi.
-        \item Hoàn thiện giao dịch và khóa đồng thời trong \texttt{BookingDAO}: khóa \texttt{SELECT ... FOR UPDATE} theo \texttt{room.getId()} tăng dần trước khi chèn \texttt{tblBooking}, bổ sung cột \texttt{note}, reset ID khi \texttt{rollback()}, mở rộng \texttt{isValidBooking()} và thêm khóa dòng trong \texttt{cancelBooking()}.
-        \item Đồng bộ thống kê trong \texttt{RoomStatDAO.getRoomStat()} và \texttt{BookingDAO.getBookingOfRoom()} để phân bổ đều giảm giá cấp đơn và không tính lặp giảm giá/dịch vụ qua nhiều kỳ.
-        \item Bổ sung kiểm tra điều kiện hợp lệ của tham số đầu vào trước khi thực thi truy vấn tại \texttt{RoomDAO}, \texttt{ClientDAO}, \texttt{BillDAO} và \texttt{RoomStatDAO}.
-    \end{itemize}
-
-    \item \textbf{Sửa lỗi logic nghiệp vụ và độ chính xác tính toán:}
-    \begin{itemize}
-        \item Đồng nhất công thức doanh thu: truy vấn của \texttt{RoomStatDAO} trước đây chỉ tính $\text{DATEDIFF} \times \text{price}$, bỏ qua giảm giá và tiền dịch vụ nên lệch với \texttt{RoomDetailFrm} (dùng \texttt{BookedRoom.getTotal()}). Nay cả hai dùng cùng công thức có trừ \texttt{saleoff} cấp phòng, cấp đơn và cộng \texttt{tblUsedService}.
-        \item Chuyển toàn bộ cột tiền tệ trong \texttt{sql/hotel\_schema.sql} từ \texttt{FLOAT} sang \texttt{DECIMAL(12,2)} và các thuộc tính tương ứng trong \texttt{Room}, \texttt{Service}, \texttt{UsedService}, \texttt{BookedRoom}, \texttt{Booking}, \texttt{Bill}, \texttt{RoomStat} sang \texttt{BigDecimal}.
-        \item Chuyển ngày giờ sang \texttt{LocalDateTime}; các DAO truyền tham số bằng \texttt{setTimestamp()} và đọc bằng \texttt{getTimestamp()} thay vì định dạng chuỗi qua \texttt{SimpleDateFormat} và \texttt{getDate()} (vốn làm mất phần giờ/phút).
-        \item \texttt{ConfirmFrm} gắn \texttt{DocumentListener} cho ô \textit{Sale-off} để cập nhật tổng tiền theo thời gian thực và chặn giảm giá âm hoặc lớn hơn tổng tiền.
-        \item \texttt{BookingDAO.addBooking()} dùng \texttt{Savepoint} khi chạy trong giao dịch bên ngoài, chỉ hoàn tác phần thao tác của chính nó khi lỗi.
-    \end{itemize}
-
-    \item \textbf{Kiến trúc, kết nối CSDL và hiệu năng:}
-    \begin{itemize}
-        \item Thay biến tĩnh \texttt{DAO.con} bằng connection pool \textbf{HikariCP 5.1.0} (lớp \texttt{ConnectionPool}); mọi DAO mở/đóng kết nối theo từng thao tác bằng \texttt{try-with-resources}; giao dịch dùng chung giữa nhiều DAO được gắn vào luồng qua \texttt{ThreadLocal}. Có thể ghi đè thông tin đăng nhập CSDL bằng biến môi trường hoặc file \texttt{config/db.local.properties} để không đưa mật khẩu lên Git.
-        \item Tích hợp \textbf{SLF4J 2.0.16 + Logback 1.5.12} (cấu hình tại \texttt{resources/logback.xml}), bổ sung \texttt{DataAccessException} và bỏ toàn bộ \texttt{printStackTrace()} trong DAO.
-        \item Tách tầng \texttt{service} (\texttt{UserService}, \texttt{RoomService}, \texttt{ClientService}, \texttt{BookingService}, \texttt{StatService}, ...) cùng \texttt{BusinessException}. Mọi Form gọi service qua \texttt{BackgroundTask} (\texttt{SwingWorker}) nên truy vấn CSDL không còn chạy trên EDT. Khi MySQL không chạy, giao diện vẫn phản hồi trong lúc chờ kết nối và hiện hộp thoại \textit{Database Error} (kịch bản SM16, Mục~\ref{sec:smoke}).
-        \item Viết lại truy vấn thống kê bằng \texttt{LEFT JOIN} + \texttt{GROUP BY} và thêm ba chỉ mục \texttt{idx\_bookedroom\_room\_dates}, \texttt{idx\_room\_name}, \texttt{idx\_client\_name}.
-    \end{itemize}
-
-    \item \textbf{Hoàn thiện chức năng còn thiếu và nâng cấp UI/UX:}
-    \begin{itemize}
-        \item Hoàn thiện các chức năng trước đây ở trạng thái \textit{under construction}: quản lý khách sạn (\texttt{ManageHotelFrm}, \texttt{HotelDAO}, \texttt{HotelService}); thêm, sửa, xóa phòng (\texttt{ManageRoomFrm}, \texttt{RoomDAO.addRoom/deleteRoom}); quản lý danh mục dịch vụ (\texttt{ManageServiceFrm}, \texttt{ServiceDAO}, \texttt{ServiceService}).
-        \item Màn hình quầy lễ tân \texttt{ManageBookingFrm}: tìm đơn theo từ khóa và lọc theo trạng thái; check-in từng phòng hoặc cả đơn (\texttt{checkInBookedRoom}, \texttt{checkInBooking}); thêm/gỡ dịch vụ đã sử dụng cho từng phòng (\texttt{tblUsedService}); ghi nhận thanh toán và xuất hóa đơn (\texttt{BillService.\allowbreak createBill}, theo dõi tổng đã thanh toán); hủy đơn chưa check-in và chưa có hóa đơn (\texttt{cancelBooking}).
-        \item Đặt nhiều phòng trong một đơn: \texttt{SearchFreeRoomFrm} có giỏ phòng đã chọn, cho phép thêm/gỡ nhiều phòng, chặn chọn trùng và hiển thị tổng tiền tạm tính trước khi sang bước chọn khách hàng.
-        \item Thống kê mở rộng trong \texttt{SelectStatFrm} (giao diện chọn báo cáo dạng thẻ): thống kê phòng theo doanh thu, số ngày ở hoặc tỷ lệ lấp đầy; thống kê dịch vụ theo doanh thu hoặc số lượng; khách hàng theo doanh thu hoặc số lượt ở; doanh thu theo tháng, quý, năm; khách sạn theo doanh thu hoặc tỷ lệ lấp đầy. Các báo cáo mới do \texttt{StatDAO} tính và hiển thị trên \texttt{GeneralStatFrm} kèm biểu đồ cột \texttt{SimpleBarChartPanel}.
-        \item Cải thiện kiểm tra dữ liệu và trải nghiệm: \texttt{ClientService} kiểm tra định dạng CCCD (6--20 ký tự chữ/số), số điện thoại (9--15 chữ số, cho phép dấu \texttt{+}) và email; thay ô nhập ngày dạng \texttt{dd/MM/yyyy} bằng \texttt{DatePickerField}; chọn dòng trên bảng bằng nhấp đúp hoặc nút xác nhận.
-        \item Nâng cấp toàn bộ giao diện với \textbf{FlatLaf 3.5.4} và hệ thống thiết kế thống nhất (\texttt{ThemeManager}, \texttt{UIHelper}); mọi cửa sổ có thể thay đổi kích thước, mặc định mở toàn màn hình và căn giữa nội dung.
-    \end{itemize}
-\end{enumerate}
-
-\section{Kiểm thử đơn vị (Unit Testing với JUnit 4)}
-
-Để giảm trùng lặp mã quản lý giao dịch trong các bài test có ghi dữ liệu, dự án tách lớp nền \texttt{DaoTestSupport} cung cấp phương thức \texttt{runInRollbackTransaction(...)} và hàm tạo ngày \texttt{date(year, month, day)}. Mọi test thêm/sửa dữ liệu đều chạy trong giao dịch gắn với luồng hiện tại (\texttt{DAO.beginTransaction()}) và tự động \texttt{DAO.rollbackTransaction()} ở khối \texttt{finally}, đảm bảo bộ dữ liệu kiểm thử (\texttt{sql/hotel\_data\_junit.sql}) luôn giữ nguyên trạng thái ban đầu.
-
-Bộ kiểm thử đơn vị gồm \textbf{9 lớp test với tổng cộng 81 test cases}, được tổng hợp trong Bảng~\ref{tab:unit_tests}.
-
-\begin{table}[htbp]
-\centering
-\caption{Tổng hợp bộ kiểm thử đơn vị JUnit 4}
-\label{tab:unit_tests}
-\begin{tabularx}{\textwidth}{|l|>{\centering\arraybackslash}p{0.5cm}|>{\raggedright\arraybackslash}X|}
-\hline
-\textbf{Lớp kiểm thử} & \textbf{Số test} & \textbf{Phạm vi kiểm thử} \\ \hline
-\texttt{ModelCalculationTest} & 7 & Pure unit test (không cần MySQL): tính số ngày ở, trường hợp biên (\texttt{null}, cùng ngày, ngày ngược), tổng dịch vụ, tổng phòng, tổng đơn nhiều phòng có giảm giá và độ chính xác \texttt{BigDecimal}. \\ \hline
-\texttt{ServiceTest} & 14 & Pure unit test cho tầng service: từ chối giảm giá âm hoặc vượt tổng, ngày trả phòng không sau ngày nhận, từ khóa rỗng, giá âm, CCCD/SĐT/email sai định dạng, hạng sao khách sạn không hợp lệ, giá dịch vụ âm, giảm giá dịch vụ vượt tổng, số tiền thanh toán không dương, khoảng thống kê ngược. \\ \hline
-\texttt{ConnectionPoolTest} & 3 & 100 lần mượn kết nối liên tiếp (nhiều hơn kích thước pool) không bị rò kết nối; 60 truy vấn song song trên 20 luồng; giao dịch chỉ thuộc về luồng hiện tại. \\ \hline
-\texttt{UserDaoTest} & 8 & Đăng nhập thành công vai trò \texttt{manager}, \texttt{seller}; sai mật khẩu; tài khoản không tồn tại; tham số \texttt{null}; xác thực mật khẩu băm \texttt{PBKDF2}, tự động nâng cấp mật khẩu chưa băm khi đăng nhập và lưu dưới dạng băm khi thêm/cập nhật người dùng. \\ \hline
-\texttt{RoomDaoTest} & 12 & Tìm phòng theo tên (2 ngoại lệ, 2 chuẩn), cập nhật phòng (có rollback), cập nhật phòng không tồn tại, 6 kịch bản tìm phòng trống theo các mốc giao nhau của ngày. \\ \hline
-\texttt{ClientDaoTest} & 3 & Tìm khách hàng (chuẩn và không tồn tại), thêm mới khách hàng và kiểm tra tự động sinh khóa chính (có rollback). \\ \hline
-\texttt{BookingDaoTest} & 23 & Đặt phòng trùng lịch, đặt 1 phòng/2 phòng thành công, lỗi khóa ngoại khách hàng/phòng, \texttt{Savepoint} giữ nguyên giao dịch bên ngoài, giữ đúng giờ/phút khi đọc \texttt{DATETIME}, 6 kịch bản truy vấn chi tiết lượt thuê theo phòng, 7 kịch bản kiểm tra hợp lệ đầu vào, kiểm thử hai luồng đặt nhiều phòng cùng lúc (không deadlock), kiểm thử hủy đặt phòng chưa/đã check-in. \\ \hline
-\texttt{RoomStatDaoTest} & 7 & Thống kê doanh thu phòng trong khoảng ngắn, khoảng dài, khoảng không có dữ liệu; doanh thu thống kê khớp màn hình chi tiết khi có giảm giá và dịch vụ; nhiều lượt thuê và nhiều dịch vụ không làm nhân dòng; đơn nhiều phòng không bị trừ lặp giảm giá cấp đơn; lượt thuê kéo dài qua nhiều kỳ không tính lặp giảm giá/dịch vụ. \\ \hline
-\texttt{BillDaoTest} & 4 & Truy vấn hóa đơn theo đơn đặt phòng (có và không có dữ liệu), thêm hóa đơn mới (có rollback) và trả về \texttt{false} khi mã đơn đặt phòng không tồn tại. \\ \hline
-\textbf{Tổng cộng} & \textbf{81} & \textbf{Bao phủ các DAO chính, connection pool, tầng Service và logic tính toán tầng Model.} \\ \hline
-\end{tabularx}
-\end{table}
-
-Lệnh \texttt{./run\_tests.sh --model-only} chạy \texttt{ModelCalculationTest} và \texttt{ServiceTest} (21 test) mà không cần MySQL. 60 test còn lại (DAO và connection pool) chạy trực tiếp với bộ dữ liệu \texttt{sql/hotel\_data\_junit.sql}. Lần chạy trên mã nguồn hiện tại (JDK 17.0.21, MySQL 8.0.46, sau khi gộp bản sửa DAO mới nhất trên \texttt{main}) cho kết quả \textbf{OK (81 tests)}; output đầy đủ lưu tại \texttt{docs/smoke-test/junit-output.txt}.
-
-\section{Kiểm thử chức năng hộp đen (Blackbox Testing)}
-
-Song song với kiểm thử đơn vị, dự án xây dựng kế hoạch kiểm thử chức năng hộp đen trên giao diện Swing sử dụng bộ dữ liệu riêng \texttt{sql/hotel\_data\_blackbox.sql} (tài liệu chi tiết tại \texttt{docs/BlackboxTestCases.md}). Bảng~\ref{tab:blackbox_tests} liệt kê 11 kịch bản kiểm thử chức năng cho cả 3 phân hệ.
-
-\begin{table}[htbp]
-\centering
-\caption{Kế hoạch kiểm thử chức năng hộp đen cho 3 phân hệ}
-\label{tab:blackbox_tests}
-\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}p{3cm}|>{\raggedright\arraybackslash}X|}
-\hline
-\textbf{TT} & \textbf{Phân hệ} & \textbf{Trường hợp kiểm thử} \\ \hline
-1 & Sửa thông tin phòng & Sửa một phòng đã có trong CSDL (kiểm tra cập nhật \texttt{tblRoom}). \\ \hline
-2 & Sửa thông tin phòng & Tìm/sửa một phòng chưa có trong CSDL (bảng rỗng, không lỗi). \\ \hline
-3 & Sửa thông tin phòng & Sửa liên tiếp hai lần cùng một phòng đã có trong CSDL. \\ \hline
-4 & Đặt phòng & Có phòng trống và đã có khách hàng trong hệ thống. \\ \hline
-5 & Đặt phòng & Có phòng trống và chưa có khách hàng (thêm mới khách hàng qua \texttt{AddClientFrm}). \\ \hline
-6 & Đặt phòng & Không có phòng trống trong khoảng ngày yêu cầu. \\ \hline
-7 & Đặt phòng & Đặt 2 lần liên tiếp cùng phòng, cùng ngày khi chỉ còn 1 phòng trống duy nhất. \\ \hline
-8 & Thống kê phòng & Lượt thuê nằm gọn trong khoảng thống kê ($\text{startDate} < \text{checkin} < \text{checkout} < \text{endDate}$). \\ \hline
-9 & Thống kê phòng & Lượt thuê giao đầu kỳ ($\text{checkin} < \text{startDate} < \text{checkout}$). \\ \hline
-10 & Thống kê phòng & Lượt thuê giao cuối kỳ ($\text{checkin} < \text{endDate} < \text{checkout}$). \\ \hline
-11 & Thống kê phòng & Không có dữ liệu đặt phòng trong khoảng thời gian thống kê. \\ \hline
-\end{tabularx}
-\end{table}
-
-\subsection{Ví dụ kịch bản kiểm thử chuẩn -- Phân hệ Đặt phòng}
-
-\begin{enumerate}
-    \item Khởi chạy \texttt{view.user.LoginFrm}, đăng nhập bằng tài khoản \texttt{seller} / \texttt{seller} $\rightarrow$ mở \texttt{SellerHomeFrm}.
-    \item Chọn \textbf{Book Room (Multi-Room)} $\rightarrow$ chọn \texttt{Check-in = 30/04/2020}, \texttt{Check-out = 01/05/2020} trên bộ chọn ngày, nhấn \textbf{Search Free Rooms} $\rightarrow$ hệ thống hiển thị các phòng còn trống (\texttt{201}, \texttt{202}).
-    \item Chọn phòng \texttt{202}, nhấn \textbf{+ Add Selected} để thêm vào giỏ phòng $\rightarrow$ nhấn \textbf{Continue to Client Selection}, tìm khách hàng với từ khóa \texttt{An} $\rightarrow$ chọn khách hàng \textit{Lê Văn An}, nhấn \textbf{Select Client} $\rightarrow$ mở màn hình xác nhận \texttt{ConfirmFrm}.
-    \item Nhấn \textbf{Confirm Booking} $\rightarrow$ hiển thị thông báo \texttt{Booking \#<id> confirmed successfully!}, quay về \texttt{SellerHomeFrm} và ghi nhận bản ghi mới trong \texttt{tblBooking} cùng \texttt{tblBookedRoom}.
-\end{enumerate}
-
-\section{Kiểm thử khói trên giao diện (Smoke Test)}
-\label{sec:smoke}
-
-Kiểm thử khói xác nhận các luồng chính chạy được từ đầu đến cuối trên giao diện thật, kết nối với CSDL thật. Chương trình \texttt{SmokeTest} (lưu tại \texttt{docs/smoke-test/SmokeTest.java}) mở các Form Swing của ứng dụng, điền dữ liệu, bấm nút như người dùng, đọc nội dung hộp thoại và chụp ảnh từng bước. Dữ liệu đầu vào là bộ \texttt{sql/hotel\_data\_junit.sql}.
-
-Bằng chứng chính là file log của ứng dụng (\texttt{docs/smoke-test/smoke-log.txt}). Để log đủ làm bằng chứng, tầng service ghi một dòng INFO cho mỗi thao tác thành công (đăng nhập, thống kê, đặt phòng, check-in, ghi dịch vụ, thanh toán, hủy đơn) và \texttt{BackgroundTask} ghi lại mọi \texttt{BusinessException} bị từ chối. Mỗi dòng log có thời điểm và tên luồng, ví dụ:
-
-\begin{lstlisting}[style=plaintext]
-22:50:33.680 [SwingWorker-pool-1-thread-3] INFO service.StatService - Room stat 2020-04-01T00:00 -> 2020-12-31T00:00 (By revenue): 10 room(s), top=101 income=1370.000000 days=7
-22:50:41.242 [AWT-EventQueue-0] INFO view.common.BackgroundTask - Rejected: Sale-off cannot exceed total (900.00)!
-22:50:42.680 [SwingWorker-pool-1-thread-1] INFO service.BookingService - Booking #6 saved: 2 room(s), client id=3, sale-off=10, total=890.00
-22:50:52.194 [SwingWorker-pool-1-thread-10] INFO service.BillService - Bill for booking #6 saved: amount=910.00, method=Cash
-\end{lstlisting}
-
-Mọi dòng log của tầng service đều nằm trên luồng \texttt{SwingWorker-pool-*}, xác nhận truy vấn CSDL không chạy trên EDT (\texttt{AWT-EventQueue-0}). Bảng~\ref{tab:smoke_tests} tổng hợp kết quả.
-
-\begin{longtable}{|c|p{5.2cm}|p{7.2cm}|c|}
-\caption{Kết quả kiểm thử khói trên giao diện}
-\label{tab:smoke_tests} \\
-\hline
-\textbf{Mã} & \textbf{Kịch bản} & \textbf{Kết quả quan sát (log / hộp thoại)} & \textbf{KQ} \\ \hline
-\endfirsthead
-\hline
-\textbf{Mã} & \textbf{Kịch bản} & \textbf{Kết quả quan sát (log / hộp thoại)} & \textbf{KQ} \\ \hline
-\endhead
-SM01 & Đăng nhập sai mật khẩu & \textit{Incorrect username and/or password!} & Đạt \\ \hline
-SM02 & Đăng nhập \texttt{manager} & \texttt{Login succeeded: user 'manager'}, mở \texttt{ManagerHomeFrm} & Đạt \\ \hline
-SM03 & Thống kê phòng 01/04--31/12/2020 & 10 phòng; cao nhất phòng 101, 7 đêm, doanh thu 1370.00 & Đạt \\ \hline
-SM04 & Khoảng ngày ngược & \textit{End date must be after start date!} & Đạt \\ \hline
-SM05 & Chi tiết phòng 101 & 2 lượt thuê, tổng 1370.00, khớp với SM03 & Đạt \\ \hline
-SM06 & Đăng nhập \texttt{seller} & \texttt{Login succeeded: user 'seller'}, mở \texttt{SellerHomeFrm} & Đạt \\ \hline
-SM07 & Tìm phòng trống 10--12/01/2021 & 10 phòng trống & Đạt \\ \hline
-SM08 & Giỏ 2 phòng, chọn trùng phòng, giảm giá vượt tổng & Chặn phòng trùng (\textit{already in your booking cart}); giảm giá 999999 bị từ chối (\textit{Sale-off cannot exceed total (900.00)!}) & Đạt \\ \hline
-SM09 & Xác nhận đơn 2 phòng, giảm giá 10 & \texttt{Booking \#6 saved: 2 room(s) ... total=890.00} & Đạt \\ \hline
-SM10 & Thêm khách hàng với email sai & \textit{Invalid email format!} & Đạt \\ \hline
-SM11 & Thêm khách hàng hợp lệ và đặt đơn thứ hai & \texttt{Client id=7 added}; \texttt{Booking \#7 saved}; danh sách phòng trống giảm từ 10 xuống 8 & Đạt \\ \hline
-SM12 & Check-in toàn bộ đơn \#6 & \texttt{Booking \#6 checked in (all rooms)} & Đạt \\ \hline
-SM13 & Ghi dịch vụ Breakfast $\times$2 & \texttt{Used service saved ... Breakfast x2} & Đạt \\ \hline
-SM14 & Thanh toán đơn \#6 & Số tiền cần trả 910.00 = 890.00 + 2 $\times$ 10.00; \texttt{Bill ... amount=910.00} & Đạt \\ \hline
-SM15 & Hủy đơn \#7 chưa check-in & Hộp thoại xác nhận, sau đó \texttt{Booking \#7 cancelled} & Đạt \\ \hline
-SM16 & MySQL không chạy & Sau 5 giây chờ kết nối: \texttt{ERROR ... Database operation failed} và hộp thoại \textit{Database Error}. Trong lúc chờ, EDT trả lời 101 lần thăm dò, chậm nhất 98~ms & Đạt \\ \hline
-\end{longtable}
-
-Sau khi chạy, trạng thái CSDL được truy vấn trực tiếp để đối chiếu với log (\texttt{docs/smoke-test/db-verify.txt}): đơn \#6 có 2 phòng với \texttt{ischeckin = 1}, giảm giá 10.00, một dịch vụ Breakfast số lượng 2 và một hóa đơn 910.00; đơn \#7 không còn trong \texttt{tblBooking}; khách hàng \textit{Smoke Test Guest} đã được lưu. Toàn bộ 26 ảnh chụp lưu tại \texttt{docs/smoke-test/screens/}; Hình~\ref{fig:smoke_screens} và Hình~\ref{fig:smoke_dialogs} trích một số màn hình tiêu biểu.
+Hình~\ref{fig:ui_flow} cho thấy cách các màn hình được tổ chức. Mọi luồng đều bắt đầu từ màn hình đăng nhập và rẽ nhánh theo vai trò. Trên mỗi màn hình con đều có nút quay lại màn hình trước; thông tin phiên làm việc (người dùng đang đăng nhập, đơn đặt phòng đang lập dở) được chuyển tiếp giữa các màn hình để người dùng không phải nhập lại.
 
 \begin{figure}[htbp]
 \centering
-\subfigure[Thống kê phòng theo doanh thu (SM03)]{\includegraphics[width=0.95\textwidth]{SmokeTest/04-SM03b-room-stat.png}}
+\begin{tikzpicture}[
+    scr/.style={rectangle, draw=teal!70!black, fill=teal!6, rounded corners=3pt,
+                minimum width=2.9cm, minimum height=0.75cm, align=center, font=\scriptsize},
+    arr/.style={-{Stealth[length=2.3mm]}, semithick, draw=black!75}
+]
+    \node[scr, font=\scriptsize\bfseries] (login) at (0,0) {Đăng nhập};
 
-\subfigure[Giỏ phòng với 2 phòng đã chọn (SM08)]{\includegraphics[width=0.95\textwidth]{SmokeTest/10-SM08a-cart-two-rooms.png}}
-\caption{Màn hình chụp trong quá trình kiểm thử khói}
-\label{fig:smoke_screens}
+    \node[scr, font=\scriptsize\bfseries] (mgr) at (-4.0,-1.5) {Trang chủ Quản lý};
+    \node[scr, font=\scriptsize\bfseries] (sel) at (4.0,-1.5) {Trang chủ Nhân viên};
+
+    \node[scr] (hotel) at (-6.3,-3.0) {Quản lý khách sạn};
+    \node[scr] (mroom) at (-6.3,-4.1) {Quản lý phòng};
+    \node[scr] (eroom) at (-6.3,-5.2) {Thêm / Sửa phòng};
+    \node[scr] (msvc)  at (-6.3,-6.3) {Danh mục dịch vụ};
+
+    \node[scr] (sstat) at (-2.6,-3.0) {Chọn loại báo cáo};
+    \node[scr] (rstat) at (-2.6,-4.1) {Thống kê phòng};
+    \node[scr] (rdet)  at (-2.6,-5.2) {Chi tiết lượt thuê};
+    \node[scr] (gstat) at (-2.6,-6.3) {Báo cáo tổng hợp \\ (dịch vụ, khách, kỳ, KS)};
+
+    \node[scr] (sfroom) at (2.2,-3.0) {Tìm phòng trống \\ + giỏ phòng};
+    \node[scr] (scli)   at (2.2,-4.1) {Tìm khách hàng};
+    \node[scr] (acli)   at (2.2,-5.2) {Thêm khách hàng};
+    \node[scr] (conf)   at (2.2,-6.3) {Xác nhận đặt phòng};
+
+    \node[scr, minimum height=1.6cm] (desk) at (5.9,-4.6) {Lễ tân: \\ nhận phòng, \\ dịch vụ, hủy đơn, \\ thanh toán};
+
+    \draw[arr] (login) -- node[above left, font=\tiny]{quản lý} (mgr);
+    \draw[arr] (login) -- node[above right, font=\tiny]{nhân viên} (sel);
+
+    \draw[arr] (mgr.west) -| ([xshift=-0.3cm]hotel.west) -- (hotel.west);
+    \draw[arr] ([xshift=-0.3cm]hotel.west) |- (mroom.west);
+    \draw[arr] (mroom) -- (eroom);
+    \draw[arr] ([xshift=-0.3cm]hotel.west) |- (msvc.west);
+
+    \draw[arr] (mgr) -- (sstat);
+    \draw[arr] (sstat) -- (rstat);
+    \draw[arr] (rstat) -- (rdet);
+    \draw[arr] (sstat.east) to[out=-30,in=30] (gstat.east);
+
+    \draw[arr] (sel) -- (sfroom);
+    \draw[arr] (sfroom) -- (scli);
+    \draw[arr] (scli) -- (acli);
+    \draw[arr] (acli) -- (conf);
+    \draw[arr] (scli.west) to[out=200,in=160] (conf.west);
+    \draw[arr] (sel) -- (desk);
+    \draw[arr, dashed] (mgr.north) to[out=60,in=150] node[above, font=\tiny]{giám sát} (desk.north);
+\end{tikzpicture}
+\caption{Sơ đồ luồng điều hướng giữa các màn hình}
+\label{fig:ui_flow}
 \end{figure}
+
+\section{Quy tắc tính tiền}
+\label{sec:money}
+
+Các quy tắc tính tiền được định nghĩa một lần trong tầng thực thể (theo nguyên lý đóng gói) và dùng chung cho màn hình đặt phòng, màn hình lễ tân, màn hình thanh toán và màn hình chi tiết thống kê. Ký hiệu cho một phòng đặt $r$: đơn giá $p_r$, ngày nhận $t^{in}_r$, ngày trả $t^{out}_r$, giảm giá cấp phòng $g_r$; cho một dịch vụ đã dùng $s$: đơn giá $p_s$, số lượng $q_s$, giảm giá $g_s$; cho một đơn đặt phòng $B$: giảm giá cấp đơn $G_B$.
+
+\begin{enumerate}
+    \item \textbf{Số đêm lưu trú} được tính theo ngày lịch, bỏ qua giờ phút, và không bao giờ âm:
+    \begin{equation}
+        n_r = \max\big(0,\; \text{ngày}(t^{out}_r) - \text{ngày}(t^{in}_r)\big)
+    \end{equation}
+    \item \textbf{Thành tiền một dịch vụ đã dùng:}
+    \begin{equation}
+        T_s = p_s \cdot q_s - g_s
+    \end{equation}
+    \item \textbf{Thành tiền một phòng đặt} gồm tiền phòng trừ giảm giá cấp phòng, cộng tiền các dịch vụ đã dùng trong phòng đó ($S_r$ là tập dịch vụ của phòng $r$):
+    \begin{equation}
+        T_r = p_r \cdot n_r - g_r + \sum_{s \in S_r} T_s
+    \end{equation}
+    \item \textbf{Tổng tiền một đơn} bằng tổng thành tiền các phòng trong đơn (gọi là \textit{tạm tính}) trừ giảm giá cấp đơn:
+    \begin{equation}
+        T_B = \underbrace{\sum_{r \in B} T_r}_{\text{tạm tính}} - \; G_B
+    \end{equation}
+\end{enumerate}
+
+Các ràng buộc giảm giá bảo đảm không có khoản nào âm: $0 \le g_s \le p_s q_s$, $\;0 \le g_r \le p_r n_r$ và $0 \le G_B \le \sum_{r \in B} T_r$. Nhờ cấu trúc hợp thành (đơn $\supset$ phòng đặt $\supset$ dịch vụ), tổng tiền luôn được tính từ dữ liệu chi tiết, không lưu trùng lặp ở cấp trên nên không bao giờ bị lệch.
+
+\section{Chức năng Đăng nhập và Phân quyền}
+
+\textbf{Mục đích.} Xác minh danh tính người dùng và giới hạn các chức năng mà người dùng được phép sử dụng theo vai trò.
+
+\textbf{Luồng xử lý.}
+\begin{enumerate}
+    \item Người dùng nhập tên đăng nhập và mật khẩu rồi nhấn \textit{Đăng nhập}.
+    \item Hệ thống tìm tài khoản theo tên đăng nhập, lấy chuỗi băm đã lưu (gồm muối và số vòng lặp), băm lại mật khẩu vừa nhập với cùng tham số và so sánh theo thời gian hằng.
+    \item Nếu khớp, hệ thống đọc chức vụ của tài khoản: \textit{Quản lý} hoặc \textit{Quản trị viên} được đưa tới trang chủ Quản lý; các chức vụ còn lại (\textit{Nhân viên bán hàng}, \textit{Lễ tân}) được đưa tới trang chủ Nhân viên. Nếu tài khoản đang lưu mật khẩu dạng cũ chưa băm, hệ thống tự động băm và cập nhật lại ngay lúc này.
+    \item Nếu không khớp, hệ thống hiển thị thông báo chung ``sai tên đăng nhập hoặc mật khẩu''. Nếu không kết nối được cơ sở dữ liệu, hệ thống hiển thị thông báo lỗi kết nối.
+    \item Nút \textit{Đăng xuất} trên mọi trang chủ đưa người dùng về màn hình đăng nhập.
+\end{enumerate}
+
+\textbf{Nguyên lý.} Xác thực dựa trên hàm dẫn xuất khóa PBKDF2 có muối và kéo giãn khóa; so sánh thời gian hằng để chống tấn công đo thời gian; thông báo lỗi chung để không lộ thông tin tài khoản. Mật khẩu gốc bị xóa khỏi bộ nhớ đối tượng người dùng ngay sau khi xác thực. Phân quyền theo mô hình \textit{kiểm soát truy cập dựa trên vai trò} (RBAC): quyền được gắn với vai trò, người dùng nhận quyền thông qua vai trò của mình.
+
+\section{Chức năng Quản lý phòng và Sửa thông tin phòng}
+
+\textbf{Mục đích.} Cho phép Quản lý duy trì danh mục phòng chính xác: tìm, thêm, sửa và xóa phòng. Sửa thông tin phòng là phân hệ cốt lõi theo giáo trình.
+
+\textbf{Luồng xử lý (sửa phòng).}
+\begin{enumerate}
+    \item Quản lý mở màn hình Quản lý phòng; hệ thống hiển thị danh sách phòng và cho phép lọc hoặc tìm theo tên. Tìm kiếm là \textit{gần đúng}: nhập ``20'' sẽ tìm được các phòng 201, 202, 203\ldots
+    \item Quản lý chọn một phòng (nhấp đúp hoặc bấm nút chọn, để tránh chọn nhầm) và mở màn hình sửa với các thông tin hiện tại đã được điền sẵn.
+    \item Quản lý thay đổi tên, loại phòng, đơn giá, mô tả và nhấn \textit{Cập nhật}.
+    \item Hệ thống kiểm tra quy tắc rồi lưu. Nếu phòng đã bị xóa bởi người khác trong lúc đang sửa, hệ thống phát hiện ra vì \textit{không có bản ghi nào được cập nhật} và báo lỗi, thay vì báo thành công giả.
+\end{enumerate}
+
+\textbf{Quy tắc nghiệp vụ.}
+\begin{itemize}
+    \item Tên, loại phòng và đơn giá là bắt buộc; đơn giá không âm.
+    \item Thay đổi đơn giá chỉ áp dụng cho các lượt đặt \textit{mới}; các lượt đã đặt giữ nguyên giá tại thời điểm đặt (nguyên lý ``ảnh chụp'' giá ở Chương~\ref{Chapter2}).
+    \item Chỉ xóa được phòng chưa từng được đặt. Phòng đã có lịch sử bị từ chối xóa để bảo toàn dữ liệu doanh thu quá khứ.
+    \item Giao diện chỉ cập nhật đối tượng phòng đang hiển thị khi việc lưu đã thành công, để màn hình không bao giờ hiển thị dữ liệu chưa thực sự được lưu.
+\end{itemize}
+
+\textbf{Nguyên lý.} Việc chặn xóa phòng dựa trực tiếp trên ràng buộc toàn vẹn tham chiếu của cơ sở dữ liệu thay vì kiểm tra thủ công, nên luôn đúng kể cả khi có thao tác đồng thời. Từ khóa tìm kiếm được truyền dưới dạng tham số và được thoát ký tự đại diện.
+
+\section{Chức năng Đặt phòng}
+\label{sec:booking}
+
+Đây là chức năng phức tạp nhất của hệ thống vì phải đồng thời bảo đảm tính đúng đắn về thời gian (không đặt trùng), tính nguyên tử (đơn nhiều phòng) và tính an toàn khi nhiều nhân viên thao tác cùng lúc.
+
+\subsection{Luồng xử lý}
+
+\begin{enumerate}
+    \item \textbf{Chọn khoảng thời gian.} Nhân viên chọn ngày nhận và ngày trả phòng bằng bộ chọn lịch. Hệ thống yêu cầu ngày trả phải sau ngày nhận.
+    \item \textbf{Tìm phòng trống.} Hệ thống trả về danh sách các phòng \textit{không có bất kỳ lượt đặt nào chồng lấn} với khoảng thời gian đã chọn (mục~\ref{subsec:free}).
+    \item \textbf{Xây dựng giỏ phòng.} Nhân viên thêm một hoặc nhiều phòng vào giỏ, có thể gỡ bớt; hệ thống ngăn thêm một phòng hai lần và hiển thị tổng tiền tạm tính theo thời gian thực.
+    \item \textbf{Chọn khách hàng.} Nhân viên tìm khách hàng theo tên. Nếu là khách mới, nhân viên chuyển sang màn hình thêm khách hàng; sau khi thêm thành công, khách hàng mới được dùng luôn cho đơn đang lập.
+    \item \textbf{Xác nhận.} Màn hình xác nhận tóm tắt khách hàng, danh sách phòng, số đêm, đơn giá và tổng tiền. Nhân viên nhập giảm giá và ghi chú; tổng tiền được tính lại ngay khi giảm giá thay đổi.
+    \item \textbf{Lưu đơn.} Khi nhân viên nhấn \textit{Xác nhận}, hệ thống lưu đơn theo giao thức ở mục~\ref{subsec:protocol}. Thành công thì thông báo và quay về trang chủ; thất bại thì thông báo rằng có phòng đã không còn trống.
+\end{enumerate}
+
+\subsection{Nguyên lý tìm phòng trống}
+\label{subsec:free}
+
+Áp dụng định lý giao khoảng \eqref{eq:overlap}, một lượt đặt hiện có $[t^{in}, t^{out})$ \textit{xung đột} với yêu cầu $[s, e)$ khi và chỉ khi:
+\begin{equation}
+    t^{out} > s \quad \wedge \quad t^{in} < e
+\end{equation}
+Tập phòng trống là \textit{phần bù}: tất cả các phòng trừ đi những phòng có ít nhất một lượt đặt xung đột. Viết dưới dạng tập hợp, với $R$ là tập mọi phòng và $\mathcal{B}(x)$ là tập các lượt đặt của phòng $x$:
+\begin{equation}
+    \text{Trống}(s, e) = \big\{\, x \in R \;\big|\; \nexists\, b \in \mathcal{B}(x):\; t^{out}_b > s \,\wedge\, t^{in}_b < e \,\big\}
+\end{equation}
+Mọi lượt đặt đều được tính, dù khách đã nhận phòng hay chưa, vì một đơn chưa nhận phòng vẫn đang giữ chỗ. Bảng~\ref{tab:overlap_cases} minh họa các trường hợp với yêu cầu $[10, 12)$.
+
+\begin{table}[htbp]
+\centering
+\caption{Các trường hợp quan hệ thời gian với yêu cầu đặt từ ngày 10 đến ngày 12}
+\label{tab:overlap_cases}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Trường hợp} & \textbf{Lượt đặt hiện có} & \textbf{Điều kiện \eqref{eq:overlap}} & \textbf{Kết luận} \\ \hline
+Kết thúc trước & $[7, 9)$ & $9 > 10$ sai & Phòng trống \\ \hline
+Nối tiếp phía trước & $[8, 10)$ & $10 > 10$ sai & Phòng trống \\ \hline
+Giao đầu & $[9, 11)$ & đúng & Bận \\ \hline
+Nằm trong & $[10, 11)$ & đúng & Bận \\ \hline
+Bao trùm & $[8, 14)$ & đúng & Bận \\ \hline
+Giao cuối & $[11, 13)$ & đúng & Bận \\ \hline
+Nối tiếp phía sau & $[12, 14)$ & $12 < 12$ sai & Phòng trống \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Giao thức lưu đơn an toàn}
+\label{subsec:protocol}
+
+Kết quả tìm phòng trống chỉ đúng \textit{tại thời điểm tìm}; trong lúc nhân viên đang chọn khách hàng, một nhân viên khác có thể đã đặt mất phòng. Vì vậy, khi lưu, hệ thống thực hiện lại toàn bộ việc kiểm tra bên trong một giao dịch có khóa:
+
+\begin{enumerate}
+    \item \textbf{Kiểm tra hợp lệ trước khi chạm vào cơ sở dữ liệu:} người lập đơn và khách hàng hợp lệ; đơn có ít nhất một phòng; mỗi phòng có ngày nhận trước ngày trả (xét theo ngày lịch); đơn giá và các khoản giảm giá không âm và không vượt quá thành tiền tương ứng; cùng một phòng không xuất hiện hai lần với thời gian chồng lấn trong cùng một đơn.
+    \item \textbf{Bắt đầu giao dịch} (hoặc đặt điểm lưu nếu đang ở trong một giao dịch lớn hơn).
+    \item \textbf{Sắp xếp các phòng tăng dần theo mã phòng rồi khóa lần lượt từng phòng.} Thứ tự toàn phần này loại bỏ khả năng chờ vòng, do đó không thể bế tắc.
+    \item \textbf{Kiểm tra lại xung đột lịch} cho từng phòng đã khóa. Vì phòng đang bị khóa, không giao dịch nào khác có thể chen vào giữa bước kiểm tra và bước ghi.
+    \item \textbf{Ghi bản ghi đơn đặt phòng}, sau đó ghi các bản ghi phòng đặt kèm đơn giá tại thời điểm đặt.
+    \item \textbf{Xác nhận} giao dịch nếu mọi bước thành công. Nếu bất kỳ bước nào thất bại --- phòng đã bị đặt, khách hàng không tồn tại, lỗi kỹ thuật --- giao dịch được \textbf{hoàn tác toàn bộ} và mã định danh tạm của đơn được đặt lại, để đối tượng trong bộ nhớ không mang mã của một bản ghi không tồn tại.
+\end{enumerate}
 
 \begin{figure}[htbp]
 \centering
-\subfigure[Hóa đơn thanh toán (SM14)]{\includegraphics[width=0.3\textwidth]{SmokeTest/23-SM14b-payment-receipt.png}}
-\hfill
-\subfigure[MySQL không chạy (SM16)]{\includegraphics[width=0.62\textwidth]{SmokeTest/01-SM16-database-error.png}}
-\caption{Hộp thoại kết quả của kịch bản SM14 và SM16}
-\label{fig:smoke_dialogs}
+\begin{tikzpicture}[
+    node distance=0.55cm,
+    process/.style={
+        rectangle,
+        draw=blue!60!black,
+        fill=blue!5,
+        rounded corners=3pt,
+        minimum width=6.4cm,
+        minimum height=0.7cm,
+        align=center,
+        font=\footnotesize
+    },
+    dec/.style={
+        diamond,
+        draw=orange!70!black,
+        fill=orange!8,
+        aspect=2.6,
+        inner sep=1pt,
+        align=center,
+        font=\footnotesize
+    },
+    endok/.style={
+        rectangle,
+        draw=green!50!black,
+        fill=green!10,
+        rounded corners=6pt,
+        minimum width=3cm,
+        minimum height=0.7cm,
+        align=center,
+        font=\footnotesize
+    },
+    endko/.style={
+        rectangle,
+        draw=red!60!black,
+        fill=red!8,
+        rounded corners=6pt,
+        minimum width=3cm,
+        minimum height=0.7cm,
+        align=center,
+        font=\footnotesize
+    },
+    arr/.style={
+        -{Stealth[length=2.3mm]},
+        semithick
+    }
+]
+    \node[dec] (valid) {Dữ liệu hợp lệ?};
+
+    \node[process, below=of valid] (begin)
+        {Bắt đầu giao dịch / đặt điểm lưu};
+
+    \node[process, below=of begin] (lock)
+        {Sắp xếp phòng theo mã, khóa lần lượt từng phòng};
+
+    \node[dec, below=of lock] (free)
+        {Còn trống hết?};
+
+    \node[process, below=of free] (insert)
+        {Ghi đơn đặt phòng và các phòng đặt};
+
+    \node[endok, below=of insert] (commit)
+        {Xác nhận (commit)};
+
+    \node[endko, right=1.6cm of free] (rollback)
+        {Hoàn tác (rollback)};
+
+    \node[endko, right=1.6cm of valid] (reject)
+        {Từ chối ngay};
+
+    \draw[arr] (valid) -- node[right, font=\scriptsize]{có} (begin);
+
+    \draw[arr] (valid) -- node[above, font=\scriptsize]{không} (reject);
+
+    \draw[arr] (begin) -- (lock);
+
+    \draw[arr] (lock) -- (free);
+
+    \draw[arr] (free) -- node[right, font=\scriptsize]{có} (insert);
+
+    \draw[arr] (free) -- node[above, font=\scriptsize]{không} (rollback);
+
+    \draw[arr] (insert) -- node[right, font=\scriptsize]{thành công} (commit);
+
+    \draw[arr] (insert.east) -| node[near start, below, font=\scriptsize]{lỗi} (rollback.south);
+
+\end{tikzpicture}
+
+\caption{Giao thức lưu đơn đặt phòng trong một giao dịch}
+\label{fig:booking_protocol}
 \end{figure}
+
+Giao thức trên (Hình~\ref{fig:booking_protocol}) vận dụng đồng thời bốn nguyên lý của Chương~\ref{Chapter2}: mô hình khoảng nửa mở để xác định xung đột, khóa bi quan mức dòng để loại bỏ điều kiện tranh chấp, sắp thứ tự tài nguyên để phòng bế tắc, và tính nguyên tử của giao dịch để đơn nhiều phòng luôn được lưu trọn vẹn hoặc không lưu gì.
+
+\section{Chức năng Quản lý khách hàng}
+
+\textbf{Mục đích.} Lưu hồ sơ khách hàng để dùng lại cho các lần đặt sau và phục vụ thống kê khách hàng.
+
+\textbf{Luồng xử lý.} Nhân viên tìm khách hàng theo tên (tìm gần đúng). Nếu không thấy, nhân viên mở màn hình thêm khách hàng, nhập thông tin và lưu; khách hàng mới nhận mã do cơ sở dữ liệu tự sinh và được gắn ngay vào đơn đang lập.
+
+\textbf{Quy tắc nghiệp vụ.}
+\begin{itemize}
+    \item Họ tên và số giấy tờ tùy thân là bắt buộc; số giấy tờ gồm 6--20 ký tự chữ hoặc số.
+    \item Số điện thoại (nếu có) gồm 9--15 chữ số, cho phép dấu ``+'' ở đầu; dấu cách và gạch nối được tự động loại bỏ trước khi lưu.
+    \item Email (nếu có) phải có dạng \textit{tên@miền.đuôi}.
+\end{itemize}
+
+\textbf{Nguyên lý.} Kiểm tra định dạng bằng \textit{biểu thức chính quy} ở tầng nghiệp vụ; \textit{chuẩn hóa} dữ liệu (cắt khoảng trắng, bỏ ký tự phân cách) trước khi lưu để dữ liệu đồng nhất và dễ tìm kiếm.
+
+\section{Chức năng Quản lý khách sạn và Danh mục dịch vụ}
+
+\textbf{Quản lý khách sạn.} Quản lý xem danh sách khách sạn, thêm mới hoặc sửa tên, địa chỉ, hạng sao và mô tả. Tên là bắt buộc và hạng sao phải nằm trong khoảng từ 1 đến 5. Thông tin khách sạn là cơ sở để báo cáo tổng quan theo khách sạn tính tỷ lệ lấp đầy.
+
+\textbf{Danh mục dịch vụ.} Quản lý thêm, sửa, xóa các dịch vụ đi kèm với tên, đơn vị tính (suất, kg, lượt\ldots) và đơn giá không âm. Giống như phòng, dịch vụ đã từng được sử dụng không thể bị xóa nhờ ràng buộc khóa ngoại, và thay đổi đơn giá không ảnh hưởng tới các lần sử dụng đã ghi nhận vì đơn giá được sao chép tại thời điểm sử dụng.
+
+\section{Chức năng Lễ tân: Nhận phòng, Dịch vụ và Hủy đơn}
+
+Màn hình lễ tân là nơi tập trung các thao tác diễn ra sau khi đơn đã được lập. Nhân viên tìm đơn theo mã đơn, tên khách hoặc số giấy tờ, và lọc theo trạng thái. Chọn một đơn sẽ hiển thị danh sách phòng, các dịch vụ đã dùng, bảng kê chi phí và lịch sử thanh toán.
+
+\subsection{Trạng thái của đơn}
+
+Trạng thái của đơn không được lưu thành một cột riêng mà được \textbf{suy ra} từ dữ liệu chi tiết, nhờ đó không bao giờ mâu thuẫn với dữ liệu thực tế. Gọi $P_B$ là tổng tiền các hóa đơn đã thu của đơn $B$:
+
+\begin{equation}
+    \text{Trạng thái}(B) =
+    \begin{cases}
+        \text{Đã thanh toán} & \text{nếu } P_B > 0 \text{ và } P_B \ge T_B \\
+        \text{Đã nhận phòng} & \text{ngược lại, nếu có ít nhất một phòng đã nhận} \\
+        \text{Chờ nhận phòng} & \text{trong các trường hợp còn lại}
+    \end{cases}
+\end{equation}
+
+Hình~\ref{fig:booking_state} biểu diễn vòng đời của một đơn đặt phòng dưới dạng máy trạng thái.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    st/.style={rectangle, draw=blue!60!black, fill=blue!6, rounded corners=8pt, minimum width=2.8cm, minimum height=0.85cm, align=center, font=\footnotesize},
+    arr/.style={-{Stealth[length=2.3mm]}, semithick},
+    lbl/.style={font=\scriptsize, align=center}
+]
+    \node[circle, fill=black, inner sep=2.5pt] (start) at (0,0) {};
+    \node[st] (pending) at (2.8,0) {Chờ nhận phòng};
+    \node[st] (checked) at (7.0,0) {Đã nhận phòng};
+    \node[st] (paid) at (11.0,0) {Đã thanh toán};
+    \node[st, fill=red!8, draw=red!60!black] (cancel) at (2.8,-2.2) {Đã hủy \\ (xóa khỏi hệ thống)};
+
+    \draw[arr] (start) -- node[above, lbl]{lập đơn} (pending);
+    \draw[arr] (pending) -- node[above, lbl]{nhận phòng \\ (một hoặc tất cả)} (checked);
+    \draw[arr] (checked) -- node[above, lbl]{tổng thu \\ $\ge$ tổng tiền} (paid);
+    \draw[arr] (pending) -- node[right, lbl]{hủy đơn} (cancel);
+    \draw[arr] (checked) to[loop below, looseness=4] node[below, lbl]{thêm/gỡ dịch vụ, \\ thu tiền một phần} (checked);
+\end{tikzpicture}
+\caption{Máy trạng thái của một đơn đặt phòng}
+\label{fig:booking_state}
+\end{figure}
+
+\subsection{Nhận phòng}
+
+Lễ tân có thể làm thủ tục nhận phòng cho \textit{một phòng} (khi khách của đơn đến lệch giờ) hoặc \textit{tất cả các phòng} của đơn. Thao tác này đánh dấu phòng đặt là ``đã nhận phòng''.
+
+\textbf{Nguyên lý.} Việc cập nhật là một \textbf{cập nhật có điều kiện}: hệ thống chỉ đổi trạng thái của những phòng \textit{chưa} nhận phòng, và việc kiểm tra điều kiện với việc ghi diễn ra trong cùng một lệnh nguyên tử của cơ sở dữ liệu. Nếu hai lễ tân cùng bấm nhận phòng, chỉ một lệnh có hiệu lực; lệnh còn lại nhận về ``không có bản ghi nào thay đổi'' và người dùng được thông báo rằng phòng đã được nhận trước đó. Trạng thái nhận phòng có ý nghĩa nghiệp vụ quan trọng: chỉ những lượt đã nhận phòng mới được tính vào doanh thu thống kê.
+
+\subsection{Ghi nhận dịch vụ đã sử dụng}
+
+Với một phòng đã nhận, lễ tân chọn dịch vụ trong danh mục, nhập số lượng và giảm giá (nếu có) để ghi nhận; có thể gỡ bỏ một dịch vụ ghi nhầm. Quy tắc: chỉ ghi nhận cho phòng đã nhận phòng; số lượng ít nhất là 1; giảm giá nằm trong khoảng từ 0 tới $p_s \cdot q_s$. Đơn giá dịch vụ được sao chép từ danh mục tại thời điểm ghi nhận. Ngay sau mỗi thay đổi, bảng kê chi phí của đơn được tính lại theo các công thức ở mục~\ref{sec:money}.
+
+\subsection{Hủy đơn đặt phòng}
+
+\textbf{Điều kiện:} chỉ hủy được đơn mà \textit{chưa có phòng nào nhận phòng} và \textit{chưa có hóa đơn thanh toán nào}. Trước khi hủy, hệ thống yêu cầu người dùng xác nhận.
+
+\textbf{Nguyên lý.} Hủy đơn là một giao dịch gồm nhiều bước:
+\begin{enumerate}
+    \item Khóa bản ghi đơn, các phòng đặt và các hóa đơn của đơn để không ai có thể nhận phòng hay thu tiền trong lúc đang hủy.
+    \item Kiểm tra hai điều kiện trên; nếu vi phạm thì hoàn tác và báo lý do.
+    \item Xóa dữ liệu theo thứ tự \textbf{từ con tới cha} --- dịch vụ đã dùng, rồi phòng đặt, rồi đơn --- vì ràng buộc khóa ngoại không cho phép xóa bản ghi cha khi còn bản ghi con tham chiếu tới nó.
+    \item Xác nhận giao dịch. Các phòng được giải phóng ngay và xuất hiện lại trong kết quả tìm phòng trống.
+\end{enumerate}
+
+\section{Chức năng Trả phòng và Thanh toán}
+
+\textbf{Mục đích.} Cung cấp cho khách bảng kê chi phí minh bạch và ghi nhận các khoản thanh toán.
+
+\textbf{Bảng kê chi phí.} Với đơn đang chọn, hệ thống hiển thị:
+\begin{itemize}
+    \item \textit{Tiền phòng:} $\sum_{r \in B} (p_r n_r - g_r)$;
+    \item \textit{Tiền dịch vụ:} $\sum_{r \in B} \sum_{s \in S_r} T_s$;
+    \item \textit{Giảm giá cấp đơn:} $G_B$;
+    \item \textit{Tổng phải trả:} $T_B$;
+    \item \textit{Đã thanh toán:} $P_B = \sum_{h \in H_B} a_h$, với $H_B$ là tập hóa đơn của đơn và $a_h$ là số tiền của hóa đơn $h$;
+    \item \textit{Còn lại:} $\max(0,\; T_B - P_B)$.
+\end{itemize}
+
+\textbf{Lập hóa đơn.} Nhân viên chọn phương thức (tiền mặt, thẻ tín dụng, chuyển khoản, ví điện tử), nhập số tiền và ghi chú. Hệ thống yêu cầu số tiền \textit{dương} và phương thức không được để trống, rồi ghi hóa đơn kèm thời điểm thanh toán và nhân viên thu tiền; sau đó hiển thị phiếu xác nhận và cập nhật lịch sử thanh toán.
+
+\textbf{Nguyên lý.} Mô hình \textbf{thanh toán nhiều lần}: mỗi hóa đơn là một bản ghi bất biến về một lần thu tiền, cho phép đặt cọc trước rồi thanh toán phần còn lại khi trả phòng. Số tiền đã trả và số còn nợ luôn được \textit{tính lại} từ các hóa đơn thay vì lưu thành một con số riêng, nên tránh được sai lệch. Việc lưu lại nhân viên lập từng hóa đơn tạo ra \textit{dấu vết kiểm toán} (audit trail) phục vụ đối soát.
+
+\section{Chức năng Thống kê phòng theo doanh thu}
+\label{sec:stat}
+
+\textbf{Mục đích.} Giúp Quản lý đánh giá hiệu quả khai thác từng phòng trong một khoảng thời gian: phòng nào mang lại nhiều doanh thu nhất, phòng nào ít được thuê.
+
+\subsection{Luồng xử lý}
+
+\begin{enumerate}
+    \item Quản lý mở màn hình chọn báo cáo, chọn đối tượng \textit{Phòng} và tiêu chí sắp xếp (theo doanh thu, theo số ngày thuê hoặc theo tỷ lệ lấp đầy).
+    \item Quản lý chọn ngày bắt đầu $S$ và ngày kết thúc $E$ của kỳ thống kê; hệ thống yêu cầu $S < E$.
+    \item Hệ thống hiển thị \textit{tất cả} các phòng --- kể cả phòng không có doanh thu --- kèm số ngày được thuê, doanh thu và tỷ lệ lấp đầy, sắp xếp giảm dần theo tiêu chí đã chọn.
+    \item Quản lý chọn một phòng để xem chi tiết từng lượt thuê trong kỳ (khách hàng, ngày nhận, ngày trả, số tiền). Tổng ở màn hình chi tiết khớp với số liệu ở màn hình thống kê.
+\end{enumerate}
+
+\subsection{Nguyên lý tính toán}
+
+Gọi $\mathcal{B}_x$ là tập các lượt thuê của phòng $x$ thỏa mãn đồng thời: (i) khách \textit{đã nhận phòng}, và (ii) khoảng lưu trú giao với kỳ $[S, E)$ theo điều kiện \eqref{eq:overlap}.
+
+\textbf{Cắt theo kỳ.} Một lượt thuê có thể bắt đầu trước kỳ hoặc kết thúc sau kỳ; chỉ phần nằm trong kỳ mới được tính. Theo công thức độ dài phần giao \eqref{eq:intersection}, số ngày thuộc kỳ của lượt $b$ là:
+\begin{equation}
+    d_b = \min\big(t^{out}_b,\, E\big) - \max\big(t^{in}_b,\, S\big)
+\end{equation}
+
+\textbf{Quy kết các khoản một lần.} Tiền phòng phát sinh \textit{theo ngày} nên được chia tự nhiên theo kỳ. Ngược lại, giảm giá và tiền dịch vụ là các khoản \textit{một lần}, không gắn với một ngày cụ thể. Nếu cứ tính chúng vào mọi kỳ mà lượt thuê đi qua, một lượt kéo dài từ cuối tháng này sang đầu tháng sau sẽ bị trừ giảm giá hai lần khi lập báo cáo hai tháng. Hệ thống áp dụng quy tắc: \textbf{các khoản một lần chỉ được quy vào kỳ chứa ngày nhận phòng}, tức kỳ thỏa mãn $t^{in}_b \ge S$. Ký hiệu hàm chỉ thị $1_b = 1$ nếu $t^{in}_b \ge S$ và bằng 0 trong trường hợp ngược lại.
+
+\textbf{Phân bổ giảm giá cấp đơn.} Giảm giá cấp đơn $G_B$ áp dụng cho cả đơn, không thuộc riêng phòng nào. Nếu trừ toàn bộ $G_B$ cho mỗi phòng trong đơn, một đơn ba phòng sẽ bị trừ giảm giá ba lần. Hệ thống \textbf{chia đều} $G_B$ cho $k_B$ là số phòng đã nhận phòng của đơn, sao cho tổng phần được phân bổ đúng bằng $G_B$.
+
+Kết hợp lại, doanh thu và số ngày thuê của phòng $x$ trong kỳ là:
+
+\begin{align}
+    D_x &= \sum_{b \in \mathcal{B}_x} d_b, \\[6pt]
+    I_x &= \sum_{b \in \mathcal{B}_x}
+    \Bigg[
+        d_b \cdot p_b
+        + \mathbb{1}_b
+        \left(
+            \sum_{s \in S_b} T_s
+            - g_b
+            - \frac{G_{B(b)}}{k_{B(b)}}
+        \right)
+    \Bigg].
+\end{align}
+
+trong đó $B(b)$ là đơn chứa lượt thuê $b$. \textbf{Tỷ lệ lấp đầy} là phần trăm số ngày phòng được thuê trên tổng số ngày của kỳ:
+\begin{equation}
+    F_x = \frac{D_x}{E - S} \times 100\%
+\end{equation}
+
+Chỉ tính các lượt đã nhận phòng vì doanh thu chỉ thực sự phát sinh khi khách đến ở; đơn đặt nhưng khách không đến không được coi là doanh thu. Về hiệu năng, toàn bộ phép tính được thực hiện trong \textbf{một lần duyệt} dữ liệu bằng phép kết nối ngoài và gom nhóm; tiền dịch vụ được tổng hợp trước theo từng phòng đặt để phép kết nối không nhân bản dòng (một lượt thuê có ba dịch vụ không bị tính tiền phòng ba lần).
+
+\section{Chức năng Báo cáo thống kê mở rộng}
+
+Từ màn hình chọn báo cáo, Quản lý có thể mở bốn loại báo cáo khác. Mỗi báo cáo nhận khoảng thời gian $[S, E)$, hiển thị bảng số liệu, các thẻ chỉ số tóm tắt (tổng doanh thu, chỉ số đặc trưng, mục đứng đầu) và biểu đồ cột trực quan. Tất cả đều dựa trên cùng các nguyên lý: chỉ tính lượt đã nhận phòng, chỉ tính lượt giao với kỳ, cắt số ngày theo công thức phần giao.
+
+\begin{table}[htbp]
+\centering
+\caption{Các báo cáo thống kê mở rộng}
+\label{tab:reports}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Báo cáo} & \textbf{Tiêu chí sắp xếp} & \textbf{Nội dung và cách tính} \\ \hline
+Dịch vụ & Doanh thu; \newline Số lượng & Với mỗi dịch vụ trong danh mục: tổng số lượng đã bán và doanh thu $\sum T_s$ từ các lượt thuê trong kỳ. Dịch vụ không phát sinh vẫn được liệt kê với giá trị 0 để Quản lý nhận biết dịch vụ kém hiệu quả. \\ \hline
+Khách hàng & Chi tiêu; \newline Số lần lưu trú & Với mỗi khách hàng có lượt thuê trong kỳ: số đơn khác nhau (số lần lưu trú) và tổng chi tiêu gồm tiền phòng trong kỳ, dịch vụ, trừ giảm giá. Giúp nhận diện khách hàng thân thiết. \\ \hline
+Doanh thu theo kỳ & Tháng; Quý; Năm & Gom các lượt thuê theo tháng, quý hoặc năm của ngày nhận phòng; mỗi nhóm cho biết số đơn, tổng số đêm và doanh thu. Thể hiện xu hướng và tính mùa vụ của hoạt động kinh doanh. \\ \hline
+Khách sạn & Doanh thu; \newline Tỷ lệ lấp đầy & Với mỗi khách sạn: số phòng $N$, tổng số đêm đã bán $D$, doanh thu và tỷ lệ lấp đầy chung $F = \dfrac{D}{(E - S) \cdot N} \times 100\%$, tức tỷ lệ ``đêm--phòng'' đã bán trên tổng công suất của khách sạn trong kỳ. \\ \hline
+\end{tabularx}
+\end{table}
+
+Tỷ lệ lấp đầy là một chỉ số tiêu chuẩn của ngành khách sạn: mẫu số $(E - S)\cdot N$ là \textit{công suất} (tổng số đêm--phòng có thể bán), tử số là số đêm--phòng thực tế đã bán. Chỉ số này cho phép so sánh hiệu quả giữa các khách sạn có quy mô khác nhau, điều mà doanh thu tuyệt đối không phản ánh được.

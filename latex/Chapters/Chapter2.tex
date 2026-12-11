@@ -1,184 +1,229 @@
 % Chương 2
 
-\chapter{Thiết kế Hệ thống và Cơ sở dữ liệu}
+\chapter{Cơ sở lý thuyết và Nguyên lý thiết kế}
 \label{Chapter2}
 %----------------------------------------------------------------------------------------
 
-\section{Thiết kế kiến trúc gói (Package Design)}
+Chương này trình bày các lý thuyết và nguyên lý nền tảng mà hệ thống vận dụng. Mỗi mục đều nêu rõ vấn đề mà lý thuyết đó giải quyết và cách nó được áp dụng vào phần mềm; chi tiết từng chức năng cụ thể được trình bày ở Chương~\ref{Chapter3}.
 
-Dự án tuân thủ bố cục tổ chức mã nguồn phân lớp trong \cite{ptit2020cnpm}, đồng thời tách rõ phần kiểm thử trong cấu hình biên dịch Maven (\texttt{pom.xml}):
+\section{Lập trình hướng đối tượng và mô hình hóa nghiệp vụ}
+
+Lập trình hướng đối tượng mô hình hóa thế giới thực thành các \textit{đối tượng} có thuộc tính (dữ liệu) và hành vi (phương thức). Hệ thống vận dụng ba nguyên lý chính:
+
 \begin{itemize}
-    \item \texttt{model}: Chứa 11 lớp thực thể ánh xạ dữ liệu nghiệp vụ và logic tính toán cục bộ (số ngày lưu trú, thành tiền phòng, thành tiền dịch vụ, tổng đơn đặt phòng), trong đó \texttt{StatRow} là lớp dòng kết quả dùng chung cho các báo cáo thống kê mở rộng.
-    \item \texttt{dao}: Chứa lớp \texttt{ConnectionPool} (HikariCP), lớp cơ sở \texttt{DAO} cấp phát kết nối và quản lý giao dịch theo luồng, ngoại lệ \texttt{DataAccessException} cùng 9 lớp DAO chuyên biệt (\texttt{UserDAO}, \texttt{HotelDAO}, \texttt{RoomDAO}, \texttt{ServiceDAO}, \texttt{ClientDAO}, \texttt{BookingDAO}, \texttt{BillDAO}, \texttt{RoomStatDAO}, \texttt{StatDAO}).
-    \item \texttt{service}: Tầng nghiệp vụ gồm 8 lớp service và ngoại lệ \texttt{BusinessException}; kiểm tra quy tắc nghiệp vụ trước khi gọi DAO. Giao diện không còn gọi trực tiếp DAO.
-    \item \texttt{view.user}, \texttt{view.hotel}, \texttt{view.room}, \texttt{view.service}, \texttt{view.booking}, \texttt{view.stat.room}: Tổ chức 17 màn hình giao diện Swing theo từng phân hệ chức năng.
-    \item \texttt{view.common}: Các thành phần giao diện dùng chung: \texttt{BackgroundTask} (chạy service ở luồng nền bằng \texttt{SwingWorker}), \texttt{DatePickerField} (bộ chọn ngày), \texttt{SimpleBarChartPanel} (biểu đồ cột), \texttt{ThemeManager} (cài đặt FlatLaf và bảng màu) và \texttt{UIHelper} (tạo nút, bảng, bố cục căn giữa và mở cửa sổ toàn màn hình).
-    \item \texttt{test.unit}: Chứa lớp tiện ích dùng chung \texttt{DaoTestSupport} và 9 lớp kiểm thử đơn vị JUnit 4.
-    \item \texttt{util}: Chứa lớp tiện ích bảo mật \texttt{PasswordUtil} thực hiện băm và xác thực mật khẩu bằng thuật toán \texttt{PBKDF2WithHmacSHA256}.
+    \item \textbf{Đóng gói (Encapsulation):} Mỗi thực thể tự quản lý dữ liệu và tự chịu trách nhiệm về các phép tính liên quan đến chính nó. Ví dụ, một \textit{phòng đặt} tự biết cách tính số đêm lưu trú và thành tiền của mình; một \textit{đơn đặt phòng} tự tính tổng tiền bằng cách cộng thành tiền của các phòng trong đơn. Nhờ vậy, quy tắc tính tiền chỉ được định nghĩa ở một nơi duy nhất và mọi màn hình đều dùng chung, tránh tình trạng mỗi nơi tính một kiểu.
+    \item \textbf{Kế thừa (Inheritance):} Đối tượng \textit{thống kê phòng} là một \textit{phòng} được bổ sung thêm số ngày thuê, doanh thu và tỷ lệ lấp đầy. Quan hệ ``là một'' này cho phép tái sử dụng toàn bộ thông tin của phòng mà không phải lặp lại.
+    \item \textbf{Hợp thành (Composition):} Một đơn đặt phòng \textit{gồm} nhiều phòng đặt; mỗi phòng đặt \textit{gồm} nhiều dịch vụ đã sử dụng. Cấu trúc cây này phản ánh đúng nghiệp vụ: tổng tiền của đơn được tính dần từ lá lên gốc.
 \end{itemize}
 
-\section{Thiết kế cơ sở dữ liệu quan hệ}
+Mô hình nghiệp vụ gồm mười thực thể chính: \textit{Khách sạn}, \textit{Phòng}, \textit{Thống kê phòng}, \textit{Người dùng}, \textit{Khách hàng}, \textit{Dịch vụ}, \textit{Dịch vụ đã dùng}, \textit{Phòng đặt}, \textit{Đơn đặt phòng} và \textit{Hóa đơn}; cùng một thực thể phụ là \textit{Dòng thống kê} dùng chung cho các báo cáo mở rộng.
 
-Cơ sở dữ liệu \texttt{hotel} sử dụng bộ mã \texttt{utf8mb4\_unicode\_ci} và storage engine \texttt{InnoDB} để đảm bảo hỗ trợ giao dịch (ACID) và ràng buộc toàn vẹn tham chiếu (Foreign Key). Sơ đồ quan hệ giữa 9 bảng được trình bày trên Hình~\ref{fig:erd} và chi tiết cấu trúc trong Bảng~\ref{tab:db_tables}.
+\section{Kiến trúc phân tầng}
 
-Tất cả các cột tiền tệ (\texttt{price}, \texttt{saleoff}, \texttt{amount}) dùng kiểu \texttt{DECIMAL(12,2)} thay cho \texttt{FLOAT} để tránh sai số dấu phẩy động khi cộng dồn. Lược đồ bổ sung ba chỉ mục (index) cho các cột thường xuyên được lọc:
+\subsection{Nguyên lý tách biệt mối quan tâm}
+
+Nguyên lý \textit{tách biệt mối quan tâm} (Separation of Concerns) yêu cầu mỗi thành phần chỉ đảm nhận một loại trách nhiệm. Kết hợp với hai tiêu chí kinh điển của thiết kế phần mềm là \textbf{gắn kết cao} (các phần tử trong một mô-đun cùng phục vụ một mục đích) và \textbf{phụ thuộc thấp} (các mô-đun biết về nhau càng ít càng tốt) \cite{sommerville2016se}, hệ thống được chia thành các tầng như Hình~\ref{fig:architecture}:
+
 \begin{itemize}
-    \item \texttt{idx\_bookedroom\_room\_dates (idroom, ischeckin, checkin, checkout)} trên \texttt{tblBookedRoom}: phục vụ truy vấn kiểm tra phòng trống và truy vấn thống kê (kiểm tra bằng \texttt{EXPLAIN} cho thấy cả hai truy vấn đều dùng chỉ mục này);
-    \item \texttt{idx\_room\_name (name)} trên \texttt{tblRoom} và \texttt{idx\_client\_name (name)} trên \texttt{tblClient}: hỗ trợ tìm theo tiền tố và sắp xếp theo tên. Lưu ý rằng truy vấn \texttt{LIKE '\%key\%'} có ký tự \texttt{\%} ở đầu nên không tận dụng được chỉ mục B-tree.
+    \item \textbf{Tầng Giao diện} chỉ lo hiển thị và nhận thao tác. Nó không biết dữ liệu được lưu ở đâu, cũng không tự quyết định quy tắc nghiệp vụ.
+    \item \textbf{Tầng Nghiệp vụ} chứa các quy tắc như ``giảm giá không được vượt quá tổng tiền'', ``số điện thoại phải có 9--15 chữ số'', ``hạng sao từ 1 đến 5''. Khi quy tắc bị vi phạm, tầng này trả về một thông báo lỗi nghiệp vụ có thể hiển thị trực tiếp cho người dùng.
+    \item \textbf{Tầng Truy cập dữ liệu (DAO)} là nơi duy nhất giao tiếp với cơ sở dữ liệu. Mẫu thiết kế \textit{Data Access Object} che giấu toàn bộ chi tiết lưu trữ phía sau một tập thao tác mang ý nghĩa nghiệp vụ như ``tìm phòng trống'', ``thêm đơn đặt phòng'', ``thống kê doanh thu phòng''.
+    \item \textbf{Tầng Thực thể} chứa các đối tượng dữ liệu được truyền qua lại giữa các tầng.
 \end{itemize}
+
+Lợi ích của cách tổ chức này là có thể thay đổi một tầng mà không ảnh hưởng tới tầng khác (ví dụ đổi giao diện mà không sửa câu truy vấn), và có thể kiểm thử riêng từng tầng: các quy tắc nghiệp vụ được kiểm thử mà không cần cơ sở dữ liệu, còn tầng DAO được kiểm thử trực tiếp trên dữ liệu mẫu.
+
+\subsection{Phân loại lỗi}
+
+Hệ thống phân biệt rõ ba loại tình huống bất thường, vì mỗi loại cần một cách phản hồi khác nhau:
+\begin{enumerate}
+    \item \textbf{Lỗi nghiệp vụ:} dữ liệu nhập vào vi phạm quy tắc (ví dụ ngày trả phòng trước ngày nhận phòng). Người dùng nhận được thông báo nêu rõ cần sửa gì.
+    \item \textbf{Vi phạm ràng buộc dữ liệu:} ví dụ xóa một phòng đã có lịch sử đặt. Thao tác bị từ chối an toàn và người dùng được giải thích lý do.
+    \item \textbf{Lỗi kỹ thuật:} mất kết nối cơ sở dữ liệu, lỗi hệ thống. Người dùng thấy hộp thoại ``Lỗi cơ sở dữ liệu'', còn chi tiết kỹ thuật được ghi vào tệp nhật ký để đội phát triển tra cứu.
+\end{enumerate}
+Cách phân loại này giải quyết một vấn đề phổ biến: nếu mọi lỗi đều bị ``nuốt'' và trả về một danh sách rỗng, giao diện sẽ không phân biệt được ``không có dữ liệu'' với ``hệ thống đang hỏng''.
+
+\subsection{Mô hình luồng của giao diện đồ họa}
+
+Thư viện giao diện Swing tuân theo \textbf{mô hình đơn luồng}: mọi thao tác vẽ và xử lý sự kiện đều diễn ra trên một luồng duy nhất gọi là luồng điều phối sự kiện (EDT). Nếu một truy vấn cơ sở dữ liệu chạy trực tiếp trên luồng này, giao diện sẽ ``đóng băng'' cho tới khi truy vấn kết thúc. Hệ thống giải quyết bằng cách đẩy mọi tác vụ truy cập dữ liệu sang một \textbf{luồng nền}; trong lúc chờ, con trỏ chuột chuyển sang trạng thái chờ và các nút liên quan bị vô hiệu hóa để người dùng không bấm lặp; khi có kết quả, việc cập nhật giao diện được chuyển ngược về luồng điều phối sự kiện.
+
+\section{Cơ sở dữ liệu quan hệ}
+
+\subsection{Mô hình quan hệ và ràng buộc toàn vẹn}
+
+Mô hình quan hệ biểu diễn dữ liệu dưới dạng các bảng; mỗi dòng là một bản ghi, mỗi cột là một thuộc tính. Tính đúng đắn của dữ liệu được bảo đảm bằng ba loại ràng buộc:
+
+\begin{itemize}
+    \item \textbf{Toàn vẹn thực thể:} mỗi bảng có một \textit{khóa chính} (PK) xác định duy nhất từng dòng và không được rỗng. Hệ thống dùng khóa chính dạng số tự tăng.
+    \item \textbf{Toàn vẹn tham chiếu:} \textit{khóa ngoại} (FK) bảo đảm mọi tham chiếu đều trỏ tới một bản ghi có thật. Chẳng hạn, không thể tạo đơn đặt phòng cho một khách hàng không tồn tại, và không thể xóa một phòng đã có lịch sử đặt. Đây chính là cơ sở để chức năng xóa phòng, xóa dịch vụ từ chối an toàn khi dữ liệu đang được tham chiếu.
+    \item \textbf{Toàn vẹn miền:} giá trị của mỗi cột phải thuộc miền hợp lệ (bắt buộc nhập, duy nhất, kiểu dữ liệu). Ví dụ, tên đăng nhập là duy nhất trong toàn hệ thống.
+\end{itemize}
+
+\subsection{Chuẩn hóa và lưu ``ảnh chụp'' giá}
+
+Cơ sở dữ liệu được thiết kế theo các dạng chuẩn (tới dạng chuẩn 3) để mỗi thông tin chỉ được lưu ở một nơi, tránh dị thường khi cập nhật. Quan hệ nhiều--nhiều giữa \textit{Đơn đặt phòng} và \textit{Phòng} được tách thành bảng trung gian \textit{Phòng đặt}; tương tự, quan hệ giữa \textit{Phòng đặt} và \textit{Dịch vụ} được tách thành bảng \textit{Dịch vụ đã dùng}.
+
+Có một ngoại lệ có chủ đích: đơn giá phòng và đơn giá dịch vụ được \textbf{sao chép vào bản ghi đặt phòng/sử dụng dịch vụ tại thời điểm phát sinh}. Lý do là giá niêm yết có thể thay đổi theo thời gian, nhưng một giao dịch đã xảy ra phải giữ nguyên giá tại thời điểm đó. Nếu chỉ tham chiếu tới giá hiện hành, việc Quản lý tăng giá phòng hôm nay sẽ làm sai lệch toàn bộ doanh thu của các tháng trước.
+
+\subsection{Lược đồ cơ sở dữ liệu}
+
+Cơ sở dữ liệu gồm 9 bảng, quan hệ giữa chúng được thể hiện trên Hình~\ref{fig:erd} và ý nghĩa của từng bảng được mô tả trong Bảng~\ref{tab:db_tables}.
 
 \begin{figure}[htbp]
 \centering
 \begin{tikzpicture}[
     node distance=0.9cm and 1.2cm,
     tbl/.style={rectangle, draw=blue!65!black, fill=blue!5, rounded corners=2pt,
-                minimum width=2.7cm, minimum height=0.85cm, align=center, font=\footnotesize},
-    rel/.style={-{Stealth[length=2.5mm]}, semithick, draw=black!75}
+                minimum width=2.9cm, minimum height=0.85cm, align=center, font=\footnotesize},
+    rel/.style={-{Stealth[length=2.5mm]}, semithick, draw=black!75},
+    card/.style={font=\scriptsize, fill=white, inner sep=1pt}
 ]
-    \node[tbl] (hotel) {\textbf{tblHotel}\\ \scriptsize PK: id};
-    \node[tbl, right=of hotel] (room) {\textbf{tblRoom}\\ \scriptsize PK: id, FK: idhotel};
-    \node[tbl, right=of room] (booked) {\textbf{tblBookedRoom}\\ \scriptsize PK: id, FK: idbooking, idroom};
+    \node[tbl] (hotel) {\textbf{Khách sạn}};
+    \node[tbl, right=of hotel] (room) {\textbf{Phòng}};
+    \node[tbl, right=of room] (booked) {\textbf{Phòng đặt}};
 
-    \node[tbl, below=1.2cm of hotel] (user) {\textbf{tblUser}\\ \scriptsize PK: id};
-    \node[tbl, below=1.2cm of room] (booking) {\textbf{tblBooking}\\ \scriptsize PK: id, FK: idcreator, idclient};
-    \node[tbl, below=1.2cm of booked] (used) {\textbf{tblUsedService}\\ \scriptsize PK: id, FK: idbookedroom, idservice};
+    \node[tbl, below=1.4cm of hotel] (user) {\textbf{Người dùng}};
+    \node[tbl, below=1.4cm of room] (booking) {\textbf{Đơn đặt phòng}};
+    \node[tbl, below=1.4cm of booked] (used) {\textbf{Dịch vụ đã dùng}};
 
-    \node[tbl, below=1.2cm of user] (bill) {\textbf{tblBill}\\ \scriptsize PK: id, FK: idbooking, iduser};
-    \node[tbl, below=1.2cm of booking] (client) {\textbf{tblClient}\\ \scriptsize PK: id};
-    \node[tbl, below=1.2cm of used] (service) {\textbf{tblService}\\ \scriptsize PK: id};
+    \node[tbl, below=1.4cm of user] (bill) {\textbf{Hóa đơn}};
+    \node[tbl, below=1.4cm of booking] (client) {\textbf{Khách hàng}};
+    \node[tbl, below=1.4cm of used] (service) {\textbf{Dịch vụ}};
 
-    \draw[rel] (hotel) -- (room);
-    \draw[rel] (room) -- (booked);
-    \draw[rel] (booking) -- (booked);
-    \draw[rel] (user) -- (booking);
-    \draw[rel] (client) -- (booking);
-    \draw[rel] (booking) -- (bill);
-    \draw[rel] (user) -- (bill);
-    \draw[rel] (booked) -- (used);
-    \draw[rel] (service) -- (used);
+    \draw[rel] (hotel) -- node[card, above]{1 -- n} (room);
+    \draw[rel] (room) -- node[card, above]{1 -- n} (booked);
+    \draw[rel] (booking) -- node[card, sloped, above]{1 -- n} (booked);
+    \draw[rel] (user) -- node[card, above]{lập} (booking);
+    \draw[rel] (client) -- node[card, right]{1 -- n} (booking);
+    \draw[rel] (booking) -- node[card, sloped, above]{1 -- n} (bill);
+    \draw[rel] (user) -- node[card, left]{lập} (bill);
+    \draw[rel] (booked) -- node[card, right]{1 -- n} (used);
+    \draw[rel] (service) -- node[card, right]{1 -- n} (used);
 \end{tikzpicture}
-\caption{Sơ đồ quan hệ giữa 9 bảng trong cơ sở dữ liệu \texttt{hotel}}
+\caption{Sơ đồ quan hệ giữa các thực thể trong cơ sở dữ liệu}
 \label{fig:erd}
 \end{figure}
 
 \begin{table}[htbp]
 \centering
-\caption{Mô tả chi tiết 9 bảng trong cơ sở dữ liệu \texttt{hotel}}
+\caption{Ý nghĩa nghiệp vụ của các bảng dữ liệu}
 \label{tab:db_tables}
-\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}p{5cm}|>{\raggedright\arraybackslash}X|}
+\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}X|}
 \hline
-\textbf{Tên bảng} & \textbf{Khóa chính / Khóa ngoại} & \textbf{Mô tả nghiệp vụ} \\ \hline
-\texttt{tblHotel} & PK: \texttt{id} & Lưu thông tin khách sạn (tên, địa chỉ, hạng sao, mô tả). \\ \hline
-\texttt{tblRoom} & PK: \texttt{id}; FK: \texttt{idhotel} & Danh mục phòng (tên phòng, loại phòng, đơn giá, mô tả). \\ \hline
-\texttt{tblUser} & PK: \texttt{id} (\texttt{username} UNIQUE) & Tài khoản nhân sự và vai trò (\texttt{manager}, \texttt{seller}, ...). \\ \hline
-\texttt{tblClient} & PK: \texttt{id} & Hồ sơ khách hàng (họ tên, CCCD, địa chỉ, điện thoại, email). \\ \hline
-\texttt{tblBooking} & PK: \texttt{id}; FK: \texttt{idcreator}, \texttt{idclient} & Thông tin đơn đặt phòng (ngày đặt, giảm giá chung, ghi chú). \\ \hline
-\texttt{tblBookedRoom} & PK: \texttt{id}; FK: \texttt{idbooking}, \texttt{idroom} & Chi tiết từng phòng được đặt (\texttt{checkin}, \texttt{checkout}, giá, giảm giá, trạng thái \texttt{ischeckin}). \\ \hline
-\texttt{tblService} & PK: \texttt{id} & Danh mục dịch vụ đi kèm (tên, đơn vị tính, đơn giá). \\ \hline
-\texttt{tblUsedService} & PK: \texttt{id}; FK: \texttt{idbookedroom}, \texttt{idservice} & Ghi nhận số lượng và đơn giá dịch vụ đã sử dụng theo từng phòng đặt. \\ \hline
-\texttt{tblBill} & PK: \texttt{id}; FK: \texttt{idbooking}, \texttt{iduser} & Lưu lịch sử hóa đơn thanh toán theo đơn đặt phòng và nhân viên lập phiếu. \\ \hline
+\textbf{Bảng} & \textbf{Thông tin lưu trữ và vai trò} \\ \hline
+Khách sạn & Tên, địa chỉ, hạng sao, mô tả. Mỗi khách sạn có nhiều phòng. \\ \hline
+Phòng & Tên phòng, loại phòng, đơn giá niêm yết, mô tả; thuộc về một khách sạn. \\ \hline
+Người dùng & Họ tên, tên đăng nhập (duy nhất), mật khẩu đã băm, chức vụ (quyết định vai trò). \\ \hline
+Khách hàng & Họ tên, số giấy tờ tùy thân, địa chỉ, điện thoại, email, ghi chú. \\ \hline
+Đơn đặt phòng & Ai lập đơn, cho khách nào, ngày lập, giảm giá cấp đơn, ghi chú. \\ \hline
+Phòng đặt & Một phòng cụ thể trong một đơn: ngày nhận, ngày trả, đơn giá tại thời điểm đặt, giảm giá cấp phòng, trạng thái đã nhận phòng hay chưa. \\ \hline
+Dịch vụ & Danh mục dịch vụ: tên, đơn vị tính, đơn giá niêm yết. \\ \hline
+Dịch vụ đã dùng & Dịch vụ mà khách dùng trong một phòng đặt: số lượng, đơn giá tại thời điểm dùng, giảm giá. \\ \hline
+Hóa đơn & Một lần thanh toán cho một đơn: ngày thanh toán, số tiền, phương thức, nhân viên thu. \\ \hline
 \end{tabularx}
 \end{table}
 
-\section{Thiết kế tầng Thực thể (Model) và Truy cập dữ liệu (DAO)}
+\subsection{Chỉ mục}
 
-\subsection{Tầng Model và quy tắc tính toán}
+Chỉ mục (\textit{index}) là cấu trúc dữ liệu phụ, thường là cây B+, giúp tìm kiếm nhanh mà không phải duyệt toàn bộ bảng. Hệ thống đặt một \textbf{chỉ mục kết hợp} trên bảng \textit{Phòng đặt} theo thứ tự: phòng, trạng thái nhận phòng, ngày nhận, ngày trả --- đúng với các điều kiện lọc của hai truy vấn được dùng nhiều nhất là tìm phòng trống và thống kê doanh thu. Thứ tự cột trong chỉ mục kết hợp quan trọng vì cây chỉ mục chỉ khai thác được hiệu quả các điều kiện theo tiền tố từ trái sang phải. Cũng cần lưu ý rằng tìm kiếm gần đúng kiểu ``chứa chuỗi'' (có ký tự đại diện ở đầu) không tận dụng được chỉ mục, vì cây chỉ mục được sắp xếp theo các ký tự đầu tiên.
 
-Tầng \texttt{model} bao gồm 10 lớp thực thể cài đặt giao diện \texttt{Serializable}: \texttt{Hotel}, \texttt{Room}, \texttt{RoomStat} (kế thừa \texttt{Room}, bổ sung \texttt{totalDay}, \texttt{totalIncome}, \texttt{fillRate}), \texttt{User}, \texttt{Client}, \texttt{Service}, \texttt{UsedService}, \texttt{BookedRoom}, \texttt{Booking} và \texttt{Bill}; cùng lớp \texttt{StatRow} biểu diễn một dòng kết quả của các báo cáo thống kê dịch vụ, khách hàng, doanh thu theo kỳ và khách sạn. Các thuộc tính tiền tệ dùng kiểu \texttt{BigDecimal}; các thuộc tính ngày giờ (\texttt{checkin}, \texttt{checkout}, \texttt{bookingDate}, \texttt{paymentDate}) dùng \texttt{LocalDateTime}.
+\section{Giao dịch và tính chất ACID}
 
-Các công thức nghiệp vụ được đóng gói trực tiếp trong tầng Model:
+\textbf{Giao dịch} (\textit{transaction}) là một dãy thao tác được coi như một đơn vị công việc không thể chia cắt. Hệ quản trị cơ sở dữ liệu bảo đảm bốn tính chất ACID:
+
 \begin{itemize}
-    \item \texttt{UsedService.getTotal()}: tính theo công thức $\text{price} \times \text{quantity} - \text{saleoff}$.
-    \item \texttt{BookedRoom.getTotalDay()}: tính số ngày lưu trú bằng \texttt{ChronoUnit.\allowbreak DAYS.between(start, end)}; trả về $0$ nếu ngày nhận/trả bị \texttt{null} hoặc \allowbreak $\text{checkout.toLocalDate()} \le \text{checkin.toLocalDate()}$.
-    \item \texttt{BookedRoom.getTotal()}: tính tổng tiền phòng cộng tổng tiền các dịch vụ đã sử dụng trừ giảm giá cấp phòng.
-    \item \texttt{Booking.getTotal()}: tính tổng tiền của tất cả các phòng trong đơn trừ giảm giá cấp đơn đặt phòng.
+    \item \textbf{Nguyên tử (Atomicity):} hoặc tất cả thao tác thành công, hoặc không thao tác nào có hiệu lực. Nếu có lỗi, giao dịch được \textit{hoàn tác} (rollback).
+    \item \textbf{Nhất quán (Consistency):} giao dịch đưa cơ sở dữ liệu từ một trạng thái hợp lệ sang một trạng thái hợp lệ khác, không vi phạm ràng buộc nào.
+    \item \textbf{Cô lập (Isolation):} các giao dịch chạy đồng thời không nhìn thấy kết quả dở dang của nhau.
+    \item \textbf{Bền vững (Durability):} một khi đã \textit{xác nhận} (commit), kết quả được lưu vĩnh viễn kể cả khi hệ thống gặp sự cố.
 \end{itemize}
 
-\subsection{Tầng DAO và xử lý truy vấn trọng tâm}
+Trong hệ thống, việc lập một đơn đặt phòng gồm ghi một bản ghi \textit{Đơn đặt phòng} và nhiều bản ghi \textit{Phòng đặt}. Nếu không có giao dịch, một lỗi xảy ra giữa chừng có thể để lại một đơn ``mồ côi'' không có phòng nào, hoặc một đơn chỉ có một nửa số phòng. Tương tự, việc hủy đơn phải xóa dịch vụ đã dùng, các phòng đặt và chính đơn đó trong cùng một giao dịch.
 
-Tất cả các lớp DAO đều kế thừa lớp cha \texttt{DAO} và sử dụng \texttt{PreparedStatement} nhằm tránh lỗi SQL Injection. Các bài toán dữ liệu và bảo mật trọng tâm được xử lý như sau:
+\textbf{Điểm lưu (Savepoint)} cho phép hoàn tác về một mốc ở giữa giao dịch thay vì hoàn tác toàn bộ. Khi thao tác đặt phòng được gọi bên trong một giao dịch lớn hơn (ví dụ khi chạy kiểm thử), hệ thống chỉ hoàn tác phần việc của chính nó về điểm lưu, không phá hỏng các thao tác trước đó của bên gọi.
 
-\begin{enumerate}
-    \item \textbf{Quản lý kết nối bằng connection pool (\texttt{ConnectionPool}, \texttt{DAO}):} Thay cho biến tĩnh \texttt{DAO.con} dùng chung toàn ứng dụng, lớp \texttt{ConnectionPool} khởi tạo một pool HikariCP ở lần gọi đầu tiên (an toàn đa luồng). Cấu hình được đọc theo thứ tự ưu tiên: Java System Property $\rightarrow$ biến môi trường (ví dụ \texttt{DB\_PASSWORD}) $\rightarrow$ file \texttt{config/db.local.properties} (cấu hình riêng từng máy, không đưa lên Git) $\rightarrow$ file \texttt{config/db.properties} $\rightarrow$ giá trị mặc định. Pool có các tham số \texttt{db.pool.maxSize} (mặc định 10), \texttt{db.pool.minIdle} (1), \texttt{db.pool.connectionTimeoutMs} (5000), bật cache \texttt{PreparedStatement} và tự đóng khi JVM tắt. Mỗi thao tác DAO mượn một kết nối và trả lại bằng \texttt{try-with-resources}. Khi nhiều thao tác cần chung một giao dịch (ví dụ trong JUnit), \texttt{DAO.beginTransaction()} gắn một kết nối vào luồng hiện tại qua \texttt{ThreadLocal}; các lệnh \texttt{close()} trên kết nối này bị bỏ qua cho đến khi \texttt{commitTransaction()} hoặc \texttt{rollbackTransaction()}. Nếu \texttt{setAutoCommit(false)} phát sinh lỗi thì kết nối vừa mượn được đóng ngay để không rò rỉ tài nguyên của pool.
+\section{Điều khiển tương tranh}
 
-    \item \textbf{Xử lý ngoại lệ và ghi log:} Các DAO không còn \texttt{printStackTrace()} rồi trả về \texttt{false}. Quy ước mới: đầu vào không hợp lệ thì trả về \texttt{false} hoặc danh sách rỗng; vi phạm ràng buộc CSDL (khóa ngoại không tồn tại, trùng \texttt{username}) thì trả về \texttt{false} và ghi log mức WARN; các lỗi CSDL khác ném \texttt{DataAccessException} kèm ngữ cảnh thao tác. Log được ghi qua SLF4J/Logback ra console và file \texttt{logs/hotel.log} (xoay vòng theo ngày hoặc khi đạt 10~MB, giữ 14 ngày).
+\subsection{Điều kiện tranh chấp ``kiểm tra rồi hành động''}
 
-    \item \textbf{Bảo mật mật khẩu và kiểm tra dữ liệu tại tầng DAO (\texttt{PasswordUtil}, \texttt{UserDAO} và các DAO):} Mật khẩu được băm qua lớp \texttt{PasswordUtil} theo chuẩn \texttt{PBKDF2WithHmacSHA256} (65.536 vòng lặp, \textit{salt} ngẫu nhiên 16 byte, độ dài khóa 256 bit, lưu dưới định dạng \texttt{pbkdf2\$65536\$[salt]\$[hash]}). Trong \texttt{UserDAO.checkLogin(User)}, mật khẩu người dùng nhập được đối chiếu theo thời gian cố định (\texttt{MessageDigest.isEqual}) để chống tấn công đo thời gian; đồng thời tự động nâng cấp mật khẩu cũ chưa băm trong CSDL ở lần đăng nhập hợp lệ đầu tiên và xóa mật khẩu thô khỏi đối tượng \texttt{User} trả về. Các thao tác thêm/cập nhật người dùng (\texttt{addUser}, \texttt{updatePassword}) luôn lưu mật khẩu ở dạng băm. Cùng với đó, các DAO nghiệp vụ (\texttt{RoomDAO}, \texttt{ClientDAO}, \texttt{BillDAO}, \texttt{RoomStatDAO}) đều kiểm tra tính hợp lệ của tham số đầu vào (ID dương, chuỗi bắt buộc khác rỗng đã \texttt{trim()}, giá trị tiền không âm hoặc $\text{amount} > 0$ tại \texttt{BillDAO.addBill}, ngày bắt đầu nhỏ hơn ngày kết thúc), thoát các ký tự đại diện (\texttt{\%}, \texttt{\_}, \texttt{!}) trong \texttt{LIKE} và bắt \texttt{SQLIntegrityConstraintViolationException} để trả về \texttt{false} an toàn trước khi thực thi truy vấn SQL.
-    
-    \item \textbf{Tìm phòng trống, chống tranh chấp đồng thời và tránh deadlock (\texttt{RoomDAO}, \texttt{BookingDAO}):} Hai khoảng thời gian $[checkin, checkout)$ và $[start, end)$ giao nhau khi và chỉ khi:
-    \begin{equation}
-        \text{checkout} > \text{start} \quad \wedge \quad \text{checkin} < \text{end}
-    \end{equation}
-    Trong \texttt{BookingDAO.addBooking(Booking)}, hàm \texttt{isValidBooking} kiểm tra ID hợp lệ, $\text{checkin.toLocalDate()} < \text{checkout.toLocalDate()}$, không trùng lịch cùng phòng trong đơn, giá phòng và giảm giá không âm, đồng thời giảm giá cấp phòng/cấp đơn không vượt quá thành tiền tương ứng. Sau đó đơn được ghi trong một giao dịch duy nhất: tự động nhận diện giao dịch bên ngoài (\texttt{!con.getAutoCommit()}), sắp xếp danh sách phòng theo \texttt{room.getId()} tăng dần rồi áp dụng khóa mức dòng (\textit{row-level lock}) bằng câu lệnh \texttt{SELECT ... FOR UPDATE} trên \texttt{tblRoom} và kiểm tra trùng trên \texttt{tblBookedRoom} trước khi chèn \texttt{tblBooking} và \texttt{tblBookedRoom}. Khóa theo thứ tự cố định vừa ngăn đặt trùng phòng đồng thời (\textit{race condition}) vừa tránh \textit{deadlock} khi hai đơn đặt chéo nhiều phòng, đồng thời không sinh ID dư thừa và đặt lại ID đối tượng về $0$ khi hoàn tác. Nếu phòng không tồn tại, đã có người đặt trùng lịch hoặc lỗi khóa ngoại, giao dịch lập tức được hoàn tác. Khi chạy trong giao dịch bên ngoài, \texttt{addBooking} tạo một \texttt{Savepoint} trước khi ghi và chỉ \texttt{rollback(savepoint)} khi lỗi, nên các thao tác trước đó của bên gọi không bị hủy theo. Tương tự, \texttt{cancelBooking} khóa \texttt{tblBooking}, \texttt{tblBookedRoom} và \texttt{tblBill} bằng \texttt{FOR UPDATE} trước khi kiểm tra đơn chưa check-in và chưa thanh toán, rồi xóa \texttt{tblUsedService} liên quan, nhằm tránh xung đột với luồng nhận phòng hoặc lập hóa đơn.
+Giả sử hai nhân viên cùng lúc đặt phòng 202 cho cùng một đêm. Nếu mỗi luồng xử lý đều làm hai bước ``(1) kiểm tra phòng còn trống; (2) ghi đơn đặt'', thì có thể xảy ra trình tự: cả hai cùng kiểm tra thấy phòng trống, rồi cả hai cùng ghi đơn --- kết quả là phòng bị đặt trùng. Đây là dạng \textbf{điều kiện tranh chấp} (\textit{race condition}) điển hình kiểu \textit{check-then-act}: khoảng hở thời gian giữa bước kiểm tra và bước hành động khiến kết quả kiểm tra không còn đúng.
 
-    \item \textbf{Thống kê doanh thu cắt theo khoảng thời gian (\texttt{RoomStatDAO}, \texttt{StatDAO}, \texttt{BookingDAO}):} Với một lượt thuê đã check-in (\texttt{ischeckin = 1}) có thời gian giao với $[startDate, endDate]$, số ngày thực tế thuộc kỳ thống kê được cắt bằng:
-    \begin{equation}
-        d = \text{DATEDIFF}\big(\min(\text{checkout}, \text{endDate}),\; \max(\text{checkin}, \text{startDate})\big)
-    \end{equation}
-    Nhờ đó, các lượt thuê bắt đầu trước \texttt{startDate} hoặc kết thúc sau \texttt{endDate} vẫn được tính đúng phần số ngày nằm trong kỳ báo cáo. Doanh thu của một lượt thuê dùng cùng một công thức ở màn hình thống kê tổng và màn hình chi tiết:
-    \begin{equation}
-        \text{income} = d \times \text{price} - \text{saleoff}_{\text{phòng}} - \frac{\text{saleoff}_{\text{đơn}}}{n} + \sum_{\text{dịch vụ}} (\text{price} \times \text{quantity} - \text{saleoff})
-    \end{equation}
-    trong đó $n$ là số phòng đã check-in của đơn: giảm giá cấp đơn được chia đều cho các phòng nên đơn nhiều phòng không bị trừ lặp. Để lượt thuê kéo dài qua nhiều kỳ báo cáo không bị tính lặp, các khoản một lần (giảm giá cấp phòng, giảm giá cấp đơn và \texttt{tblUsedService}) chỉ được quy kết vào kỳ chứa \texttt{checkin}; \texttt{RoomStatDAO.getRoomStat} và \texttt{BookingDAO.getBookingOfRoom} dùng chung quy tắc này.
+\subsection{Khóa bi quan mức dòng}
 
-    Truy vấn thống kê không còn dùng hai subquery tương quan cho mỗi phòng mà dùng \texttt{LEFT JOIN tblBookedRoom} + \texttt{LEFT JOIN tblBooking} + \texttt{GROUP BY}; số phòng đã check-in của mỗi đơn và tiền dịch vụ của mỗi phòng đặt được tổng hợp trước trong các bảng dẫn xuất để phép join không làm nhân dòng. Tham số ngày được truyền bằng \texttt{setTimestamp()} và đọc bằng \texttt{getTimestamp()} thay cho chuỗi định dạng qua \texttt{SimpleDateFormat}.
-\end{enumerate}
+Có hai chiến lược kiểm soát tương tranh: \textit{lạc quan} (cứ làm, khi ghi mới kiểm tra xem có xung đột không) và \textit{bi quan} (khóa tài nguyên trước rồi mới làm). Với nghiệp vụ đặt phòng, xung đột tuy hiếm nhưng hậu quả nghiêm trọng, nên hệ thống chọn \textbf{khóa bi quan mức dòng}: trước khi kiểm tra lịch, giao dịch khóa độc quyền bản ghi của từng phòng cần đặt. Giao dịch thứ hai muốn đặt cùng phòng sẽ phải chờ cho tới khi giao dịch thứ nhất kết thúc; lúc đó nó kiểm tra lại và thấy phòng đã có người đặt, nên từ chối. Bước kiểm tra và bước ghi vì thế trở thành một khối liền mạch đối với các giao dịch khác.
 
-\section{Thiết kế luồng giao diện người dùng}
+Cơ chế tương tự được áp dụng cho chức năng hủy đơn: đơn, các phòng đặt và các hóa đơn liên quan đều được khóa trước khi kiểm tra điều kiện ``chưa nhận phòng, chưa thanh toán'', để tránh trường hợp lễ tân A đang hủy đơn đúng lúc lễ tân B làm thủ tục nhận phòng hoặc thu tiền cho chính đơn đó.
 
-Hệ thống tổ chức 17 lớp \texttt{JFrame} theo luồng điều hướng rõ ràng xuất phát từ màn hình đăng nhập \texttt{LoginFrm} (Hình~\ref{fig:ui_flow}). Ngoài các luồng trên hình, Quản lý cũng có thể mở màn hình quầy lễ tân \texttt{ManageBookingFrm} từ \texttt{ManagerHomeFrm}. Mỗi màn hình con đều cung cấp nút \textit{Back} để quay về màn hình trước đó và giữ ngữ cảnh phiên làm việc thông qua đối tượng \texttt{User} hoặc \texttt{Booking}. Mọi cửa sổ đều có thể thay đổi kích thước, mặc định mở toàn màn hình và căn giữa nội dung. Các thao tác truy vấn CSDL được chạy ở luồng nền qua \texttt{BackgroundTask}: trong lúc chạy, con trỏ chuyển sang trạng thái chờ và các nút liên quan bị khóa để tránh bấm hai lần; lỗi nghiệp vụ (\texttt{BusinessException}) hiện thông báo thường, lỗi CSDL (\texttt{DataAccessException}) hiện hộp thoại \textit{Database Error} và được ghi log. Trên các bảng kết quả, việc chọn một dòng dùng nhấp đúp hoặc nút xác nhận thay cho nhấp đơn để tránh chọn nhầm.
+\subsection{Bế tắc và cách phòng ngừa}
 
-\begin{figure}[htbp]
-\centering
-\begin{tikzpicture}[
-    node distance=0.8cm and 0.9cm,
-    scr/.style={rectangle, draw=teal!70!black, fill=teal!6, rounded corners=3pt,
-                minimum width=2.8cm, minimum height=0.75cm, align=center, font=\scriptsize},
-    arr/.style={-{Stealth[length=2.3mm]}, semithick, draw=black!75}
-]
-    \node[scr] (login) {\textbf{LoginFrm}};
+Khóa giải quyết được tranh chấp nhưng lại có thể gây \textbf{bế tắc} (\textit{deadlock}). Theo Coffman, bế tắc chỉ xảy ra khi hội đủ bốn điều kiện: (1) loại trừ tương hỗ, (2) giữ và chờ, (3) không thể tước đoạt, và (4) \textit{chờ vòng}. Ví dụ: nhân viên A đặt phòng 201 và 202, nhân viên B đặt phòng 202 và 201. Nếu A khóa 201 rồi chờ 202, trong khi B đã khóa 202 và chờ 201, thì hai bên chờ nhau mãi mãi.
 
-    \node[scr, below left=1.0cm and 1.2cm of login] (mgr) {\textbf{ManagerHomeFrm}};
-    \node[scr, below right=1.0cm and 1.2cm of login] (sel) {\textbf{SellerHomeFrm}};
+Hệ thống phá điều kiện \textit{chờ vòng} bằng kỹ thuật \textbf{sắp thứ tự tài nguyên}: trước khi khóa, danh sách phòng luôn được sắp xếp tăng dần theo mã phòng. Khi mọi giao dịch đều khóa theo cùng một thứ tự toàn phần, không thể hình thành chu trình chờ, do đó bế tắc không thể xảy ra. Ngoài ra, các phòng được khóa \textit{trước} khi ghi bản ghi đơn đặt phòng, nhờ vậy một đơn bị từ chối sẽ không sinh ra mã đơn bị bỏ phí.
 
-    \node[scr, below left=1.0cm and -0.4cm of mgr] (mroom) {\textbf{ManageRoomFrm}};
-    \node[scr, below=0.8cm of mroom] (sroom) {\textbf{SearchRoomFrm}};
-    \node[scr, below=0.8cm of sroom] (eroom) {\textbf{EditRoomFrm}};
-    \node[scr, below=0.8cm of eroom] (hotel) {\textbf{ManageHotelFrm}};
-    \node[scr, below=0.8cm of hotel] (svc) {\textbf{ManageServiceFrm}};
+\subsection{Vùng kết nối dùng lại}
 
-    \node[scr, below right=1.0cm and -0.4cm of mgr] (sstat) {\textbf{SelectStatFrm}};
-    \node[scr, below=0.8cm of sstat] (rstat) {\textbf{RoomStatFrm}};
-    \node[scr, below=0.8cm of rstat] (rdet) {\textbf{RoomDetailFrm}};
-    \node[scr, below=0.8cm of rdet] (gstat) {\textbf{GeneralStatFrm}};
+Mở một kết nối tới cơ sở dữ liệu là thao tác tốn kém (bắt tay mạng, xác thực). Một kết nối dùng chung cho toàn ứng dụng thì lại không an toàn khi nhiều luồng cùng sử dụng và dễ hỏng khi máy chủ tự ngắt kết nối nhàn rỗi. Giải pháp là \textbf{vùng kết nối} (\textit{connection pool}): duy trì sẵn một số kết nối, mỗi thao tác ``mượn'' một kết nối rồi ``trả lại'' ngay khi xong. Khi nhiều thao tác cần chạy trong cùng một giao dịch, kết nối được gắn với luồng đang thực hiện giao dịch đó để các thao tác dùng chung, đồng thời các luồng khác không nhìn thấy dữ liệu chưa xác nhận.
 
-    \node[scr, below=1.0cm of sel] (sfroom) {\textbf{SearchFreeRoomFrm}};
-    \node[scr, below=0.8cm of sfroom] (scli) {\textbf{SearchClientFrm}};
-    \node[scr, below=0.8cm of scli] (acli) {\textbf{AddClientFrm}};
-    \node[scr, below=0.8cm of acli] (conf) {\textbf{ConfirmFrm}};
-    \node[scr, below=0.8cm of conf] (mbook) {\textbf{ManageBookingFrm}};
+\section{Bảo mật}
 
-    \draw[arr] (login) -- node[left, font=\tiny]{manager / administrator} (mgr);
-    \draw[arr] (login) -- node[right, font=\tiny]{seller / receptionist} (sel);
+\subsection{Lưu trữ mật khẩu bằng hàm dẫn xuất khóa}
 
-    \draw[arr] (mgr) -- (mroom);
-    \draw[arr] (mroom) -- (sroom);
-    \draw[arr] (sroom) -- (eroom);
-    \draw[arr] (mgr.west) -- ++(-2.7,0) |- (hotel.west);
-    \draw[arr] (mgr.west) ++(-2.7,0) |- (svc.west);
+Mật khẩu không bao giờ được lưu ở dạng gốc, vì nếu cơ sở dữ liệu bị lộ thì mọi tài khoản đều bị lộ theo. Thay vào đó, hệ thống chỉ lưu \textbf{giá trị băm} của mật khẩu. Hàm băm mật mã có tính một chiều: tính từ mật khẩu ra giá trị băm thì dễ, nhưng suy ngược từ giá trị băm ra mật khẩu là không khả thi. Khi đăng nhập, hệ thống băm mật khẩu người dùng vừa nhập theo cùng cách và so sánh hai giá trị băm.
 
-    \draw[arr] (mgr) -- (sstat);
-    \draw[arr] (sstat) -- (rstat);
-    \draw[arr] (rstat) -- (rdet);
-    \draw[arr] (sstat.east) -- ++(0.3,0) |- (gstat.east);
+Chỉ băm thôi là chưa đủ, vì hai lý do. Thứ nhất, nhiều người dùng cùng một mật khẩu sẽ có cùng giá trị băm, và kẻ tấn công có thể tra ngược bằng bảng băm tính sẵn. Thứ hai, các hàm băm thông thường được thiết kế để chạy rất nhanh, nên kẻ tấn công có thể thử hàng tỷ mật khẩu mỗi giây. Hệ thống dùng thuật toán \textbf{PBKDF2} kết hợp HMAC-SHA256 để khắc phục cả hai:
 
-    \draw[arr] (sel) -- (sfroom);
-    \draw[arr] (sfroom) -- (scli);
-    \draw[arr] (scli) -- (acli);
-    \draw[arr] (acli) -- (conf);
-    \draw[arr] (scli.east) to[out=0,in=0,looseness=0.9] (conf.east);
-    \draw[arr] (sel.east) -- ++(1.2,0) |- (mbook.east);
-\end{tikzpicture}
-\caption{Sơ đồ luồng điều hướng các màn hình giao diện Java Swing}
-\label{fig:ui_flow}
-\end{figure}
+\begin{itemize}
+    \item \textbf{Muối (salt):} mỗi mật khẩu được trộn với một chuỗi ngẫu nhiên 16 byte riêng biệt trước khi băm, nên hai người dùng cùng mật khẩu vẫn có giá trị băm khác nhau và bảng tra sẵn trở nên vô dụng.
+    \item \textbf{Kéo giãn khóa (key stretching):} phép băm được lặp lại $c = 65\,536$ lần, khiến mỗi lần thử mật khẩu tốn thời gian gấp hàng chục nghìn lần, trong khi người dùng hợp lệ chỉ phải chờ một khoảng không đáng kể.
+\end{itemize}
+Về hình thức, khóa dẫn xuất (dài 256 bit) được tính như sau:
+\begin{equation}
+    DK = \text{PBKDF2}\big(\text{HMAC-SHA256},\; \text{mật khẩu},\; \text{salt},\; c,\; 256\big)
+\end{equation}
+Chuỗi lưu vào cơ sở dữ liệu gồm tên thuật toán, số vòng lặp, muối và giá trị băm, nhờ đó sau này có thể tăng số vòng lặp mà vẫn xác thực được các mật khẩu cũ. Với những tài khoản cũ còn lưu mật khẩu dạng gốc, hệ thống tự động chuyển sang dạng băm ở lần đăng nhập hợp lệ đầu tiên.
+
+\subsection{Chống tấn công đo thời gian}
+
+Nếu việc so sánh hai giá trị băm dừng lại ngay ở byte khác nhau đầu tiên, thời gian phản hồi sẽ tiết lộ có bao nhiêu byte đầu trùng khớp; kẻ tấn công đo thời gian có thể dần dần suy ra giá trị đúng. Hệ thống dùng phép \textbf{so sánh thời gian hằng}, luôn duyệt hết toàn bộ chuỗi bất kể khác nhau ở đâu. Ngoài ra, thông báo lỗi đăng nhập luôn chung chung (``sai tên đăng nhập hoặc mật khẩu'') để không giúp kẻ tấn công biết một tên đăng nhập có tồn tại hay không.
+
+\subsection{Chống chèn mã truy vấn}
+
+Tấn công \textbf{chèn mã truy vấn} (\textit{SQL Injection}) xảy ra khi dữ liệu người dùng nhập được ghép trực tiếp vào câu truy vấn, khiến dữ liệu bị hiểu nhầm thành lệnh. Hệ thống dùng \textbf{truy vấn tham số hóa}: cấu trúc câu truy vấn được gửi tới cơ sở dữ liệu trước, các giá trị người dùng nhập được gửi riêng sau và luôn được coi là dữ liệu thuần túy, không bao giờ được thực thi như lệnh. Với chức năng tìm kiếm gần đúng, các ký tự đại diện như ``\%'' và ``\_'' trong từ khóa còn được \textit{thoát} để chúng được tìm đúng nghĩa đen thay vì khớp với mọi chuỗi.
+
+\section{Biểu diễn số tiền}
+
+Số thực dấu phẩy động nhị phân (như kiểu \textit{float}, \textit{double}) không biểu diễn chính xác được hầu hết các số thập phân; chẳng hạn $0{,}1$ trong hệ nhị phân là một phân số vô hạn tuần hoàn. Sai số nhỏ ở mỗi phép tính sẽ tích lũy khi cộng dồn hàng nghìn giao dịch, dẫn tới những kết quả như $0{,}1 + 0{,}2 \neq 0{,}3$. Vì vậy, mọi giá trị tiền trong hệ thống --- cả trong cơ sở dữ liệu lẫn trong chương trình --- đều dùng \textbf{kiểu số thập phân chính xác} với hai chữ số sau dấu phẩy, bảo đảm phép cộng, trừ, nhân cho kết quả đúng tuyệt đối như khi tính tay.
+
+\section{Mô hình khoảng thời gian nửa mở}
+\label{sec:interval}
+
+Mỗi lượt lưu trú được biểu diễn bằng một \textbf{khoảng nửa mở} $[\,t_{in},\, t_{out})$: khách chiếm phòng kể từ thời điểm nhận phòng cho tới \textit{ngay trước} thời điểm trả phòng. Lựa chọn này có hai ưu điểm. Thứ nhất, hai lượt nối tiếp nhau --- khách trước trả phòng ngày 5, khách sau nhận phòng cũng ngày 5 --- không bị coi là chồng lấn, phù hợp thực tế khách sạn. Thứ hai, số đêm lưu trú đơn giản là hiệu số ngày $t_{out} - t_{in}$.
+
+\textbf{Định lý giao khoảng.} Hai khoảng nửa mở $[a_1, b_1)$ và $[a_2, b_2)$ (với $a_i < b_i$) có phần giao khác rỗng khi và chỉ khi:
+\begin{equation}
+    a_1 < b_2 \quad \wedge \quad a_2 < b_1
+    \label{eq:overlap}
+\end{equation}
+\textit{Chứng minh.} Hai khoảng \textit{không} giao nhau khi và chỉ khi khoảng này nằm hoàn toàn bên trái khoảng kia, tức $b_1 \le a_2$ hoặc $b_2 \le a_1$. Phủ định mệnh đề này theo luật De Morgan ta được $b_1 > a_2$ và $b_2 > a_1$, chính là điều kiện \eqref{eq:overlap}.
+
+Điều kiện chỉ gồm hai phép so sánh này bao quát gọn mọi trường hợp chồng lấn (lồng nhau, giao đầu, giao cuối, trùng khít), và là nền tảng của cả chức năng tìm phòng trống lẫn chức năng thống kê.
+
+Khi giao nhau, \textbf{độ dài phần giao} được tính bằng:
+\begin{equation}
+    \big|[a_1, b_1) \cap [a_2, b_2)\big| = \min(b_1, b_2) - \max(a_1, a_2)
+    \label{eq:intersection}
+\end{equation}
+Công thức này được dùng để chỉ tính phần thời gian lưu trú nằm trong kỳ báo cáo (Mục~\ref{sec:stat}).
+
+\section{Kiểm thử phần mềm}
+
+Kiểm thử là quá trình thực thi chương trình với mục đích tìm ra lỗi \cite{pressman2019se}. Hệ thống áp dụng các khái niệm sau:
+
+\begin{itemize}
+    \item \textbf{Kiểm thử đơn vị:} kiểm tra từng thành phần nhỏ nhất (một phép tính, một thao tác truy cập dữ liệu, một quy tắc nghiệp vụ) một cách độc lập và tự động.
+    \item \textbf{Kiểm thử hộp đen:} kiểm tra chức năng dựa trên đặc tả, không quan tâm cấu trúc bên trong; người kiểm thử thao tác trên giao diện như người dùng thật và so sánh kết quả với kết quả mong đợi.
+    \item \textbf{Kiểm thử hộp trắng:} thiết kế ca kiểm thử dựa trên cấu trúc bên trong, nhằm đi qua các nhánh xử lý quan trọng (ví dụ nhánh hoàn tác khi đặt phòng thất bại).
+    \item \textbf{Phân hoạch tương đương:} chia miền đầu vào thành các lớp mà mọi giá trị trong một lớp được kỳ vọng xử lý giống nhau, rồi chọn một đại diện cho mỗi lớp (ví dụ: giảm giá âm / trong khoảng hợp lệ / vượt tổng tiền).
+    \item \textbf{Phân tích giá trị biên:} lỗi thường tập trung ở ranh giới, nên chọn giá trị ngay tại và sát biên (ví dụ: ngày trả phòng trùng ngày nhận phòng, lượt thuê bắt đầu đúng ngày đầu kỳ thống kê).
+    \item \textbf{Cô lập ca kiểm thử:} mỗi ca kiểm thử phải độc lập và lặp lại được. Các ca kiểm thử có ghi dữ liệu đều chạy trong một giao dịch và luôn được hoàn tác khi kết thúc, nên dữ liệu mẫu không bao giờ bị thay đổi giữa các lần chạy.
+\end{itemize}
