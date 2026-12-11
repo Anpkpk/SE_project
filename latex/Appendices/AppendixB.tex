@@ -13,26 +13,26 @@ Do giới hạn về độ dài của phụ lục, toàn bộ mã nguồn dự �
 
 \lstinputlisting[style=codeSQL]{Code/hotel_schema.sql}
 
-\newpage
+% \newpage
 
-\section{Xử lý giao dịch đặt phòng (\texttt{BookingDAO.java})}
+% \section{Xử lý giao dịch đặt phòng (\texttt{BookingDAO.java})}
 
-Các phương thức \texttt{isValidBooking(Booking)} và \texttt{addBooking(Booking)} trong \texttt{BookingDAO} thực hiện kiểm tra hợp lệ đầu vào, tự động nhận diện giao dịch bên ngoài, áp dụng khóa dòng \texttt{SELECT ... FOR UPDATE} nhằm chống đặt trùng phòng và thực hiện \texttt{commit}/\texttt{rollback} nguyên tử (dùng \texttt{Savepoint} khi chạy trong giao dịch bên ngoài):
+% Các phương thức \texttt{isValidBooking(Booking)} và \texttt{addBooking(Booking)} trong \texttt{BookingDAO} thực hiện kiểm tra hợp lệ đầu vào, tự động nhận diện giao dịch bên ngoài, áp dụng khóa dòng \texttt{SELECT ... FOR UPDATE} nhằm chống đặt trùng phòng và thực hiện \texttt{commit}/\texttt{rollback} nguyên tử (dùng \texttt{Savepoint} khi chạy trong giao dịch bên ngoài):
 
-\lstinputlisting[style=codeJava, firstline=44, lastline=236]{Code/BookingDAO.java}
+% \lstinputlisting[style=codeJava, firstline=44, lastline=236]{Code/BookingDAO.java}
 
-\newpage
+% \newpage
 
-\section{Truy vấn thống kê doanh thu phòng (\texttt{RoomStatDAO.java})}
+% \section{Truy vấn thống kê doanh thu phòng (\texttt{RoomStatDAO.java})}
 
-Truy vấn dùng \texttt{LEFT JOIN} + \texttt{GROUP BY}, tổng hợp trước tiền dịch vụ theo từng phòng đặt và áp dụng cùng công thức doanh thu với màn hình chi tiết:
+% Truy vấn dùng \texttt{LEFT JOIN} + \texttt{GROUP BY}, tổng hợp trước tiền dịch vụ theo từng phòng đặt và áp dụng cùng công thức doanh thu với màn hình chi tiết:
 
-\lstinputlisting[style=codeJava]{Code/RoomStatDAO.java}
+% \lstinputlisting[style=codeJava]{Code/RoomStatDAO.java}
 
-\newpage
+% \newpage
 
-\section{Lớp nền kiểm thử giao dịch (\texttt{DaoTestSupport.java})}
+% \section{Lớp nền kiểm thử giao dịch (\texttt{DaoTestSupport.java})}
 
-Lớp \texttt{DaoTestSupport} đóng gói cơ chế tự động \texttt{rollback} cho các kiểm thử ghi dữ liệu của JUnit 4:
+% Lớp \texttt{DaoTestSupport} đóng gói cơ chế tự động \texttt{rollback} cho các kiểm thử ghi dữ liệu của JUnit 4:
 
-\lstinputlisting[style=codeJava]{Code/DaoTestSupport.java}
+% \lstinputlisting[style=codeJava]{Code/DaoTestSupport.java}

@@ -44,39 +44,105 @@ Hình~\ref{fig:usecase} biểu diễn tổng quát các ca sử dụng (\textit{
 
 \begin{figure}[htbp]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-    uc/.style={ellipse, draw=blue!60!black, fill=blue!5, minimum width=4.6cm, minimum height=0.75cm, align=center, font=\scriptsize},
-    actor/.style={rectangle, draw=black!70, fill=orange!10, rounded corners=3pt, minimum width=2.4cm, minimum height=0.9cm, align=center, font=\small\bfseries},
-    ln/.style={semithick, draw=black!60}
+    uc/.style={
+        ellipse,
+        draw=blue!60!black,
+        fill=blue!5,
+        text width=3.6cm,
+        minimum height=1.15cm,
+        inner sep=2pt,
+        align=center,
+        font=\scriptsize
+    },
+    actor/.style={
+        rectangle,
+        draw=black!70,
+        fill=orange!10,
+        rounded corners=3pt,
+        minimum width=2.2cm,
+        minimum height=0.95cm,
+        align=center,
+        font=\small\bfseries
+    },
+    ln/.style={semithick, draw=black!60, rounded corners=4pt}
 ]
-    \node[draw=black!50, dashed, rounded corners=6pt, minimum width=10.4cm, minimum height=10.6cm] (sys) at (0,0) {};
-    \node[font=\small\bfseries, anchor=north] at (sys.north) {Phần mềm Quản lý Đặt phòng Khách sạn};
 
-    \node[uc] (login) at (0,4.3) {Đăng nhập / Đăng xuất};
+% Khung hệ thống (cân đối theo toàn bộ use case)
+\node[
+    draw=black!50,
+    dashed,
+    rounded corners=8pt,
+    minimum width=13.2cm,
+    minimum height=13.2cm
+] (sys) at (0,-0.3) {};
 
-    \node[uc] (hotel) at (-2.5,3.1) {Quản lý khách sạn};
-    \node[uc] (room)  at (-2.5,2.0) {Quản lý phòng \\ (tìm, thêm, sửa, xóa)};
-    \node[uc] (svc)   at (-2.5,0.8) {Quản lý danh mục dịch vụ};
-    \node[uc] (stat)  at (-2.5,-0.4) {Thống kê phòng theo doanh thu};
-    \node[uc] (stat2) at (-2.5,-1.6) {Báo cáo dịch vụ, khách hàng, \\ doanh thu theo kỳ, khách sạn};
+% Tiêu đề hệ thống
+\node[
+    font=\normalsize\bfseries,
+    anchor=north
+] at ([yshift=-0.25cm]sys.north)
+{Phần mềm Quản lý Đặt phòng Khách sạn};
 
-    \node[uc] (book)  at (2.5,3.1) {Đặt phòng (nhiều phòng)};
-    \node[uc] (cli)   at (2.5,2.0) {Tìm / thêm khách hàng};
-    \node[uc] (ci)    at (2.5,0.8) {Nhận phòng (check-in)};
-    \node[uc] (us)    at (2.5,-0.4) {Ghi nhận dịch vụ sử dụng};
-    \node[uc] (cancel)at (2.5,-1.6) {Hủy đơn đặt phòng};
-    \node[uc] (pay)   at (2.5,-2.8) {Thanh toán, lập hóa đơn};
+% Actor (căn giữa theo chiều dọc khung hệ thống)
+\node[actor] (mgr) at (-8.5,-0.3) {Quản lý};
+\node[actor] (sel) at (8.5,-0.3) {Nhân viên \\ bán hàng};
 
-    \node[actor] (mgr) at (-7.0,0.8) {Quản lý};
-    \node[actor] (sel) at (7.0,0.8) {Nhân viên \\ bán hàng};
+% Use Case dùng chung (đặt chính giữa phía trên để tránh cắt đường nối)
+\node[uc] (login) at (0,4.55)
+{Đăng nhập / Đăng xuất};
 
-    \foreach \u in {login,hotel,room,svc,stat,stat2} \draw[ln] (mgr.east) -- (\u.west);
-    \foreach \u in {login,book,cli,ci,us,cancel,pay} \draw[ln] (sel.west) -- (\u.east);
-\end{tikzpicture}
+% Use Case - Quản lý (5 mục chia đều từ y=2.75 đến y=-5.50)
+\node[uc] (hotel) at (-3.1,2.75)
+{Quản lý khách sạn};
+
+\node[uc] (room) at (-3.1,0.69)
+{Quản lý phòng \\ (tìm, thêm, sửa, xóa)};
+
+\node[uc] (svc) at (-3.1,-1.38)
+{Quản lý danh mục dịch vụ};
+
+\node[uc] (stat) at (-3.1,-3.44)
+{Thống kê phòng theo doanh thu};
+
+\node[uc] (stat2) at (-3.1,-5.50)
+{Báo cáo dịch vụ, khách hàng, \\ doanh thu theo kỳ, khách sạn};
+
+% Use Case - Nhân viên bán hàng (6 mục chia đều từ y=2.75 đến y=-5.50)
+\node[uc] (book) at (3.1,2.75)
+{Đặt phòng (nhiều phòng)};
+
+\node[uc] (cli) at (3.1,1.10)
+{Tìm / thêm khách hàng};
+
+\node[uc] (ci) at (3.1,-0.55)
+{Nhận phòng (check-in)};
+
+\node[uc] (us) at (3.1,-2.20)
+{Ghi nhận dịch vụ sử dụng};
+
+\node[uc] (cancel) at (3.1,-3.85)
+{Hủy đơn đặt phòng};
+
+\node[uc] (pay) at (3.1,-5.50)
+{Thanh toán, lập hóa đơn};
+
+% Đường kết nối - Quản lý
+\foreach \u in {login,hotel,room,svc,stat,stat2} {
+    \draw[ln] (mgr.east) -- ++(0.4,0) |- (\u.west);
+}
+
+% Đường kết nối - Nhân viên bán hàng
+\foreach \u in {login,book,cli,ci,us,cancel,pay} {
+    \draw[ln] (sel.west) -- ++(-0.4,0) |- (\u.east);
+}
+
+\end{tikzpicture}%
+}
 \caption{Sơ đồ ca sử dụng tổng quát của hệ thống}
 \label{fig:usecase}
 \end{figure}
-
 \subsection{Phân rã chi tiết các ca sử dụng chính}
 
 Theo phương pháp phân tích hướng đối tượng trong giáo trình \cite{ptit2020cnpm}, từ sơ đồ ca sử dụng tổng quát, bốn nhóm ca sử dụng trọng tâm được phân rã chi tiết với hai loại quan hệ chuẩn của UML:
@@ -91,52 +157,106 @@ Hình~\ref{fig:usecase_detail} minh họa phân rã chi tiết của bốn nhóm
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-    uc/.style={ellipse, draw=blue!60!black, fill=blue!5, minimum width=3.1cm, minimum height=0.72cm, align=center, font=\scriptsize},
-    sub/.style={ellipse, draw=teal!60!black, fill=teal!5, minimum width=2.8cm, minimum height=0.65cm, align=center, font=\scriptsize},
-    pkg/.style={rectangle, draw=black!45, dashed, rounded corners=4pt, inner sep=6pt},
+    uc/.style={
+        ellipse,
+        draw=blue!60!black,
+        fill=blue!5,
+        minimum width=3.8cm,
+        minimum height=1.1cm,
+        text width=2.6cm,
+        inner sep=1pt,
+        align=center,
+        font=\footnotesize
+    },
+    sub/.style={
+        ellipse,
+        draw=teal!60!black,
+        fill=teal!5,
+        minimum width=3.8cm,
+        minimum height=1.1cm,
+        text width=2.6cm,
+        inner sep=1pt,
+        align=center,
+        font=\footnotesize
+    },
+    pkg/.style={
+        draw=black!45,
+        dashed,
+        rounded corners=5pt
+    },
+    lbl/.style={
+        font=\scriptsize,
+        fill=white,
+        inner sep=1.5pt
+    },
     inc/.style={-{Stealth[length=2.2mm]}, dashed, semithick, draw=blue!60!black},
-    ext/.style={-{Stealth[length=2.2mm]}, dashed, semithick, draw=orange!75!black}
+    ext/.style={-{Stealth[length=2.2mm]}, dashed, semithick, draw=orange!75!black},
+    assoc/.style={semithick, draw=black!60}
 ]
-    % Group 1: Quan ly phong
+
+% ================= Group 1: Quản lý phòng =================
+\begin{scope}[shift={(0,0)}]
+    \draw[pkg] (-2.3,-2.85) rectangle (8.9,2.85);
+    \node[font=\small\bfseries, anchor=south] at (3.3,2.9) {a) Quản lý phòng};
+
     \node[uc]  (g1_main) at (0,0) {Quản lý phòng};
-    \node[sub] (g1_s)    at (4.6,1.15) {Tìm kiếm phòng};
-    \node[sub] (g1_a)    at (4.6,0.0) {Thêm / Sửa phòng};
-    \node[sub] (g1_d)    at (4.6,-1.15) {Xóa phòng};
-    \draw[inc] (g1_a.north) -- node[right, font=\tiny, fill=white, inner sep=1pt]{\textless\textless include\textgreater\textgreater} (g1_s.south);
-    \draw[inc] (g1_d.west) to[out=165,in=-165] node[left, font=\tiny, fill=white, inner sep=1pt]{\textless\textless include\textgreater\textgreater} (g1_s.west);
-    \draw[semithick, draw=black!60] (g1_main) -- (g1_a);
-    \draw[semithick, draw=black!60] (g1_main) -- (g1_d);
-    \node[pkg, fit=(g1_main)(g1_s)(g1_a)(g1_d), label={[font=\scriptsize\bfseries]above:a) Quản lý phòng}] {};
+    \node[sub] (g1_s)    at (6.0,1.95) {Tìm kiếm phòng};
+    \node[sub] (g1_a)    at (6.0,0) {Thêm / Sửa phòng};
+    \node[sub] (g1_d)    at (6.0,-1.95) {Xóa phòng};
 
-    % Group 2: Dat phong
-    \node[uc]  (g2_main) at (9.4,0) {Đặt phòng};
-    \node[sub] (g2_f)    at (14.0,1.15) {Tìm phòng trống};
-    \node[sub] (g2_c)    at (14.0,0.0) {Tìm khách hàng};
-    \node[sub] (g2_nc)   at (14.0,-1.15) {Thêm khách hàng};
-    \draw[inc] (g2_main.north east) -- node[above, sloped, font=\tiny]{\textless\textless include\textgreater\textgreater} (g2_f.west);
-    \draw[inc] (g2_main.east) -- node[above, font=\tiny]{\textless\textless include\textgreater\textgreater} (g2_c.west);
-    \draw[ext] (g2_nc.north) -- node[right, font=\tiny, fill=white, inner sep=1pt]{\textless\textless extend\textgreater\textgreater} (g2_c.south);
-    \node[pkg, fit=(g2_main)(g2_f)(g2_c)(g2_nc), label={[font=\scriptsize\bfseries]above:b) Đặt phòng}] {};
+    \draw[assoc] (g1_main.east) -- (g1_a.west);
+    \draw[assoc] (g1_main.south east) -- (g1_d.west);
 
-    % Group 3: Le tan & Thanh toan
-    \node[uc]  (g3_main) at (0,-4.2) {Xử lý đơn lễ tân};
-    \node[sub] (g3_ci)   at (4.6,-3.05) {Nhận phòng (check-in)};
-    \node[sub] (g3_us)   at (4.6,-4.2) {Ghi nhận dịch vụ};
-    \node[sub] (g3_pay)  at (4.6,-5.35) {Thanh toán / Hủy đơn};
-    \draw[inc] (g3_main.north east) -- node[above, sloped, font=\tiny]{\textless\textless include\textgreater\textgreater} (g3_ci.west);
-    \draw[ext] (g3_us.west) -- node[above, font=\tiny]{\textless\textless extend\textgreater\textgreater} (g3_main.east);
-    \draw[inc] (g3_main.south east) -- node[below, sloped, font=\tiny]{\textless\textless include\textgreater\textgreater} (g3_pay.west);
-    \node[pkg, fit=(g3_main)(g3_ci)(g3_us)(g3_pay), label={[font=\scriptsize\bfseries]above:c) Lễ tân \& Thanh toán}] {};
+    \draw[inc] (g1_a.north) -- node[midway, lbl]{\textless\textless include\textgreater\textgreater} (g1_s.south);
+    \draw[inc] (g1_d.east) .. controls +(0.95,0.35) and +(0.95,-0.35) ..
+        node[midway, sloped, lbl]{\textless\textless include\textgreater\textgreater} (g1_s.east);
+\end{scope}
 
-    % Group 4: Thong ke
-    \node[uc]  (g4_main) at (9.4,-4.2) {Xem báo cáo thống kê};
-    \node[sub] (g4_r)    at (14.0,-3.05) {Thống kê phòng};
-    \node[sub] (g4_d)    at (14.0,-4.2) {Xem chi tiết lượt thuê};
-    \node[sub] (g4_o)    at (14.0,-5.35) {Báo cáo mở rộng};
-    \draw[inc] (g4_main.north east) -- node[above, sloped, font=\tiny]{\textless\textless include\textgreater\textgreater} (g4_r.west);
-    \draw[ext] (g4_d.north) -- node[right, font=\tiny, fill=white, inner sep=1pt]{\textless\textless extend\textgreater\textgreater} (g4_r.south);
-    \draw[inc] (g4_main.south east) -- node[below, sloped, font=\tiny]{\textless\textless include\textgreater\textgreater} (g4_o.west);
-    \node[pkg, fit=(g4_main)(g4_r)(g4_d)(g4_o), label={[font=\scriptsize\bfseries]above:d) Thống kê \& Báo cáo}] {};
+% ================= Group 2: Đặt phòng =================
+\begin{scope}[shift={(12.0,0)}]
+    \draw[pkg] (-2.3,-2.85) rectangle (8.9,2.85);
+    \node[font=\small\bfseries, anchor=south] at (3.3,2.9) {b) Đặt phòng};
+
+    \node[uc]  (g2_main) at (0,0) {Đặt phòng};
+    \node[sub] (g2_f)    at (6.0,1.95) {Tìm phòng trống};
+    \node[sub] (g2_c)    at (6.0,0) {Tìm khách hàng};
+    \node[sub] (g2_nc)   at (6.0,-1.95) {Thêm khách hàng};
+
+    \draw[inc] (g2_main.north east) -- node[midway, above, sloped, font=\scriptsize]{\textless\textless include\textgreater\textgreater} (g2_f.west);
+    \draw[inc] (g2_main.east) -- node[midway, above, font=\scriptsize]{\textless\textless include\textgreater\textgreater} (g2_c.west);
+    \draw[ext] (g2_nc.north) -- node[midway, lbl]{\textless\textless extend\textgreater\textgreater} (g2_c.south);
+\end{scope}
+
+% ================= Group 3: Lễ tân & Thanh toán =================
+\begin{scope}[shift={(0,-6.9)}]
+    \draw[pkg] (-2.3,-2.85) rectangle (8.9,2.85);
+    \node[font=\small\bfseries, anchor=south] at (3.3,2.9) {c) Lễ tân \& Thanh toán};
+
+    \node[uc]  (g3_main) at (0,0) {Xử lý đơn lễ tân};
+    \node[sub] (g3_ci)   at (6.0,1.95) {Nhận phòng (check-in)};
+    \node[sub] (g3_us)   at (6.0,0) {Ghi nhận dịch vụ};
+    \node[sub] (g3_pay)  at (6.0,-1.95) {Thanh toán / Hủy đơn};
+
+    \draw[inc] (g3_main.north east) -- node[midway, above, sloped, font=\scriptsize]{\textless\textless include\textgreater\textgreater} (g3_ci.west);
+    \draw[ext] (g3_us.west) -- node[midway, above, font=\scriptsize]{\textless\textless extend\textgreater\textgreater} (g3_main.east);
+    \draw[inc] (g3_main.south east) -- node[midway, below, sloped, font=\scriptsize]{\textless\textless include\textgreater\textgreater} (g3_pay.west);
+\end{scope}
+
+% ================= Group 4: Thống kê & Báo cáo =================
+\begin{scope}[shift={(12.0,-6.9)}]
+    \draw[pkg] (-2.3,-2.85) rectangle (8.9,2.85);
+    \node[font=\small\bfseries, anchor=south] at (3.3,2.9) {d) Thống kê \& Báo cáo};
+
+    \node[uc]  (g4_main) at (0,0) {Xem báo cáo thống kê};
+    \node[sub] (g4_r)    at (6.0,1.95) {Thống kê phòng};
+    \node[sub] (g4_d)    at (6.0,0) {Xem chi tiết lượt thuê};
+    \node[sub] (g4_o)    at (6.0,-1.95) {Báo cáo mở rộng};
+
+    \draw[inc] (g4_main.north east) -- node[midway, above, sloped, font=\scriptsize]{\textless\textless include\textgreater\textgreater} (g4_r.west);
+    \draw[ext] (g4_d.north) -- node[midway, lbl]{\textless\textless extend\textgreater\textgreater} (g4_r.south);
+    \draw[inc] (g4_main.south east) -- node[midway, below, sloped, font=\scriptsize]{\textless\textless include\textgreater\textgreater} (g4_o.west);
+\end{scope}
+
 \end{tikzpicture}%
 }
 \caption{Phân rã chi tiết bốn nhóm ca sử dụng trọng tâm theo chuẩn UML}
@@ -222,28 +342,63 @@ Hình~\ref{fig:architecture} cho thấy cách các công nghệ trên được t
 
 \begin{figure}[htbp]
 \centering
+\resizebox{0.95\textwidth}{!}{%
 \begin{tikzpicture}[
-    node distance=0.9cm,
-    layer/.style={rectangle, draw=blue!60!black, fill=blue!6, rounded corners=4pt,
-                  minimum width=11cm, minimum height=1.1cm, align=center, font=\small},
-    db/.style={cylinder, shape border rotate=90, aspect=0.25, draw=green!50!black,
-               fill=green!8, minimum width=4.2cm, minimum height=1.2cm, align=center, font=\small},
-    arrow/.style={-{Stealth[length=3mm]}, thick, draw=black!75}
+    node distance=1.05cm,
+    layer/.style={
+        rectangle,
+        draw=blue!60!black,
+        fill=blue!6,
+        rounded corners=4pt,
+        text width=10.6cm,
+        minimum width=11.2cm,
+        minimum height=1.45cm,
+        inner sep=6pt,
+        align=center,
+        font=\small
+    },
+    db/.style={
+        cylinder,
+        shape border rotate=90,
+        aspect=0.22,
+        draw=green!50!black,
+        fill=green!8,
+        minimum width=5.0cm,
+        minimum height=1.45cm,
+        inner xsep=8pt,
+        inner ysep=6pt,
+        align=center,
+        font=\small
+    },
+    arrow/.style={-{Stealth[length=2.8mm]}, thick, draw=black!75},
+    lbl/.style={right=4pt, font=\footnotesize}
 ]
-    \node[layer] (view) {\textbf{Tầng Giao diện (View)}\\
+    % Các tầng chính (cố định chiều rộng & chiều cao đều nhau)
+    \node[layer] (view) {\textbf{Tầng Giao diện (View)}\\[2pt]
         \footnotesize Hiển thị màn hình, nhận thao tác người dùng, chạy tác vụ nền để không chặn giao diện};
-    \node[layer, below=of view] (service) {\textbf{Tầng Nghiệp vụ (Service)}\\
-        \footnotesize Kiểm tra quy tắc nghiệp vụ, điều phối các thao tác, trả thông báo lỗi dễ hiểu};
-    \node[layer, below=of service] (dao) {\textbf{Tầng Truy cập dữ liệu (DAO)}\\
-        \footnotesize Truy vấn tham số hóa, quản lý giao dịch và khóa dữ liệu, ánh xạ bảng $\leftrightarrow$ đối tượng};
-    \node[db, below=1.0cm of dao] (mysql) {\textbf{Cơ sở dữ liệu MySQL}\\ \footnotesize 9 bảng quan hệ};
-    \node[rectangle, draw=orange!70!black, fill=orange!8, rounded corners=4pt, minimum height=5.6cm, minimum width=1.6cm, align=center, font=\footnotesize, right=0.5cm of service]
-        (model) {\rotatebox{90}{\textbf{Tầng Thực thể (Model)} -- dùng chung}};
 
-    \draw[arrow] (view) -- node[right, font=\footnotesize]{gọi chức năng nghiệp vụ} (service);
-    \draw[arrow] (service) -- node[right, font=\footnotesize]{yêu cầu đọc/ghi dữ liệu} (dao);
-    \draw[arrow] (dao) -- node[right, font=\footnotesize]{câu truy vấn, giao dịch} (mysql);
-\end{tikzpicture}
+    \node[layer, below=of view] (service) {\textbf{Tầng Nghiệp vụ (Service)}\\[2pt]
+        \footnotesize Kiểm tra quy tắc nghiệp vụ, điều phối các thao tác, trả thông báo lỗi dễ hiểu};
+
+    \node[layer, below=of service] (dao) {\textbf{Tầng Truy cập dữ liệu (DAO)}\\[2pt]
+        \footnotesize Truy vấn tham số hóa, quản lý giao dịch và khóa dữ liệu, ánh xạ bảng $\leftrightarrow$ đối tượng};
+
+    % Cơ sở dữ liệu
+    \node[db, below=1.15cm of dao] (mysql) {\textbf{Cơ sở dữ liệu MySQL}\\[2pt]
+        \footnotesize 9 bảng quan hệ};
+
+    % Tầng Thực thể (căn khít tuyệt đối từ mép trên View đến mép dưới DAO)
+    \draw[draw=orange!70!black, fill=orange!8, rounded corners=4pt]
+        ([xshift=0.6cm]view.north east) rectangle ([xshift=2.0cm]dao.south east);
+    \node[rotate=90, align=center, font=\small]
+        at ([xshift=1.3cm]service.east) {\textbf{Tầng Thực thể (Model)} -- dùng chung};
+
+    % Các mũi tên kết nối
+    \draw[arrow] (view.south) -- node[lbl]{gọi chức năng nghiệp vụ} (service.north);
+    \draw[arrow] (service.south) -- node[lbl]{yêu cầu đọc/ghi dữ liệu} (dao.north);
+    \draw[arrow] (dao.south) -- node[lbl]{câu truy vấn, giao dịch} (mysql.north);
+\end{tikzpicture}%
+}
 \caption{Kiến trúc phân tầng của Phần mềm Quản lý Đặt phòng Khách sạn}
 \label{fig:architecture}
 \end{figure}

@@ -33,15 +33,25 @@ Theo phương pháp phân tích hướng đối tượng trong giáo trình \cit
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-    cls/.style={rectangle split, rectangle split parts=2, draw=blue!65!black, fill=blue!4,
-                rounded corners=2pt, align=left, font=\scriptsize,
-                rectangle split part align={center, left}, minimum width=3.1cm},
+    cls/.style={
+        rectangle split,
+        rectangle split parts=2,
+        rectangle split part fill={blue!12, blue!3},
+        draw=blue!65!black,
+        rounded corners=2.5pt,
+        text width=3.6cm,
+        inner xsep=5pt,
+        inner ysep=4pt,
+        align=left,
+        font=\footnotesize,
+        rectangle split part align={center, left}
+    },
     assoc/.style={semithick, draw=black!75},
-    comp/.style={{Diamond[fill=black!80]}-, semithick, draw=black!75},
-    inh/.style={-{Triangle[open, length=3mm, width=2.4mm]}, semithick, draw=blue!65!black},
-    mult/.style={font=\tiny, fill=white, inner sep=1pt}
+    comp/.style={{Diamond[fill=black!80, length=3.2mm, width=2.2mm]}-, semithick, draw=black!75},
+    inh/.style={-{Triangle[open, length=3.2mm, width=2.6mm]}, semithick, draw=blue!65!black},
+    mult/.style={font=\scriptsize, fill=white, inner sep=1.5pt}
 ]
-    % Row 1
+    % ================= Hàng 1 (y = 0) =================
     \node[cls] (hotel) at (0,0) {\textbf{Khách sạn}
         \nodepart{second}
         -- mã khách sạn \\
@@ -49,81 +59,111 @@ Theo phương pháp phân tích hướng đối tượng trong giáo trình \cit
         -- hạng sao (1--5) \\
         -- mô tả};
 
-    \node[cls] (room) at (4.6,0) {\textbf{Phòng}
+    \node[cls] (room) at (6.0,0) {\textbf{Phòng}
         \nodepart{second}
         -- mã phòng \\
         -- tên phòng, loại \\
         -- đơn giá niêm yết \\
         -- mô tả};
 
-    \node[cls] (rstat) at (9.4,0) {\textbf{Thống kê phòng}
+    \node[cls] (rstat) at (12.0,0) {\textbf{Thống kê phòng}
         \nodepart{second}
         -- tổng ngày thuê \\
         -- tổng doanh thu \\
-        -- tỷ lệ lấp đầy};
+        -- tỷ lệ lấp đầy \\
+        \phantom{--}};
 
-    % Row 2
-    \node[cls] (user) at (0,-3.4) {\textbf{Người dùng}
+    % ================= Hàng 2 (y = -4.2) =================
+    \node[cls] (user) at (0,-4.2) {\textbf{Người dùng}
         \nodepart{second}
         -- mã người dùng \\
         -- họ tên, chức vụ \\
         -- tên đăng nhập \\
         -- mật khẩu băm};
 
-    \node[cls] (booking) at (4.6,-3.4) {\textbf{Đơn đặt phòng}
+    \node[cls] (booking) at (6.0,-4.2) {\textbf{Đơn đặt phòng}
         \nodepart{second}
         -- mã đơn, ngày lập \\
         -- giảm giá cấp đơn \\
-        -- ghi chú};
+        -- ghi chú \\
+        \phantom{--}};
 
-    \node[cls] (booked) at (9.4,-3.4) {\textbf{Phòng đặt}
+    \node[cls] (booked) at (12.0,-4.2) {\textbf{Phòng đặt}
         \nodepart{second}
         -- ngày nhận, ngày trả \\
         -- giá tại thời điểm đặt \\
-        -- giảm giá, đã nhận};
+        -- giảm giá, đã nhận \\
+        \phantom{--}};
 
-    % Row 3
-    \node[cls] (bill) at (0,-6.8) {\textbf{Hóa đơn}
+    % ================= Hàng 3 (y = -8.4) =================
+    \node[cls] (bill) at (0,-8.4) {\textbf{Hóa đơn}
         \nodepart{second}
         -- mã hóa đơn \\
         -- ngày thanh toán \\
         -- số tiền, phương thức \\
         -- ghi chú};
 
-    \node[cls] (client) at (4.6,-6.8) {\textbf{Khách hàng}
+    \node[cls] (client) at (6.0,-8.4) {\textbf{Khách hàng}
         \nodepart{second}
         -- mã khách hàng \\
         -- họ tên, số giấy tờ \\
         -- điện thoại, email \\
         -- địa chỉ, ghi chú};
 
-    \node[cls] (used) at (9.4,-6.8) {\textbf{Dịch vụ đã dùng}
+    \node[cls] (used) at (12.0,-8.4) {\textbf{Dịch vụ đã dùng}
         \nodepart{second}
         -- số lượng \\
         -- đơn giá lúc dùng \\
-        -- giảm giá};
+        -- giảm giá \\
+        \phantom{--}};
 
-    \node[cls] (service) at (13.6,-6.8) {\textbf{Dịch vụ}
+    \node[cls] (service) at (18.0,-8.4) {\textbf{Dịch vụ}
         \nodepart{second}
         -- mã dịch vụ \\
         -- tên dịch vụ \\
         -- đơn vị tính \\
         -- đơn giá niêm yết};
 
-    % Relationships
-    \draw[comp] (hotel.east) -- node[mult, near start, above]{1} node[mult, near end, above]{1..*} (room.west);
+    % ================= Quan hệ =================
+    % Hàng 1
+    \draw[comp] (hotel.east) --
+        node[mult, pos=0.28, above=2pt]{1}
+        node[mult, pos=0.84, above=2pt]{1..*} (room.west);
     \draw[inh] (rstat.west) -- (room.east);
-    \draw[assoc] (room.south east) -- node[mult, pos=0.15, right]{1} node[mult, pos=0.85, right]{0..*} (booked.north west);
 
-    \draw[assoc] (user.east) -- node[mult, near start, above]{1} node[mult, near end, above]{0..*} node[mult, midway, below]{lập đơn} (booking.west);
-    \draw[comp] (booking.east) -- node[mult, near start, above]{1} node[mult, near end, above]{1..*} (booked.west);
+    % Chéo Hàng 1 -> Hàng 2
+    \draw[assoc] (room.south east) --
+        node[mult, pos=0.22, above right=0pt]{1}
+        node[mult, pos=0.78, above right=0pt]{0..*} (booked.north west);
 
-    \draw[assoc] (user.south) -- node[mult, near start, left]{1} node[mult, near end, left]{0..*} node[mult, midway, right]{thu tiền} (bill.north);
-    \draw[assoc] (booking.south west) -- node[mult, pos=0.15, left]{1} node[mult, pos=0.85, left]{0..*} (bill.north east);
-    \draw[assoc] (client.north) -- node[mult, near start, right]{1} node[mult, near end, right]{0..*} (booking.south);
+    % Hàng 2
+    \draw[assoc] (user.east) --
+        node[mult, pos=0.16, above=2pt]{1}
+        node[mult, pos=0.84, above=2pt]{0..*}
+        node[mult, midway, below=2pt]{lập đơn} (booking.west);
+    \draw[comp] (booking.east) --
+        node[mult, pos=0.28, above=2pt]{1}
+        node[mult, pos=0.84, above=2pt]{1..*} (booked.west);
 
-    \draw[comp] (booked.south) -- node[mult, near start, right]{1} node[mult, near end, right]{0..*} (used.north);
-    \draw[assoc] (service.west) -- node[mult, near start, above]{1} node[mult, near end, above]{0..*} (used.east);
+    % Hàng 2 -> Hàng 3
+    \draw[assoc] (user.south) --
+        node[mult, pos=0.18, left=2pt]{1}
+        node[mult, pos=0.82, left=2pt]{0..*}
+        node[mult, midway, right=2pt]{thu tiền} (bill.north);
+    \draw[assoc] (booking.south west) --
+        node[mult, pos=0.22, above left=0pt]{1}
+        node[mult, pos=0.78, above left=0pt]{0..*} (bill.north east);
+    \draw[assoc] (client.north) --
+        node[mult, pos=0.18, right=2pt]{1}
+        node[mult, pos=0.82, right=2pt]{0..*} (booking.south);
+    \draw[comp] (booked.south) --
+        node[mult, pos=0.30, right=2pt]{1}
+        node[mult, pos=0.82, right=2pt]{0..*} (used.north);
+
+    % Hàng 3
+    \draw[assoc] (service.west) --
+        node[mult, pos=0.16, above=2pt]{1}
+        node[mult, pos=0.84, above=2pt]{0..*} (used.east);
 \end{tikzpicture}%
 }
 \caption{Sơ đồ lớp thực thể toàn hệ thống theo chuẩn UML}

@@ -12,54 +12,87 @@ Hình~\ref{fig:ui_flow} cho thấy cách các màn hình được tổ chức. M
 
 \begin{figure}[htbp]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-    scr/.style={rectangle, draw=teal!70!black, fill=teal!6, rounded corners=3pt,
-                minimum width=2.9cm, minimum height=0.75cm, align=center, font=\scriptsize},
-    arr/.style={-{Stealth[length=2.3mm]}, semithick, draw=black!75}
+    scr/.style={
+        rectangle,
+        draw=teal!70!black,
+        fill=teal!6,
+        rounded corners=3.5pt,
+        text width=3.1cm,
+        minimum width=3.4cm,
+        minimum height=1.0cm,
+        inner xsep=4pt,
+        inner ysep=4pt,
+        align=center,
+        font=\footnotesize
+    },
+    hub/.style={
+        scr,
+        fill=teal!14,
+        font=\footnotesize\bfseries
+    },
+    arr/.style={-{Stealth[length=2.3mm]}, semithick, draw=black!75, rounded corners=4pt},
+    lbl/.style={font=\scriptsize, fill=white, inner sep=1.5pt}
 ]
-    \node[scr, font=\scriptsize\bfseries] (login) at (0,0) {Đăng nhập};
+    % ================= Hàng 0: Đăng nhập =================
+    \node[hub] (login) at (0,0) {Đăng nhập};
 
-    \node[scr, font=\scriptsize\bfseries] (mgr) at (-4.0,-1.5) {Trang chủ Quản lý};
-    \node[scr, font=\scriptsize\bfseries] (sel) at (4.0,-1.5) {Trang chủ Nhân viên};
+    % ================= Hàng 1: Trang chủ theo vai trò =================
+    \node[hub] (mgr) at (-4.7,-1.8) {Trang chủ Quản lý};
+    \node[hub] (sel) at (4.7,-1.8) {Trang chủ Nhân viên};
 
-    \node[scr] (hotel) at (-6.3,-3.0) {Quản lý khách sạn};
-    \node[scr] (mroom) at (-6.3,-4.1) {Quản lý phòng};
-    \node[scr] (eroom) at (-6.3,-5.2) {Thêm / Sửa phòng};
-    \node[scr] (msvc)  at (-6.3,-6.3) {Danh mục dịch vụ};
+    % ================= Cột 1 (x = -6.9): Quản trị danh mục =================
+    \node[scr] (hotel) at (-6.9,-4.1) {Quản lý khách sạn};
+    \node[scr] (mroom) at (-6.9,-5.6) {Quản lý phòng};
+    \node[scr] (eroom) at (-6.9,-7.1) {Thêm / Sửa phòng};
+    \node[scr] (msvc)  at (-6.9,-8.6) {Danh mục dịch vụ};
 
-    \node[scr] (sstat) at (-2.6,-3.0) {Chọn loại báo cáo};
-    \node[scr] (rstat) at (-2.6,-4.1) {Thống kê phòng};
-    \node[scr] (rdet)  at (-2.6,-5.2) {Chi tiết lượt thuê};
-    \node[scr] (gstat) at (-2.6,-6.3) {Báo cáo tổng hợp \\ (dịch vụ, khách, kỳ, KS)};
+    % ================= Cột 2 (x = -2.5): Thống kê & Báo cáo =================
+    \node[scr] (sstat) at (-2.5,-4.1) {Chọn loại báo cáo};
+    \node[scr] (rstat) at (-2.5,-5.6) {Thống kê phòng};
+    \node[scr] (rdet)  at (-2.5,-7.1) {Chi tiết lượt thuê};
+    \node[scr] (gstat) at (-2.5,-8.6) {Báo cáo tổng hợp \\ (dịch vụ, khách, kỳ, KS)};
 
-    \node[scr] (sfroom) at (2.2,-3.0) {Tìm phòng trống \\ + giỏ phòng};
-    \node[scr] (scli)   at (2.2,-4.1) {Tìm khách hàng};
-    \node[scr] (acli)   at (2.2,-5.2) {Thêm khách hàng};
-    \node[scr] (conf)   at (2.2,-6.3) {Xác nhận đặt phòng};
+    % ================= Cột 3 (x = 2.5): Quy trình đặt phòng =================
+    \node[scr] (sfroom) at (2.5,-4.1) {Tìm phòng trống \\ + giỏ phòng};
+    \node[scr] (scli)   at (2.5,-5.6) {Tìm khách hàng};
+    \node[scr] (acli)   at (2.5,-7.1) {Thêm khách hàng};
+    \node[scr] (conf)   at (2.5,-8.6) {Xác nhận đặt phòng};
 
-    \node[scr, minimum height=1.6cm] (desk) at (5.9,-4.6) {Lễ tân: \\ nhận phòng, \\ dịch vụ, hủy đơn, \\ thanh toán};
+    % ================= Cột 4 (x = 6.9): Nghiệp vụ lễ tân =================
+    \node[scr, minimum height=2.5cm] (desk) at (6.9,-4.85)
+        {Lễ tân: \\ nhận phòng, \\ dịch vụ, hủy đơn, \\ thanh toán};
 
-    \draw[arr] (login) -- node[above left, font=\tiny]{quản lý} (mgr);
-    \draw[arr] (login) -- node[above right, font=\tiny]{nhân viên} (sel);
+    % ================= Kết nối từ Đăng nhập =================
+    \draw[arr] (login.south) -- (0,-0.9) -| node[lbl, pos=0.28, above=1pt]{quản lý} (mgr.north);
+    \draw[arr] (login.south) -- (0,-0.9) -| node[lbl, pos=0.28, above=1pt]{nhân viên} (sel.north);
 
-    \draw[arr] (mgr.west) -| ([xshift=-0.3cm]hotel.west) -- (hotel.west);
-    \draw[arr] ([xshift=-0.3cm]hotel.west) |- (mroom.west);
-    \draw[arr] (mroom) -- (eroom);
-    \draw[arr] ([xshift=-0.3cm]hotel.west) |- (msvc.west);
+    % ================= Nhánh Quản lý =================
+    \draw[arr] (mgr.west) -| ([xshift=-0.55cm]hotel.west) -- (hotel.west);
+    \draw[arr] ([xshift=-0.55cm]hotel.west) |- (mroom.west);
+    \draw[arr] ([xshift=-0.55cm]mroom.west) |- (msvc.west);
+    \draw[arr] (mroom.south) -- (eroom.north);
 
-    \draw[arr] (mgr) -- (sstat);
-    \draw[arr] (sstat) -- (rstat);
-    \draw[arr] (rstat) -- (rdet);
-    \draw[arr] (sstat.east) to[out=-30,in=30] (gstat.east);
+    \draw[arr] (mgr.south) -- ++(0,-0.8) -| (sstat.north);
+    \draw[arr] (sstat.south) -- (rstat.north);
+    \draw[arr] (rstat.south) -- (rdet.north);
+    \draw[arr] (sstat.east) -- ++(0.45,0) |- (gstat.east);
 
-    \draw[arr] (sel) -- (sfroom);
-    \draw[arr] (sfroom) -- (scli);
-    \draw[arr] (scli) -- (acli);
-    \draw[arr] (acli) -- (conf);
-    \draw[arr] (scli.west) to[out=200,in=160] (conf.west);
-    \draw[arr] (sel) -- (desk);
-    \draw[arr, dashed] (mgr.north) to[out=60,in=150] node[above, font=\tiny]{giám sát} (desk.north);
-\end{tikzpicture}
+    % ================= Nhánh Nhân viên =================
+    \draw[arr] (sel.south) -- ++(0,-0.8) -| (sfroom.north);
+    \draw[arr] (sfroom.south) -- (scli.north);
+    \draw[arr] (scli.south) -- (acli.north);
+    \draw[arr] (acli.south) -- (conf.north);
+    \draw[arr] (scli.west) -- ++(-0.45,0) |- (conf.west);
+    \draw[arr] (sel.south) -- ++(0,-0.8) -| ([xshift=0.35cm]desk.north);
+
+    % ================= Nhánh Giám sát (nét đứt, đi qua hành lang riêng) =================
+    \draw[arr, dashed] ([xshift=0.6cm]mgr.south) -- ++(0,-0.4)
+        -- node[lbl, midway]{giám sát} ([xshift=-0.35cm, yshift=0.9cm]desk.north)
+        -- ([xshift=-0.35cm]desk.north);
+\end{tikzpicture}%
+}
 \caption{Sơ đồ luồng điều hướng giữa các màn hình}
 \label{fig:ui_flow}
 \end{figure}
@@ -166,43 +199,58 @@ Các ràng buộc giảm giá bảo đảm không có khoản nào âm: $0 \le g
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-    obj/.style={rectangle, draw=blue!65!black, fill=blue!6, rounded corners=2pt,
-                minimum width=2.4cm, minimum height=0.65cm, align=center, font=\scriptsize\bfseries},
+    obj/.style={
+        rectangle,
+        draw=blue!65!black,
+        fill=blue!6,
+        rounded corners=2.5pt,
+        minimum width=3.2cm,
+        minimum height=0.95cm,
+        align=center,
+        font=\footnotesize\bfseries
+    },
     msg/.style={-{Stealth[length=2.2mm]}, semithick, draw=black!80},
     ret/.style={-{Stealth[length=2.2mm]}, dashed, semithick, draw=black!65},
-    lbl/.style={font=\scriptsize, above}
+    lbl/.style={font=\scriptsize, above=2pt, fill=white, inner sep=1.5pt}
 ]
-    \node[obj] (act) at (0,0) {Quản lý};
-    \node[obj] (ui)  at (3.3,0) {Màn hình Phòng \\ (View)};
-    \node[obj] (svc) at (6.9,0) {Dịch vụ Phòng \\ (Service)};
-    \node[obj] (dao) at (10.5,0) {DAO Phòng \\ (DAO)};
-    \node[obj] (db)  at (13.9,0) {CSDL MySQL};
+    % Các đối tượng tham gia (chia đều khoảng cách 4.2cm)
+    \node[obj] (act) at (0,0)    {Quản lý};
+    \node[obj] (ui)  at (4.2,0)  {Màn hình Phòng \\ (View)};
+    \node[obj] (svc) at (8.4,0)  {Dịch vụ Phòng \\ (Service)};
+    \node[obj] (dao) at (12.6,0) {DAO Phòng \\ (DAO)};
+    \node[obj] (db)  at (16.8,0) {CSDL MySQL};
 
-    \foreach \x in {0,3.3,6.9,10.5,13.9}
-        \draw[dashed, draw=black!45] (\x,-0.35) -- (\x,-6.8);
+    % Đường sống (lifeline) kéo dài đều từ mép dưới mỗi hộp
+    \foreach \x in {0,4.2,8.4,12.6,16.8}
+        \draw[dashed, draw=black!45] (\x,-0.48) -- (\x,-11.75);
 
-    % Search flow
-    \draw[msg] (0,-0.9) -- node[lbl]{1. Nhập từ khóa, bấm Tìm} (3.3,-0.9);
-    \draw[msg] (3.3,-1.4) -- node[lbl]{2. Yêu cầu tìm phòng} (6.9,-1.4);
-    \draw[msg] (6.9,-1.9) -- node[lbl]{3. Truy vấn gần đúng} (10.5,-1.9);
-    \draw[msg] (10.5,-2.4) -- node[lbl]{4. Đọc bảng Phòng} (13.9,-2.4);
-    \draw[ret] (13.9,-2.9) -- node[lbl]{5. Danh sách bản ghi} (10.5,-2.9);
-    \draw[ret] (10.5,-3.3) -- node[lbl]{6. Danh sách đối tượng Phòng} (3.3,-3.3);
+    % ================= Luồng tìm kiếm (giãn đều 0.75cm) =================
+    \draw[msg] (0,-1.20)    -- node[lbl]{1. Nhập từ khóa, bấm Tìm} (4.2,-1.20);
+    \draw[msg] (4.2,-1.95)  -- node[lbl]{2. Yêu cầu tìm phòng} (8.4,-1.95);
+    \draw[msg] (8.4,-2.70)  -- node[lbl]{3. Truy vấn gần đúng} (12.6,-2.70);
+    \draw[msg] (12.6,-3.45) -- node[lbl]{4. Đọc bảng Phòng} (16.8,-3.45);
+    \draw[ret] (16.8,-4.20) -- node[lbl]{5. Danh sách bản ghi} (12.6,-4.20);
+    \draw[ret] (12.6,-4.95) -- node[lbl]{6. Danh sách đối tượng Phòng} (4.2,-4.95);
 
-    % Edit flow
-    \draw[msg] (0,-4.0) -- node[lbl]{7. Chọn phòng, sửa và bấm Lưu} (3.3,-4.0);
-    \draw[msg] (3.3,-4.5) -- node[lbl]{8. Yêu cầu cập nhật} (6.9,-4.5);
+    % ================= Luồng chỉnh sửa =================
+    \draw[msg] (0,-6.00)    -- node[lbl]{7. Chọn phòng, sửa và bấm Lưu} (4.2,-6.00);
+    \draw[msg] (4.2,-6.75)  -- node[lbl]{8. Yêu cầu cập nhật} (8.4,-6.75);
 
-    % Alt box
-    \draw[draw=orange!75!black, rounded corners=2pt] (-0.4,-4.85) rectangle (14.5,-6.55);
-    \node[fill=orange!15, draw=orange!75!black, anchor=north west, font=\tiny\bfseries, inner sep=2pt] at (-0.4,-4.85) {alt [Hợp lệ / Lỗi]};
-    \draw[dashed, draw=orange!75!black] (-0.4,-5.95) -- (14.5,-5.95);
+    % ================= Khung rẽ nhánh alt =================
+    \draw[draw=orange!75!black, semithick, rounded corners=2.5pt]
+        (-1.2,-7.25) rectangle (18.0,-11.35);
+    \node[fill=orange!15, draw=orange!75!black, anchor=north west,
+          font=\scriptsize\bfseries, inner sep=3pt]
+        at (-1.2,-7.25) {alt [Hợp lệ / Lỗi]};
+    \draw[dashed, draw=orange!75!black] (-1.2,-10.05) -- (18.0,-10.05);
 
-    \draw[msg] (6.9,-5.25) -- node[lbl]{9a. [Hợp lệ] Ghi cập nhật} (10.5,-5.25);
-    \draw[msg] (10.5,-5.55) -- node[lbl]{10a. Cập nhật dòng phòng} (13.9,-5.55);
-    \draw[ret] (13.9,-5.82) -- node[lbl]{11a. Thành công $\rightarrow$ báo kết quả} (3.3,-5.82);
+    % Nhánh hợp lệ
+    \draw[msg] (8.4,-8.15)  -- node[lbl]{9a. [Hợp lệ] Ghi cập nhật} (12.6,-8.15);
+    \draw[msg] (12.6,-8.90) -- node[lbl]{10a. Cập nhật dòng phòng} (16.8,-8.90);
+    \draw[ret] (16.8,-9.65) -- node[lbl]{11a. Thành công $\rightarrow$ báo kết quả} (4.2,-9.65);
 
-    \draw[ret] (6.9,-6.35) -- node[lbl]{9b. [Lỗi quy tắc] Trả thông báo lỗi} (3.3,-6.35);
+    % Nhánh lỗi
+    \draw[ret] (8.4,-10.90) -- node[lbl]{9b. [Lỗi quy tắc] Trả thông báo lỗi} (4.2,-10.90);
 \end{tikzpicture}%
 }
 \caption{Sơ đồ tuần tự chức năng Tìm kiếm và Sửa thông tin phòng}
@@ -222,43 +270,56 @@ Các ràng buộc giảm giá bảo đảm không có khoản nào âm: $0 \le g
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-    obj/.style={rectangle, draw=blue!65!black, fill=blue!6, rounded corners=2pt,
-                minimum width=2.4cm, minimum height=0.65cm, align=center, font=\scriptsize\bfseries},
+    obj/.style={
+        rectangle,
+        draw=blue!65!black,
+        fill=blue!6,
+        rounded corners=2.5pt,
+        minimum width=3.1cm,
+        minimum height=0.92cm,
+        align=center,
+        font=\footnotesize\bfseries
+    },
     msg/.style={-{Stealth[length=2.2mm]}, semithick, draw=black!80},
     ret/.style={-{Stealth[length=2.2mm]}, dashed, semithick, draw=black!65},
-    lbl/.style={font=\scriptsize, above}
+    lbl/.style={font=\scriptsize, above=2pt, fill=white, inner sep=1.5pt}
 ]
-    \node[obj] (act) at (0,0) {Quản lý};
-    \node[obj] (ui)  at (3.3,0) {Màn hình Phòng \\ (View)};
-    \node[obj] (svc) at (6.9,0) {Dịch vụ Phòng \\ (Service)};
-    \node[obj] (dao) at (10.5,0) {DAO Phòng \\ (DAO)};
-    \node[obj] (db)  at (13.9,0) {CSDL MySQL};
+    % 5 đối tượng đặt đều nhau (bước cột 4.1cm)
+    \node[obj] (act) at (0,0)    {Quản lý};
+    \node[obj] (ui)  at (4.1,0)  {Màn hình Phòng \\ (View)};
+    \node[obj] (svc) at (8.2,0)  {Dịch vụ Phòng \\ (Service)};
+    \node[obj] (dao) at (12.3,0) {DAO Phòng \\ (DAO)};
+    \node[obj] (db)  at (16.4,0) {CSDL MySQL};
 
-    \foreach \x in {0,3.3,6.9,10.5,13.9}
-        \draw[dashed, draw=black!45] (\x,-0.35) -- (\x,-7.85);
+    % Đường sống bắt đầu đúng từ mép dưới từng hộp
+    \foreach \n in {act,ui,svc,dao,db}
+        \draw[dashed, draw=black!45] (\n.south) -- (\n.south |- 0,-10.60);
 
-    % Search flow
-    \draw[msg] (0,-1.05) -- node[lbl]{1. Nhập từ khóa, bấm Tìm} (3.3,-1.05);
-    \draw[msg] (3.3,-1.55) -- node[lbl]{2. Yêu cầu tìm phòng} (6.9,-1.55);
-    \draw[msg] (6.9,-2.05) -- node[lbl]{3. Truy vấn gần đúng} (10.5,-2.05);
-    \draw[msg] (10.5,-2.55) -- node[lbl]{4. Đọc bảng Phòng} (13.9,-2.55);
-    \draw[ret] (13.9,-3.05) -- node[lbl]{5. Danh sách bản ghi} (10.5,-3.05);
-    \draw[ret] (10.5,-3.55) -- node[lbl]{6. Danh sách đối tượng Phòng} (3.3,-3.55);
+    % Luồng tìm kiếm (giãn đều 0.68cm)
+    \draw[msg] (0,-1.15)    -- node[lbl]{1. Nhập từ khóa, bấm Tìm} (4.1,-1.15);
+    \draw[msg] (4.1,-1.83)  -- node[lbl]{2. Yêu cầu tìm phòng} (8.2,-1.83);
+    \draw[msg] (8.2,-2.51)  -- node[lbl]{3. Truy vấn gần đúng} (12.3,-2.51);
+    \draw[msg] (12.3,-3.19) -- node[lbl]{4. Đọc bảng Phòng} (16.4,-3.19);
+    \draw[ret] (16.4,-3.87) -- node[lbl]{5. Danh sách bản ghi} (12.3,-3.87);
+    \draw[ret] (12.3,-4.55) -- node[lbl]{6. Danh sách đối tượng Phòng} (4.1,-4.55);
 
-    % Edit flow
-    \draw[msg] (0,-4.2) -- node[lbl]{7. Chọn phòng, sửa và bấm Lưu} (3.3,-4.2);
-    \draw[msg] (3.3,-4.7) -- node[lbl]{8. Yêu cầu cập nhật} (6.9,-4.7);
+    % Luồng chỉnh sửa
+    \draw[msg] (0,-5.45)    -- node[lbl]{7. Chọn phòng, sửa và bấm Lưu} (4.1,-5.45);
+    \draw[msg] (4.1,-6.13)  -- node[lbl]{8. Yêu cầu cập nhật} (8.2,-6.13);
 
-    % Alt box
-    \draw[draw=orange!75!black, rounded corners=2pt] (-0.4,-5.05) rectangle (14.5,-7.6);
-    \node[fill=orange!15, draw=orange!75!black, anchor=north west, font=\tiny\bfseries, inner sep=2pt] at (-0.4,-5.05) {alt [Hợp lệ / Lỗi]};
-    \draw[dashed, draw=orange!75!black] (-0.4,-6.8) -- (14.5,-6.8);
+    % Khung alt đối xứng hai bên
+    \draw[draw=orange!75!black, semithick, rounded corners=2.5pt]
+        (-1.35,-6.55) rectangle (17.75,-10.20);
+    \node[fill=orange!15, draw=orange!75!black, anchor=north west,
+          font=\scriptsize\bfseries, inner sep=3pt]
+        at (-1.35,-6.55) {alt [Hợp lệ / Lỗi]};
+    \draw[dashed, draw=orange!75!black] (-1.35,-9.12) -- (17.75,-9.12);
 
-    \draw[msg] (6.9,-5.55) -- node[lbl]{9a. [Hợp lệ] Ghi cập nhật} (10.5,-5.55);
-    \draw[msg] (10.5,-6.05) -- node[lbl]{10a. Cập nhật dòng phòng} (13.9,-6.05);
-    \draw[ret] (13.9,-6.55) -- node[lbl]{11a. Thành công $\rightarrow$ báo kết quả} (3.3,-6.55);
+    \draw[msg] (8.2,-7.40)  -- node[lbl]{9a. [Hợp lệ] Ghi cập nhật} (12.3,-7.40);
+    \draw[msg] (12.3,-8.08) -- node[lbl]{10a. Cập nhật dòng phòng} (16.4,-8.08);
+    \draw[ret] (16.4,-8.76) -- node[lbl]{11a. Thành công $\rightarrow$ báo kết quả} (4.1,-8.76);
 
-    \draw[ret] (6.9,-7.35) -- node[lbl]{9b. [Lỗi quy tắc] Trả thông báo lỗi} (3.3,-7.35);
+    \draw[ret] (8.2,-9.85)  -- node[lbl]{9b. [Lỗi quy tắc] Trả thông báo lỗi} (4.1,-9.85);
 \end{tikzpicture}%
 }
 \caption{Sơ đồ tuần tự chức năng Tìm kiếm và Sửa thông tin phòng}
@@ -306,41 +367,59 @@ Hình~\ref{fig:seq_booking} mô tả sơ đồ tuần tự chi tiết cho luồn
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-    obj/.style={rectangle, draw=blue!65!black, fill=blue!6, rounded corners=2pt,
-                minimum width=2.3cm, minimum height=0.65cm, align=center, font=\scriptsize\bfseries},
+    obj/.style={
+        rectangle,
+        draw=blue!65!black,
+        fill=blue!6,
+        rounded corners=2.5pt,
+        minimum width=3.4cm,
+        minimum height=0.95cm,
+        align=center,
+        font=\footnotesize\bfseries
+    },
     msg/.style={-{Stealth[length=2.2mm]}, semithick, draw=black!80},
     ret/.style={-{Stealth[length=2.2mm]}, dashed, semithick, draw=black!65},
-    lbl/.style={font=\scriptsize, above}
+    lbl/.style={font=\scriptsize, above=2pt, fill=white, inner sep=1.5pt}
 ]
-    \node[obj] (act) at (0,0) {Nhân viên};
-    \node[obj] (ui)  at (3.1,0) {Màn hình Đặt phòng \\ (View)};
-    \node[obj] (svc) at (6.6,0) {Dịch vụ Đặt phòng \\ (Service)};
-    \node[obj] (dao) at (10.3,0) {DAO Đặt phòng \\ (DAO)};
-    \node[obj] (db)  at (13.9,0) {CSDL MySQL};
+    % 5 đối tượng đặt đều nhau (bước cột 4.5cm)
+    \node[obj] (act) at (0,0)    {Nhân viên};
+    \node[obj] (ui)  at (4.5,0)  {Màn hình Đặt phòng \\ (View)};
+    \node[obj] (svc) at (9.0,0)  {Dịch vụ Đặt phòng \\ (Service)};
+    \node[obj] (dao) at (13.5,0) {DAO Đặt phòng \\ (DAO)};
+    \node[obj] (db)  at (18.0,0) {CSDL MySQL};
 
-    \foreach \x in {0,3.1,6.6,10.3,13.9}
-        \draw[dashed, draw=black!45] (\x,-0.35) -- (\x,-7.8);
+    % Đường sống bắt đầu đúng từ mép dưới từng hộp
+    \foreach \n in {act,ui,svc,dao,db}
+        \draw[dashed, draw=black!45] (\n.south) -- (\n.south |- 0,-11.85);
 
-    \draw[msg] (0,-0.85) -- node[lbl]{1. Chọn ngày nhận/trả} (3.1,-0.85);
-    \draw[msg] (3.1,-1.35) -- node[lbl]{2. Tìm phòng trống} (6.6,-1.35);
-    \draw[msg] (6.6,-1.85) -- node[lbl]{3. Lọc phòng không chồng lấn} (13.9,-1.85);
-    \draw[ret] (13.9,-2.35) -- node[lbl]{4. Danh sách phòng trống} (3.1,-2.35);
+    % ================= Luồng tìm phòng trống (bước dọc 0.72cm) =================
+    \draw[msg] (0,-1.20)    -- node[lbl]{1. Chọn ngày nhận/trả} (4.5,-1.20);
+    \draw[msg] (4.5,-1.92)  -- node[lbl]{2. Tìm phòng trống} (9.0,-1.92);
+    \draw[msg] (9.0,-2.64)  -- node[lbl]{3. Lọc phòng không chồng lấn} (18.0,-2.64);
+    \draw[ret] (18.0,-3.36) -- node[lbl]{4. Danh sách phòng trống} (4.5,-3.36);
 
-    \draw[msg] (0,-3.0) -- node[lbl]{5. Thêm vào giỏ, chọn khách, bấm Lưu} (3.1,-3.0);
-    \draw[msg] (3.1,-3.5) -- node[lbl]{6. Xác thực và lưu đơn} (6.6,-3.5);
-    \draw[msg] (6.6,-4.0) -- node[lbl]{7. Mở giao dịch} (10.3,-4.0);
-    \draw[msg] (10.3,-4.5) -- node[lbl]{8. Khóa các phòng theo mã tăng dần} (13.9,-4.5);
-    \draw[msg] (10.3,-5.0) -- node[lbl]{9. Kiểm tra lại xung đột lịch} (13.9,-5.0);
+    % ================= Luồng tạo đơn & khóa phòng =================
+    \draw[msg] (0,-4.30)    -- node[lbl]{5. Thêm vào giỏ, chọn khách, bấm Lưu} (4.5,-4.30);
+    \draw[msg] (4.5,-5.02)  -- node[lbl]{6. Xác thực và lưu đơn} (9.0,-5.02);
+    \draw[msg] (9.0,-5.74)  -- node[lbl]{7. Mở giao dịch} (13.5,-5.74);
+    \draw[msg] (13.5,-6.46) -- node[lbl]{8. Khóa các phòng theo mã tăng dần} (18.0,-6.46);
+    \draw[msg] (13.5,-7.18) -- node[lbl]{9. Kiểm tra lại xung đột lịch} (18.0,-7.18);
 
-    \draw[draw=orange!75!black, rounded corners=2pt] (-0.4,-5.35) rectangle (14.5,-7.55);
-    \node[fill=orange!15, draw=orange!75!black, anchor=north west, font=\tiny\bfseries, inner sep=2pt] at (-0.4,-5.35) {alt [Còn trống hết / Đã có phòng bị đặt]};
-    \draw[dashed, draw=orange!75!black] (-0.4,-6.65) -- (14.5,-6.65);
+    % ================= Khung alt đối xứng hai bên =================
+    \draw[draw=orange!75!black, semithick, rounded corners=2.5pt]
+        (-1.5,-7.65) rectangle (19.5,-11.45);
+    \node[fill=orange!15, draw=orange!75!black, anchor=north west,
+          font=\scriptsize\bfseries, inner sep=3pt]
+        at (-1.5,-7.65) {alt [Còn trống hết / Đã có phòng bị đặt]};
+    \draw[dashed, draw=orange!75!black] (-1.5,-9.65) -- (19.5,-9.65);
 
-    \draw[msg] (10.3,-5.8) -- node[lbl]{10a. Ghi Đơn + các Phòng đặt, Commit} (13.9,-5.8);
-    \draw[ret] (13.9,-6.35) -- node[lbl]{11a. Thành công $\rightarrow$ thông báo \& về Trang chủ} (3.1,-6.35);
+    % Nhánh thành công
+    \draw[msg] (13.5,-8.55) -- node[lbl]{10a. Ghi Đơn + các Phòng đặt, Commit} (18.0,-8.55);
+    \draw[ret] (18.0,-9.27) -- node[lbl]{11a. Thành công $\rightarrow$ thông báo \& về Trang chủ} (4.5,-9.27);
 
-    \draw[msg] (10.3,-7.05) -- node[lbl]{10b. Rollback toàn bộ giao dịch} (13.9,-7.05);
-    \draw[ret] (10.3,-7.4) -- node[lbl]{11b. Báo lỗi phòng không còn trống} (3.1,-7.4);
+    % Nhánh xung đột
+    \draw[msg] (13.5,-10.35) -- node[lbl]{10b. Rollback toàn bộ giao dịch} (18.0,-10.35);
+    \draw[ret] (13.5,-11.07) -- node[lbl]{11b. Báo lỗi phòng không còn trống} (4.5,-11.07);
 \end{tikzpicture}%
 }
 \caption{Sơ đồ tuần tự chức năng Đặt phòng nhiều phòng có giao dịch và khóa}
@@ -394,52 +473,60 @@ Kết quả tìm phòng trống chỉ đúng \textit{tại thời điểm tìm};
 \begin{figure}[htbp]
 \centering
 \begin{tikzpicture}[
-    node distance=0.55cm,
+    node distance=0.8cm,
     process/.style={
         rectangle,
         draw=blue!60!black,
         fill=blue!5,
-        rounded corners=3pt,
-        minimum width=6.4cm,
-        minimum height=0.7cm,
+        rounded corners=3.5pt,
+        text width=6.4cm,
+        minimum width=6.8cm,
+        minimum height=0.9cm,
+        inner xsep=6pt,
+        inner ysep=5pt,
         align=center,
         font=\footnotesize
     },
     dec/.style={
         diamond,
-        draw=orange!70!black,
+        draw=orange!75!black,
         fill=orange!8,
-        aspect=2.6,
+        aspect=3.0,
+        minimum width=4.5cm,
+        minimum height=1.25cm,
         inner sep=1pt,
         align=center,
-        font=\footnotesize
+        font=\footnotesize\bfseries
+    },
+    term/.style={
+        rectangle,
+        rounded corners=10pt,
+        minimum width=3.8cm,
+        minimum height=0.85cm,
+        align=center,
+        font=\footnotesize\bfseries
     },
     endok/.style={
-        rectangle,
-        draw=green!50!black,
-        fill=green!10,
-        rounded corners=6pt,
-        minimum width=3cm,
-        minimum height=0.7cm,
-        align=center,
-        font=\footnotesize
+        term,
+        draw=green!55!black,
+        fill=green!10
     },
     endko/.style={
-        rectangle,
-        draw=red!60!black,
-        fill=red!8,
-        rounded corners=6pt,
-        minimum width=3cm,
-        minimum height=0.7cm,
-        align=center,
-        font=\footnotesize
+        term,
+        draw=red!65!black,
+        fill=red!8
     },
     arr/.style={
-        -{Stealth[length=2.3mm]},
-        semithick
-    }
+        -{Stealth[length=2.4mm]},
+        semithick,
+        draw=black!75,
+        rounded corners=5pt
+    },
+    lbl/.style={font=\scriptsize}
 ]
-    \node[dec] (valid) {Dữ liệu hợp lệ?};
+    % ================= Luồng chính (cột x = 0) =================
+    \node[dec] (valid)
+        {Dữ liệu hợp lệ?};
 
     \node[process, below=of valid] (begin)
         {Bắt đầu giao dịch / đặt điểm lưu};
@@ -456,30 +543,25 @@ Kết quả tìm phòng trống chỉ đúng \textit{tại thời điểm tìm};
     \node[endok, below=of insert] (commit)
         {Xác nhận (commit)};
 
-    \node[endko, right=1.6cm of free] (rollback)
-        {Hoàn tác (rollback)};
+    % ================= Nhánh lỗi (căn thẳng hàng theo cột x = 6.2) =================
+    \coordinate (colR) at (6.2,0);
 
-    \node[endko, right=1.6cm of valid] (reject)
+    \node[endko] (reject) at (colR |- valid)
         {Từ chối ngay};
 
-    \draw[arr] (valid) -- node[right, font=\scriptsize]{có} (begin);
+    \node[endko] (rollback) at (colR |- free)
+        {Hoàn tác (rollback)};
 
-    \draw[arr] (valid) -- node[above, font=\scriptsize]{không} (reject);
-
-    \draw[arr] (begin) -- (lock);
-
-    \draw[arr] (lock) -- (free);
-
-    \draw[arr] (free) -- node[right, font=\scriptsize]{có} (insert);
-
-    \draw[arr] (free) -- node[above, font=\scriptsize]{không} (rollback);
-
-    \draw[arr] (insert) -- node[right, font=\scriptsize]{thành công} (commit);
-
-    \draw[arr] (insert.east) -| node[near start, below, font=\scriptsize]{lỗi} (rollback.south);
-
+    % ================= Các mũi tên điều hướng =================
+    \draw[arr] (valid.south)  -- node[lbl, midway, right=3pt]{có} (begin.north);
+    \draw[arr] (valid.east)   -- node[lbl, midway, above=2pt]{không} (reject.west);
+    \draw[arr] (begin.south)  -- (lock.north);
+    \draw[arr] (lock.south)   -- (free.north);
+    \draw[arr] (free.south)   -- node[lbl, midway, right=3pt]{có} (insert.north);
+    \draw[arr] (free.east)    -- node[lbl, midway, above=2pt]{không} (rollback.west);
+    \draw[arr] (insert.south) -- node[lbl, midway, right=3pt]{thành công} (commit.north);
+    \draw[arr] (insert.east)  -| node[lbl, pos=0.25, above=2pt]{lỗi} (rollback.south);
 \end{tikzpicture}
-
 \caption{Giao thức lưu đơn đặt phòng trong một giao dịch}
 \label{fig:booking_protocol}
 \end{figure}
@@ -530,23 +612,66 @@ Hình~\ref{fig:booking_state} biểu diễn vòng đời của một đơn đặ
 
 \begin{figure}[htbp]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-    st/.style={rectangle, draw=blue!60!black, fill=blue!6, rounded corners=8pt, minimum width=2.8cm, minimum height=0.85cm, align=center, font=\footnotesize},
-    arr/.style={-{Stealth[length=2.3mm]}, semithick},
+    st/.style={
+        rectangle,
+        draw=blue!60!black,
+        fill=blue!6,
+        rounded corners=8pt,
+        text width=2.8cm,
+        minimum width=3.1cm,
+        minimum height=1.05cm,
+        inner xsep=4pt,
+        inner ysep=4pt,
+        align=center,
+        font=\footnotesize\bfseries
+    },
+    st_ok/.style={
+        st,
+        draw=green!55!black,
+        fill=green!10
+    },
+    st_ko/.style={
+        st,
+        draw=red!60!black,
+        fill=red!8
+    },
+    arr/.style={-{Stealth[length=2.3mm]}, semithick, draw=black!75},
     lbl/.style={font=\scriptsize, align=center}
 ]
-    \node[circle, fill=black, inner sep=2.5pt] (start) at (0,0) {};
-    \node[st] (pending) at (2.8,0) {Chờ nhận phòng};
-    \node[st] (checked) at (7.0,0) {Đã nhận phòng};
-    \node[st] (paid) at (11.0,0) {Đã thanh toán};
-    \node[st, fill=red!8, draw=red!60!black] (cancel) at (2.8,-2.2) {Đã hủy \\ (xóa khỏi hệ thống)};
+    % Trạng thái khởi đầu
+    \node[circle, fill=black!85, inner sep=3pt] (start) at (0,0) {};
 
-    \draw[arr] (start) -- node[above, lbl]{lập đơn} (pending);
-    \draw[arr] (pending) -- node[above, lbl]{nhận phòng \\ (một hoặc tất cả)} (checked);
-    \draw[arr] (checked) -- node[above, lbl]{tổng thu \\ $\ge$ tổng tiền} (paid);
-    \draw[arr] (pending) -- node[right, lbl]{hủy đơn} (cancel);
-    \draw[arr] (checked) to[loop below, looseness=4] node[below, lbl]{thêm/gỡ dịch vụ, \\ thu tiền một phần} (checked);
-\end{tikzpicture}
+    % Hàng trạng thái chính (chia đều bước 5.4cm giữa các trạng thái)
+    \node[st]    (pending) at (3.2,0)  {Chờ nhận phòng};
+    \node[st]    (checked) at (8.6,0)  {Đã nhận phòng};
+    \node[st_ok] (paid)    at (14.0,0) {Đã thanh toán};
+
+    % Trạng thái hủy (căn thẳng cột với Chờ nhận phòng)
+    \node[st_ko] (cancel)  at (3.2,-2.6)
+        {Đã hủy \\ \normalfont\scriptsize (xóa khỏi hệ thống)};
+
+    % Các chuyển trạng thái chính
+    \draw[arr] (start.east) --
+        node[lbl, above=3pt]{lập đơn} (pending.west);
+
+    \draw[arr] (pending.east) --
+        node[lbl, above=3pt]{nhận phòng \\ (một hoặc tất cả)} (checked.west);
+
+    \draw[arr] (checked.east) --
+        node[lbl, above=3pt]{tổng thu \\ $\ge$ tổng tiền} (paid.west);
+
+    \draw[arr] (pending.south) --
+        node[lbl, right=4pt]{hủy đơn} (cancel.north);
+
+    % Vòng tự chuyển trạng thái (uốn cong đối xứng từ đáy khối)
+    \draw[arr] ([xshift=-0.55cm]checked.south)
+        .. controls +(0,-1.15) and +(0,-1.15) ..
+        node[lbl, below=3pt]{thêm/gỡ dịch vụ, \\ thu tiền một phần}
+        ([xshift=0.55cm]checked.south);
+\end{tikzpicture}%
+}
 \caption{Máy trạng thái của một đơn đặt phòng}
 \label{fig:booking_state}
 \end{figure}
@@ -609,42 +734,86 @@ Hình~\ref{fig:act_frontdesk} trình bày sơ đồ hoạt động tổng hợp 
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-    node distance=0.55cm and 0.9cm,
-    act/.style={rectangle, draw=blue!65!black, fill=blue!5, rounded corners=6pt,
-                minimum width=3.1cm, minimum height=0.68cm, align=center, font=\scriptsize},
-    dec/.style={diamond, draw=orange!75!black, fill=orange!8, aspect=2.3, inner sep=1pt,
-                align=center, font=\scriptsize},
-    arr/.style={-{Stealth[length=2.2mm]}, semithick, draw=black!75},
-    lbl/.style={font=\tiny, fill=white, inner sep=1pt}
+    act/.style={
+        rectangle,
+        draw=blue!65!black,
+        fill=blue!5,
+        rounded corners=6pt,
+        text width=3.2cm,
+        minimum width=3.5cm,
+        minimum height=1.1cm,
+        inner xsep=4pt,
+        inner ysep=4pt,
+        align=center,
+        font=\footnotesize
+    },
+    act_ok/.style={
+        act,
+        draw=green!55!black,
+        fill=green!10,
+        font=\footnotesize\bfseries
+    },
+    act_ko/.style={
+        act,
+        draw=red!60!black,
+        fill=red!8,
+        font=\footnotesize\bfseries
+    },
+    dec/.style={
+        diamond,
+        draw=orange!75!black,
+        fill=orange!8,
+        aspect=2.4,
+        minimum width=3.0cm,
+        minimum height=1.25cm,
+        inner sep=1pt,
+        align=center,
+        font=\footnotesize\bfseries
+    },
+    arr/.style={-{Stealth[length=2.3mm]}, semithick, draw=black!75, rounded corners=5pt},
+    lbl/.style={font=\scriptsize, fill=white, inner sep=1.5pt}
 ]
-    \node[circle, fill=black, inner sep=2.5pt] (s) at (0,0) {};
-    \node[act, right=0.6cm of s] (find) {Tìm \& chọn đơn};
-    \node[dec, right=0.8cm of find] (op) {Thao tác?};
+    % ================= Hàng giữa (y = 0) =================
+    \node[circle, fill=black!85, inner sep=3pt] (s) at (0,0) {};
+    \node[act] (find) at (2.6,0)  {Tìm \& chọn đơn};
+    \node[dec] (op)   at (6.7,0)  {Thao tác?};
+    \node[act] (svc)  at (11.6,0) {Thêm / gỡ dịch vụ \\ (phòng đã nhận)};
 
-    \node[act, above right=0.85cm and 0.9cm of op] (ci) {Nhận phòng \\ (cập nhật có điều kiện)};
-    \node[act, right=1.0cm of op] (svc) {Thêm / gỡ dịch vụ \\ (phòng đã nhận)};
-    \node[act, below right=0.85cm and 0.9cm of op] (can) {Khóa \& kiểm tra \\ chưa nhận, chưa thu};
+    % ================= Hàng trên (y = 2.1) =================
+    \node[act]    (ci)   at (11.6,2.1) {Nhận phòng \\ (cập nhật có điều kiện)};
+    \node[act]    (bill) at (16.5,2.1) {Xem bảng kê \\ \& lập hóa đơn};
+    \node[dec]    (paid) at (20.8,2.1) {$P_B \ge T_B$?};
+    \node[act_ok] (done) at (25.4,2.1) {Đơn: Đã thanh toán};
+    \node[circle, draw=black!85, double, double distance=1.5pt,
+          fill=black!85, inner sep=2pt] (e1) at (28.4,2.1) {};
 
-    \node[act, right=0.9cm of ci] (bill) {Xem bảng kê \\ \& lập hóa đơn};
-    \node[dec, right=0.8cm of bill] (paid) {$P_B \ge T_B$?};
-    \node[act, fill=green!10, draw=green!55!black, right=0.8cm of paid] (done) {Đơn: Đã thanh toán};
-    \node[act, fill=red!8, draw=red!60!black, right=0.9cm of can] (del) {Xóa con $\rightarrow$ cha \\ (Hủy đơn)};
+    % ================= Hàng dưới (y = -2.1) =================
+    \node[act]    (can) at (11.6,-2.1) {Khóa \& kiểm tra \\ chưa nhận, chưa thu};
+    \node[act_ko] (del) at (16.5,-2.1) {Xóa con $\rightarrow$ cha \\ \normalfont\footnotesize (Hủy đơn)};
 
-    \node[circle, draw=black, double, inner sep=2.5pt, right=0.6cm of done] (e1) {};
+    % ================= Các đường luồng =================
+    \draw[arr] (s.east)    -- (find.west);
+    \draw[arr] (find.east) -- (op.west);
 
-    \draw[arr] (s) -- (find);
-    \draw[arr] (find) -- (op);
-    \draw[arr] (op.north) |- node[lbl, near end]{nhận phòng} (ci.west);
-    \draw[arr] (op.east) -- node[lbl, above]{dịch vụ} (svc.west);
-    \draw[arr] (op.south) |- node[lbl, near end]{hủy đơn} (can.west);
+    % 3 nhánh từ Thao tác?
+    \draw[arr] (op.north) |- node[lbl, pos=0.75]{nhận phòng} (ci.west);
+    \draw[arr] (op.east)  -- node[lbl, above=2pt]{dịch vụ} (svc.west);
+    \draw[arr] (op.south) |- node[lbl, pos=0.75]{hủy đơn} (can.west);
 
-    \draw[arr] (ci) -- (bill);
-    \draw[arr] (svc.north) |- (bill.south west);
-    \draw[arr] (bill) -- (paid);
-    \draw[arr] (paid) -- node[lbl, above]{có} (done);
-    \draw[arr] (paid.south) |- node[lbl, near start]{chưa đủ} ([yshift=-0.45cm]bill.south) -- (bill.south);
-    \draw[arr] (done) -- (e1);
-    \draw[arr] (can) -- node[lbl, above]{hợp lệ} (del);
+    % Luồng Nhận phòng & Dịch vụ -> Lập hóa đơn -> Thanh toán
+    \draw[arr] (ci.east)   -- (bill.west);
+    \draw[arr] (svc.east)  -| ([xshift=-0.5cm]bill.south);
+    \draw[arr] (bill.east) -- (paid.west);
+    \draw[arr] (paid.east) -- node[lbl, above=2pt]{có} (done.west);
+    \draw[arr] (done.east) -- (e1.west);
+
+    % Vòng lặp thanh toán chưa đủ (tách biệt hoàn toàn với nhánh dịch vụ)
+    \draw[arr] (paid.south) -- (20.8,0.65)
+        -- node[lbl, midway]{chưa đủ} (17.0,0.65)
+        -- ([xshift=0.5cm]bill.south);
+
+    % Luồng Hủy đơn -> Kết thúc
+    \draw[arr] (can.east) -- node[lbl, above=2pt]{hợp lệ} (del.west);
     \draw[arr] (del.east) -| (e1.south);
 \end{tikzpicture}%
 }
@@ -656,33 +825,47 @@ Hình~\ref{fig:act_frontdesk} trình bày sơ đồ hoạt động tổng hợp 
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-    obj/.style={rectangle, draw=blue!65!black, fill=blue!6, rounded corners=2pt,
-                minimum width=2.4cm, minimum height=0.65cm, align=center, font=\scriptsize\bfseries},
+    obj/.style={
+        rectangle,
+        draw=blue!65!black,
+        fill=blue!6,
+        rounded corners=2.5pt,
+        minimum width=3.6cm,
+        minimum height=1.0cm,
+        inner xsep=4pt,
+        align=center,
+        font=\footnotesize\bfseries
+    },
     msg/.style={-{Stealth[length=2.2mm]}, semithick, draw=black!80},
     ret/.style={-{Stealth[length=2.2mm]}, dashed, semithick, draw=black!65},
-    lbl/.style={font=\scriptsize, above}
+    lbl/.style={font=\scriptsize, above=2pt, fill=white, inner sep=1.5pt, align=center}
 ]
-    \node[obj] (act) at (0,0) {Lễ tân};
-    \node[obj] (ui)  at (3.3,0) {Màn hình Lễ tân \\ (View)};
-    \node[obj] (svc) at (6.9,0) {Dịch vụ Đơn / Hóa đơn \\ (Service)};
-    \node[obj] (dao) at (10.5,0) {DAO Đơn / Hóa đơn \\ (DAO)};
-    \node[obj] (db)  at (13.9,0) {CSDL MySQL};
+    % 5 đối tượng đặt đều nhau (bước cột 4.5cm)
+    \node[obj] (act) at (0,0)    {Lễ tân};
+    \node[obj] (ui)  at (4.5,0)  {Màn hình Lễ tân \\ (View)};
+    \node[obj] (svc) at (9.0,0)  {Dịch vụ Đơn / Hóa đơn \\ (Service)};
+    \node[obj] (dao) at (13.5,0) {DAO Đơn / Hóa đơn \\ (DAO)};
+    \node[obj] (db)  at (18.0,0) {CSDL MySQL};
 
-    \foreach \x in {0,3.3,6.9,10.5,13.9}
-        \draw[dashed, draw=black!45] (\x,-0.35) -- (\x,-6.4);
+    % Đường sống bắt đầu đúng từ mép dưới từng hộp
+    \foreach \n in {act,ui,svc,dao,db}
+        \draw[dashed, draw=black!45] (\n.south) -- (\n.south |- 0,-9.30);
 
-    \draw[msg] (0,-0.9) -- node[lbl]{1. Chọn đơn, bấm Nhận phòng} (3.3,-0.9);
-    \draw[msg] (3.3,-1.4) -- node[lbl]{2. Yêu cầu check-in} (6.9,-1.4);
-    \draw[msg] (6.9,-1.9) -- node[lbl]{3. Cập nhật cờ đã nhận có điều kiện} (13.9,-1.9);
-    \draw[ret] (13.9,-2.4) -- node[lbl]{4. Cập nhật trạng thái ``Đã nhận phòng''} (3.3,-2.4);
+    % ================= Giai đoạn 1: Nhận phòng (bước dọc 0.75cm) =================
+    \draw[msg] (0,-1.25)    -- node[lbl]{1. Chọn đơn, bấm Nhận phòng} (4.5,-1.25);
+    \draw[msg] (4.5,-2.00)  -- node[lbl]{2. Yêu cầu check-in} (9.0,-2.00);
+    \draw[msg] (9.0,-2.75)  -- node[lbl]{3. Cập nhật cờ đã nhận có điều kiện} (18.0,-2.75);
+    \draw[ret] (18.0,-3.50) -- node[lbl]{4. Cập nhật trạng thái ``Đã nhận phòng''} (4.5,-3.50);
 
-    \draw[msg] (0,-3.1) -- node[lbl]{5. Chọn dịch vụ, số lượng, giảm giá} (3.3,-3.1);
-    \draw[msg] (3.3,-3.6) -- node[lbl]{6. Kiểm tra hợp lệ \& ghi Dịch vụ đã dùng} (13.9,-3.6);
-    \draw[ret] (13.9,-4.1) -- node[lbl]{7. Tính lại bảng kê chi phí} (3.3,-4.1);
+    % ================= Giai đoạn 2: Ghi nhận dịch vụ =================
+    \draw[msg] (0,-4.55)    -- node[lbl]{5. Chọn dịch vụ, số lượng, giảm giá} (4.5,-4.55);
+    \draw[msg] (4.5,-5.30)  -- node[lbl]{6. Kiểm tra hợp lệ \& ghi Dịch vụ đã dùng} (18.0,-5.30);
+    \draw[ret] (18.0,-6.05) -- node[lbl]{7. Tính lại bảng kê chi phí} (4.5,-6.05);
 
-    \draw[msg] (0,-4.8) -- node[lbl]{8. Nhập số tiền, phương thức, bấm Thanh toán} (3.3,-4.8);
-    \draw[msg] (3.3,-5.3) -- node[lbl]{9. Kiểm tra số tiền $> 0$ \& ghi Hóa đơn} (13.9,-5.3);
-    \draw[ret] (13.9,-5.85) -- node[lbl]{10. Hiển thị phiếu thu \& cập nhật còn nợ} (3.3,-5.85);
+    % ================= Giai đoạn 3: Thanh toán =================
+    \draw[msg] (0,-7.30)    -- node[lbl]{8. Nhập số tiền, phương thức, \\ bấm Thanh toán} (4.5,-7.30);
+    \draw[msg] (4.5,-8.05)  -- node[lbl]{9. Kiểm tra số tiền $> 0$ \& ghi Hóa đơn} (18.0,-8.05);
+    \draw[ret] (18.0,-8.80) -- node[lbl]{10. Hiển thị phiếu thu \& cập nhật còn nợ} (4.5,-8.80);
 \end{tikzpicture}%
 }
 \caption{Sơ đồ tuần tự nghiệp vụ Nhận phòng, Ghi nhận dịch vụ và Thanh toán}
@@ -754,33 +937,47 @@ Hình~\ref{fig:act_frontdesk} trình bày sơ đồ hoạt động tổng hợp 
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-    obj/.style={rectangle, draw=blue!65!black, fill=blue!6, rounded corners=2pt,
-                minimum width=2.4cm, minimum height=0.65cm, align=center, font=\scriptsize\bfseries},
+    obj/.style={
+        rectangle,
+        draw=blue!65!black,
+        fill=blue!6,
+        rounded corners=2.5pt,
+        minimum width=3.6cm,
+        minimum height=1.0cm,
+        inner xsep=4pt,
+        align=center,
+        font=\footnotesize\bfseries
+    },
     msg/.style={-{Stealth[length=2.2mm]}, semithick, draw=black!80},
     ret/.style={-{Stealth[length=2.2mm]}, dashed, semithick, draw=black!65},
-    lbl/.style={font=\scriptsize, above}
+    lbl/.style={font=\scriptsize, above=2pt, fill=white, inner sep=1.5pt, align=center}
 ]
-    \node[obj] (act) at (0,0) {Lễ tân};
-    \node[obj] (ui)  at (3.3,0) {Màn hình Lễ tân \\ (View)};
-    \node[obj] (svc) at (6.9,0) {Dịch vụ Đơn / Hóa đơn \\ (Service)};
-    \node[obj] (dao) at (10.5,0) {DAO Đơn / Hóa đơn \\ (DAO)};
-    \node[obj] (db)  at (13.9,0) {CSDL MySQL};
+    % 5 đối tượng đặt đều nhau (bước cột 4.6cm)
+    \node[obj] (act) at (0,0)    {Lễ tân};
+    \node[obj] (ui)  at (4.6,0)  {Màn hình Lễ tân \\ (View)};
+    \node[obj] (svc) at (9.2,0)  {Dịch vụ Đơn / Hóa đơn \\ (Service)};
+    \node[obj] (dao) at (13.8,0) {DAO Đơn / Hóa đơn \\ (DAO)};
+    \node[obj] (db)  at (18.4,0) {CSDL MySQL};
 
-    \foreach \x in {0,3.3,6.9,10.5,13.9}
-        \draw[dashed, draw=black!45] (\x,-0.35) -- (\x,-6.7);
+    % Đường sống bắt đầu đúng từ mép dưới từng hộp
+    \foreach \n in {act,ui,svc,dao,db}
+        \draw[dashed, draw=black!45] (\n.south) -- (\n.south |- 0,-9.35);
 
-    \draw[msg] (0,-1.1) -- node[lbl]{1. Chọn đơn, bấm Nhận phòng} (3.3,-1.1);
-    \draw[msg] (3.3,-1.6) -- node[lbl]{2. Yêu cầu check-in} (6.9,-1.6);
-    \draw[msg] (6.9,-2.1) -- node[lbl]{3. Cập nhật cờ đã nhận có điều kiện} (13.9,-2.1);
-    \draw[ret] (13.9,-2.6) -- node[lbl]{4. Cập nhật trạng thái ``Đã nhận phòng''} (3.3,-2.6);
+    % ================= Giai đoạn 1: Nhận phòng =================
+    \draw[msg] (0,-1.25)    -- node[lbl]{1. Chọn đơn, bấm Nhận phòng} (4.6,-1.25);
+    \draw[msg] (4.6,-2.00)  -- node[lbl]{2. Yêu cầu check-in} (9.2,-2.00);
+    \draw[msg] (9.2,-2.75)  -- node[lbl]{3. Cập nhật cờ đã nhận có điều kiện} (18.4,-2.75);
+    \draw[ret] (18.4,-3.50) -- node[lbl]{4. Cập nhật trạng thái ``Đã nhận phòng''} (4.6,-3.50);
 
-    \draw[msg] (0,-3.3) -- node[lbl]{5. Chọn dịch vụ, số lượng, giảm giá} (3.3,-3.3);
-    \draw[msg] (3.3,-3.8) -- node[lbl]{6. Kiểm tra hợp lệ \& ghi Dịch vụ đã dùng} (13.9,-3.8);
-    \draw[ret] (13.9,-4.3) -- node[lbl]{7. Tính lại bảng kê chi phí} (3.3,-4.3);
+    % ================= Giai đoạn 2: Ghi nhận dịch vụ =================
+    \draw[msg] (0,-4.55)    -- node[lbl]{5. Chọn dịch vụ, số lượng, giảm giá} (4.6,-4.55);
+    \draw[msg] (4.6,-5.30)  -- node[lbl]{6. Kiểm tra hợp lệ \& ghi Dịch vụ đã dùng} (18.4,-5.30);
+    \draw[ret] (18.4,-6.05) -- node[lbl]{7. Tính lại bảng kê chi phí} (4.6,-6.05);
 
-    \draw[msg] (0,-5.0) -- node[lbl]{8. Nhập số tiền, phương thức, bấm Thanh toán} (3.3,-5.0);
-    \draw[msg] (3.3,-5.5) -- node[lbl]{9. Kiểm tra số tiền $> 0$ \& ghi Hóa đơn} (13.9,-5.5);
-    \draw[ret] (13.9,-6.05) -- node[lbl]{10. Hiển thị phiếu thu \& cập nhật còn nợ} (3.3,-6.05);
+    % ================= Giai đoạn 3: Thanh toán =================
+    \draw[msg] (0,-7.30)    -- node[lbl]{8. Nhập số tiền, phương thức, \\ bấm Thanh toán} (4.6,-7.30);
+    \draw[msg] (4.6,-8.05)  -- node[lbl]{9. Kiểm tra số tiền $> 0$ \& ghi Hóa đơn} (18.4,-8.05);
+    \draw[ret] (18.4,-8.80) -- node[lbl]{10. Hiển thị phiếu thu \& cập nhật còn nợ} (4.6,-8.80);
 \end{tikzpicture}%
 }
 \caption{Sơ đồ tuần tự nghiệp vụ Nhận phòng, Ghi nhận dịch vụ và Thanh toán}
@@ -814,37 +1011,56 @@ Hình~\ref{fig:seq_stat} minh họa sơ đồ tuần tự của chức năng th�
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-    obj/.style={rectangle, draw=blue!65!black, fill=blue!6, rounded corners=2pt,
-                minimum width=2.4cm, minimum height=0.65cm, align=center, font=\scriptsize\bfseries},
+    obj/.style={
+        rectangle,
+        draw=blue!65!black,
+        fill=blue!6,
+        rounded corners=2.5pt,
+        minimum width=3.5cm,
+        minimum height=1.0cm,
+        inner xsep=4pt,
+        align=center,
+        font=\footnotesize\bfseries
+    },
     msg/.style={-{Stealth[length=2.2mm]}, semithick, draw=black!80},
     ret/.style={-{Stealth[length=2.2mm]}, dashed, semithick, draw=black!65},
-    lbl/.style={font=\scriptsize, above}
+    lbl/.style={font=\scriptsize, above=2pt, fill=white, inner sep=1.5pt, align=center}
 ]
-    \node[obj] (act) at (0,0) {Quản lý};
-    \node[obj] (ui)  at (3.3,0) {Màn hình Thống kê \\ (View)};
-    \node[obj] (svc) at (6.9,0) {Dịch vụ Thống kê \\ (Service)};
-    \node[obj] (dao) at (10.5,0) {DAO Thống kê \\ (DAO)};
-    \node[obj] (db)  at (13.9,0) {CSDL MySQL};
+    % 5 đối tượng đặt đều nhau (bước cột 4.7cm)
+    \node[obj] (act) at (0,0)    {Quản lý};
+    \node[obj] (ui)  at (4.7,0)  {Màn hình Thống kê \\ (View)};
+    \node[obj] (svc) at (9.4,0)  {Dịch vụ Thống kê \\ (Service)};
+    \node[obj] (dao) at (14.1,0) {DAO Thống kê \\ (DAO)};
+    \node[obj] (db)  at (18.8,0) {CSDL MySQL};
 
-    \foreach \x in {0,3.3,6.9,10.5,13.9}
-        \draw[dashed, draw=black!45] (\x,-0.35) -- (\x,-5.8);
+    % Đường sống bắt đầu đúng từ mép dưới từng hộp
+    \foreach \n in {act,ui,svc,dao,db}
+        \draw[dashed, draw=black!45] (\n.south) -- (\n.south |- 0,-10.25);
 
-    \draw[msg] (0,-0.85) -- node[lbl]{1. Chọn kỳ $[S, E)$ và tiêu chí} (3.3,-0.85);
-    \draw[msg] (3.3,-1.35) -- node[lbl]{2. Yêu cầu thống kê phòng} (6.9,-1.35);
+    % ================= Khởi tạo yêu cầu thống kê =================
+    \draw[msg] (0,-1.25)   -- node[lbl]{1. Chọn kỳ $[S, E)$ và tiêu chí} (4.7,-1.25);
+    \draw[msg] (4.7,-2.00) -- node[lbl]{2. Yêu cầu thống kê phòng} (9.4,-2.00);
 
-    \draw[draw=orange!75!black, rounded corners=2pt] (-0.4,-1.7) rectangle (14.5,-4.05);
-    \node[fill=orange!15, draw=orange!75!black, anchor=north west, font=\tiny\bfseries, inner sep=2pt] at (-0.4,-1.7) {alt [$S < E$ / $S \ge E$]};
-    \draw[dashed, draw=orange!75!black] (-0.4,-3.35) -- (14.5,-3.35);
+    % ================= Khung rẽ nhánh alt đối xứng =================
+    \draw[draw=orange!75!black, semithick, rounded corners=2.5pt]
+        (-1.5,-2.45) rectangle (20.3,-7.20);
+    \node[fill=orange!15, draw=orange!75!black, anchor=north west,
+          font=\scriptsize\bfseries, inner sep=3pt]
+        at (-1.5,-2.45) {alt [$S < E$ / $S \ge E$]};
+    \draw[dashed, draw=orange!75!black] (-1.5,-5.75) -- (20.3,-5.75);
 
-    \draw[msg] (6.9,-2.15) -- node[lbl]{3a. Truy vấn cắt kỳ, gom nhóm một lượt} (10.5,-2.15);
-    \draw[msg] (10.5,-2.55) -- node[lbl]{4a. Kết nối ngoài Phòng -- Phòng đặt -- Dịch vụ} (13.9,-2.55);
-    \draw[ret] (13.9,-3.05) -- node[lbl]{5a. Danh sách Thống kê phòng $\rightarrow$ hiển thị bảng \& biểu đồ} (3.3,-3.05);
+    % Nhánh kỳ hợp lệ
+    \draw[msg] (9.4,-3.50)  -- node[lbl]{3a. Truy vấn cắt kỳ, gom nhóm một lượt} (14.1,-3.50);
+    \draw[msg] (14.1,-4.50) -- node[lbl]{4a. Kết nối ngoài \\ Phòng -- Phòng đặt -- Dịch vụ} (18.8,-4.50);
+    \draw[ret] (18.8,-5.30) -- node[lbl]{5a. Danh sách Thống kê phòng $\rightarrow$ hiển thị bảng \& biểu đồ} (4.7,-5.30);
 
-    \draw[ret] (6.9,-3.8) -- node[lbl]{3b. Báo lỗi khoảng thời gian không hợp lệ} (3.3,-3.8);
+    % Nhánh kỳ không hợp lệ
+    \draw[ret] (9.4,-6.75)  -- node[lbl]{3b. Báo lỗi khoảng thời gian \\ không hợp lệ} (4.7,-6.75);
 
-    \draw[msg] (0,-4.55) -- node[lbl]{6. Nhấp đúp một phòng xem chi tiết} (3.3,-4.55);
-    \draw[msg] (3.3,-5.0) -- node[lbl]{7. Lấy danh sách lượt thuê giao với $[S, E)$} (13.9,-5.0);
-    \draw[ret] (13.9,-5.5) -- node[lbl]{8. Hiển thị chi tiết từng lượt thuê} (3.3,-5.5);
+    % ================= Luồng xem chi tiết lượt thuê =================
+    \draw[msg] (0,-8.15)    -- node[lbl]{6. Nhấp đúp một phòng xem chi tiết} (4.7,-8.15);
+    \draw[msg] (4.7,-8.95)  -- node[lbl]{7. Lấy danh sách lượt thuê giao với $[S, E)$} (18.8,-8.95);
+    \draw[ret] (18.8,-9.75) -- node[lbl]{8. Hiển thị chi tiết từng lượt thuê} (4.7,-9.75);
 \end{tikzpicture}%
 }
 \caption{Sơ đồ tuần tự chức năng Thống kê phòng theo doanh thu và Xem chi tiết}
@@ -916,99 +1132,126 @@ Từ sơ đồ lớp thực thể (Hình~\ref{fig:entity_class}) và bảng trí
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-    cls/.style={rectangle split, rectangle split parts=2, draw=blue!65!black, fill=blue!4,
-                rounded corners=2pt, align=left, font=\scriptsize,
-                rectangle split part align={center, left}, minimum width=3.55cm},
-    view/.style={cls, draw=teal!70!black, fill=teal!5},
-    svc/.style={cls, draw=orange!75!black, fill=orange!5},
-    dao/.style={cls, draw=violet!70!black, fill=violet!5},
-    mod/.style={cls, draw=blue!65!black, fill=blue!5},
-    dep/.style={-{Stealth[length=2.2mm]}, dashed, semithick, draw=black!70}
+    cls/.style={
+        rectangle split,
+        rectangle split parts=2,
+        rounded corners=3pt,
+        text width=5.4cm,
+        inner xsep=5pt,
+        inner ysep=5pt,
+        align=left,
+        font=\scriptsize,
+        rectangle split part align={center, left}
+    },
+    view/.style={cls, draw=teal!70!black,   rectangle split part fill={teal!14,   teal!4}},
+    svc/.style ={cls, draw=orange!75!black, rectangle split part fill={orange!15, orange!4}},
+    dao/.style ={cls, draw=violet!70!black, rectangle split part fill={violet!14, violet!4}},
+    mod/.style ={cls, draw=blue!65!black,   rectangle split part fill={blue!14,   blue!4}},
+    colhdr/.style={font=\footnotesize\bfseries, align=center},
+    dep/.style={-{Stealth[length=2.4mm]}, dashed, semithick, draw=black!75}
 ]
-    % Column 1: View
+    % ================= Tiêu đề 4 tầng kiến trúc =================
+    \node[colhdr, text=teal!70!black]   at (0,1.9)    {Tầng Giao diện (View)};
+    \node[colhdr, text=orange!75!black] at (7.4,1.9)  {Tầng Nghiệp vụ (Service)};
+    \node[colhdr, text=violet!70!black] at (14.8,1.9) {Tầng Truy cập dữ liệu (DAO)};
+    \node[colhdr, text=blue!65!black]   at (22.2,1.9) {Tầng Thực thể (Model)};
+
+    % ================= Cột 1: View (x = 0) =================
     \node[view] (v1) at (0,0) {\textbf{Nhóm Giao diện Quản trị}
         \nodepart{second}
         + Đăng nhập \& điều hướng \\
         + Quản lý khách sạn, phòng \\
         + Quản lý danh mục dịch vụ};
-    \node[view] (v2) at (0,-3.1) {\textbf{Nhóm Giao diện Đặt phòng}
+
+    \node[view] (v2) at (0,-3.6) {\textbf{Nhóm Giao diện Đặt phòng}
         \nodepart{second}
         + Tìm phòng trống \& giỏ phòng \\
         + Tìm / thêm khách hàng \\
         + Xác nhận lập đơn};
-    \node[view] (v3) at (0,-6.2) {\textbf{Nhóm Lễ tân \& Báo cáo}
+
+    \node[view] (v3) at (0,-7.2) {\textbf{Nhóm Lễ tân \& Báo cáo}
         \nodepart{second}
         + Check-in, dịch vụ, hủy đơn \\
         + Lập bảng kê \& thanh toán \\
         + Báo cáo KPI \& biểu đồ cột};
 
-    % Column 2: Service
-    \node[svc] (s1) at (4.5,0) {\textbf{Dịch vụ Danh mục \& Tài khoản}
+    % ================= Cột 2: Service (x = 7.4) =================
+    \node[svc] (s1) at (7.4,0) {\textbf{Dịch vụ Danh mục \& Tài khoản}
         \nodepart{second}
         + Xác thực, phân quyền \\
         + Kiểm tra hợp lệ phòng/KS \\
         + Kiểm tra hợp lệ dịch vụ};
-    \node[svc] (s2) at (4.5,-3.1) {\textbf{Dịch vụ Đặt phòng \& Khách}
+
+    \node[svc] (s2) at (7.4,-3.6) {\textbf{Dịch vụ Đặt phòng \& Khách}
         \nodepart{second}
         + Kiểm tra khoảng ngày, giỏ \\
         + Chuẩn hóa hồ sơ khách hàng \\
         + Điều phối giao dịch đặt/hủy};
-    \node[svc] (s3) at (4.5,-6.2) {\textbf{Dịch vụ Hóa đơn \& Thống kê}
+
+    \node[svc] (s3) at (7.4,-7.2) {\textbf{Dịch vụ Hóa đơn \& Thống kê}
         \nodepart{second}
         + Kiểm tra quy tắc thanh toán \\
-        + Kiểm tra kỳ thống kê $S<E$ \\
+        + Kiểm tra kỳ thống kê $S < E$ \\
         + Phân loại lỗi nghiệp vụ/CSDL};
 
-    % Column 3: DAO
-    \node[dao] (d1) at (9.0,0) {\textbf{DAO Danh mục \& Người dùng}
+    % ================= Cột 3: DAO (x = 14.8) =================
+    \node[dao] (d1) at (14.8,0) {\textbf{DAO Danh mục \& Người dùng}
         \nodepart{second}
         + Băm PBKDF2, nâng cấp băm \\
         + Thêm/sửa/xóa/tìm tham số hóa \\
         + Bảo vệ ràng buộc khóa ngoại};
-    \node[dao] (d2) at (9.0,-3.1) {\textbf{DAO Đặt phòng \& Lễ tân}
+
+    \node[dao] (d2) at (14.8,-3.6) {\textbf{DAO Đặt phòng \& Lễ tân}
         \nodepart{second}
         + Tìm phòng trống (khoảng mở) \\
         + Khóa tăng dần chống bế tắc \\
         + Giao dịch ACID + điểm lưu};
-    \node[dao] (d3) at (9.0,-6.2) {\textbf{DAO Hóa đơn \& Thống kê}
+
+    \node[dao] (d3) at (14.8,-7.2) {\textbf{DAO Hóa đơn \& Thống kê}
         \nodepart{second}
         + Ghi hóa đơn, tính đã thu \\
         + Cắt kỳ, phân bổ giảm giá \\
         + Vùng kết nối HikariCP};
 
-    % Column 4: Model
-    \node[mod] (m1) at (13.4,-1.55) {\textbf{Thực thể Danh mục}
+    % ================= Cột 4: Model (x = 22.2) =================
+    \node[mod] (m1) at (22.2,-1.8) {\textbf{Thực thể Danh mục}
         \nodepart{second}
         -- Khách sạn, Phòng \\
         -- Người dùng, Khách hàng \\
-        -- Dịch vụ};
-    \node[mod] (m2) at (13.4,-4.65) {\textbf{Thực thể Giao dịch \& Thống kê}
+        -- Dịch vụ \\
+        \phantom{--}};
+
+    \node[mod] (m2) at (22.2,-5.4) {\textbf{Thực thể Giao dịch \& Thống kê}
         \nodepart{second}
         -- Đơn đặt, Phòng đặt \\
         -- Dịch vụ đã dùng, Hóa đơn \\
         -- Thống kê phòng, Dòng TK \\
         + Tự tính số đêm \& thành tiền};
 
-    % Dependencies
+    % ================= Quan hệ phụ thuộc =================
+    % View -> Service
     \draw[dep] (v1.east) -- (s1.west);
     \draw[dep] (v2.east) -- (s2.west);
     \draw[dep] (v3.east) -- (s3.west);
-    \draw[dep] (v3.north east) -- (s2.south west);
+    \draw[dep] ([yshift=0.4cm]v3.east) -- ([yshift=-0.4cm]s2.west);
 
+    % Service -> DAO
     \draw[dep] (s1.east) -- (d1.west);
     \draw[dep] (s2.east) -- (d2.west);
     \draw[dep] (s3.east) -- (d3.west);
-    \draw[dep] (s3.north east) -- (d2.south west);
+    \draw[dep] ([yshift=0.4cm]s3.east) -- ([yshift=-0.4cm]d2.west);
 
-    \draw[dep] (d1.east) -- (m1.west);
-    \draw[dep] (d2.east) -- (m1.south west);
-    \draw[dep] (d2.east) -- (m2.north west);
-    \draw[dep] (d3.east) -- (m2.west);
+    % DAO -> Model
+    \draw[dep] (d1.east) -- ([yshift=0.35cm]m1.west);
+    \draw[dep] ([yshift=0.25cm]d2.east) -- ([yshift=-0.35cm]m1.west);
+    \draw[dep] ([yshift=-0.25cm]d2.east) -- ([yshift=0.35cm]m2.west);
+    \draw[dep] (d3.east) -- ([yshift=-0.35cm]m2.west);
 \end{tikzpicture}%
 }
 \caption{Sơ đồ lớp chi tiết tổng hợp bốn tầng kiến trúc của hệ thống}
 \label{fig:detailed_class}
 \end{figure}
+
 \section{Sơ đồ lớp chi tiết toàn hệ thống}
 \label{sec:detailed_class}
 
@@ -1018,94 +1261,117 @@ Từ sơ đồ lớp thực thể (Hình~\ref{fig:entity_class}) và bảng trí
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-    cls/.style={rectangle split, rectangle split parts=2, draw=blue!65!black, fill=blue!4,
-                rounded corners=2pt, align=left, font=\scriptsize,
-                rectangle split part align={center, left}, minimum width=3.55cm},
-    view/.style={cls, draw=teal!70!black, fill=teal!5},
-    svc/.style={cls, draw=orange!75!black, fill=orange!5},
-    dao/.style={cls, draw=violet!70!black, fill=violet!5},
-    mod/.style={cls, draw=blue!65!black, fill=blue!5},
-    dep/.style={-{Stealth[length=2.2mm]}, dashed, semithick, draw=black!70}
+    cls/.style={
+        rectangle split,
+        rectangle split parts=2,
+        rounded corners=3pt,
+        minimum width=4.9cm,
+        inner xsep=6pt,
+        inner ysep=5pt,
+        align=left,
+        font=\scriptsize,
+        rectangle split part align={center, left}
+    },
+    view/.style={cls, draw=teal!70!black,   fill=teal!5},
+    svc/.style ={cls, draw=orange!75!black, fill=orange!5},
+    dao/.style ={cls, draw=violet!70!black, fill=violet!5},
+    mod/.style ={cls, draw=blue!65!black,   fill=blue!5},
+    colhdr/.style={font=\footnotesize\bfseries, align=center},
+    dep/.style={-{Stealth[length=2.2mm]}, dashed, semithick, draw=black!75}
 ]
-    % Column 1: View
+    % ================= Tiêu đề 4 tầng =================
+    \node[colhdr, text=teal!70!black]   at (0,1.55)    {Tầng Giao diện (View)};
+    \node[colhdr, text=orange!75!black] at (6.3,1.55)  {Tầng Nghiệp vụ (Service)};
+    \node[colhdr, text=violet!70!black] at (12.6,1.55) {Tầng Truy cập dữ liệu (DAO)};
+    \node[colhdr, text=blue!65!black]   at (18.9,1.55) {Tầng Thực thể (Model)};
+
+    % ================= Cột 1: View (x = 0) =================
     \node[view] (v1) at (0,0) {\textbf{Nhóm Giao diện Quản trị}
         \nodepart{second}
         + Đăng nhập \& điều hướng \\
         + Quản lý khách sạn, phòng \\
         + Quản lý danh mục dịch vụ};
-    \node[view] (v2) at (0,-3.1) {\textbf{Nhóm Giao diện Đặt phòng}
+
+    \node[view] (v2) at (0,-3.2) {\textbf{Nhóm Giao diện Đặt phòng}
         \nodepart{second}
         + Tìm phòng trống \& giỏ phòng \\
         + Tìm / thêm khách hàng \\
         + Xác nhận lập đơn};
-    \node[view] (v3) at (0,-6.2) {\textbf{Nhóm Lễ tân \& Báo cáo}
+
+    \node[view] (v3) at (0,-6.4) {\textbf{Nhóm Lễ tân \& Báo cáo}
         \nodepart{second}
         + Check-in, dịch vụ, hủy đơn \\
         + Lập bảng kê \& thanh toán \\
         + Báo cáo KPI \& biểu đồ cột};
 
-    % Column 2: Service
-    \node[svc] (s1) at (4.5,0) {\textbf{Dịch vụ Danh mục \& Tài khoản}
+    % ================= Cột 2: Service (x = 6.3) =================
+    \node[svc] (s1) at (6.3,0) {\textbf{Dịch vụ Danh mục \& Tài khoản}
         \nodepart{second}
         + Xác thực, phân quyền \\
         + Kiểm tra hợp lệ phòng/KS \\
         + Kiểm tra hợp lệ dịch vụ};
-    \node[svc] (s2) at (4.5,-3.1) {\textbf{Dịch vụ Đặt phòng \& Khách}
+
+    \node[svc] (s2) at (6.3,-3.2) {\textbf{Dịch vụ Đặt phòng \& Khách}
         \nodepart{second}
         + Kiểm tra khoảng ngày, giỏ \\
         + Chuẩn hóa hồ sơ khách hàng \\
         + Điều phối giao dịch đặt/hủy};
-    \node[svc] (s3) at (4.5,-6.2) {\textbf{Dịch vụ Hóa đơn \& Thống kê}
+
+    \node[svc] (s3) at (6.3,-6.4) {\textbf{Dịch vụ Hóa đơn \& Thống kê}
         \nodepart{second}
         + Kiểm tra quy tắc thanh toán \\
-        + Kiểm tra kỳ thống kê $S<E$ \\
+        + Kiểm tra kỳ thống kê $S < E$ \\
         + Phân loại lỗi nghiệp vụ/CSDL};
 
-    % Column 3: DAO
-    \node[dao] (d1) at (9.0,0) {\textbf{DAO Danh mục \& Người dùng}
+    % ================= Cột 3: DAO (x = 12.6) =================
+    \node[dao] (d1) at (12.6,0) {\textbf{DAO Danh mục \& Người dùng}
         \nodepart{second}
         + Băm PBKDF2, nâng cấp băm \\
         + Thêm/sửa/xóa/tìm tham số hóa \\
         + Bảo vệ ràng buộc khóa ngoại};
-    \node[dao] (d2) at (9.0,-3.1) {\textbf{DAO Đặt phòng \& Lễ tân}
+
+    \node[dao] (d2) at (12.6,-3.2) {\textbf{DAO Đặt phòng \& Lễ tân}
         \nodepart{second}
         + Tìm phòng trống (khoảng mở) \\
         + Khóa tăng dần chống bế tắc \\
         + Giao dịch ACID + điểm lưu};
-    \node[dao] (d3) at (9.0,-6.2) {\textbf{DAO Hóa đơn \& Thống kê}
+
+    \node[dao] (d3) at (12.6,-6.4) {\textbf{DAO Hóa đơn \& Thống kê}
         \nodepart{second}
         + Ghi hóa đơn, tính đã thu \\
         + Cắt kỳ, phân bổ giảm giá \\
         + Vùng kết nối HikariCP};
 
-    % Column 4: Model
-    \node[mod] (m1) at (13.4,-1.55) {\textbf{Thực thể Danh mục}
+    % ================= Cột 4: Model (x = 18.9) =================
+    \node[mod] (m1) at (18.9,-1.6) {\textbf{Thực thể Danh mục}
         \nodepart{second}
         -- Khách sạn, Phòng \\
         -- Người dùng, Khách hàng \\
-        -- Dịch vụ};
-    \node[mod] (m2) at (13.4,-4.65) {\textbf{Thực thể Giao dịch \& Thống kê}
+        -- Dịch vụ \\
+        \phantom{+}};
+
+    \node[mod] (m2) at (18.9,-4.8) {\textbf{Thực thể Giao dịch \& Thống kê}
         \nodepart{second}
         -- Đơn đặt, Phòng đặt \\
         -- Dịch vụ đã dùng, Hóa đơn \\
         -- Thống kê phòng, Dòng TK \\
         + Tự tính số đêm \& thành tiền};
 
-    % Dependencies
+    % ================= Quan hệ phụ thuộc =================
     \draw[dep] (v1.east) -- (s1.west);
     \draw[dep] (v2.east) -- (s2.west);
     \draw[dep] (v3.east) -- (s3.west);
-    \draw[dep] (v3.north east) -- (s2.south west);
+    \draw[dep] ([yshift=0.35cm]v3.east) -- ([yshift=-0.35cm]s2.west);
 
     \draw[dep] (s1.east) -- (d1.west);
     \draw[dep] (s2.east) -- (d2.west);
     \draw[dep] (s3.east) -- (d3.west);
-    \draw[dep] (s3.north east) -- (d2.south west);
+    \draw[dep] ([yshift=0.35cm]s3.east) -- ([yshift=-0.35cm]d2.west);
 
-    \draw[dep] (d1.east) -- (m1.west);
-    \draw[dep] (d2.east) -- (m1.south west);
-    \draw[dep] (d2.east) -- (m2.north west);
-    \draw[dep] (d3.east) -- (m2.west);
+    \draw[dep] (d1.east) -- ([yshift=0.35cm]m1.west);
+    \draw[dep] ([yshift=0.25cm]d2.east) -- ([yshift=-0.35cm]m1.west);
+    \draw[dep] ([yshift=-0.25cm]d2.east) -- ([yshift=0.35cm]m2.west);
+    \draw[dep] (d3.east) -- ([yshift=-0.35cm]m2.west);
 \end{tikzpicture}%
 }
 \caption{Sơ đồ lớp chi tiết tổng hợp bốn tầng kiến trúc của hệ thống}
