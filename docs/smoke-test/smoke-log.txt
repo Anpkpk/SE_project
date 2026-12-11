@@ -1,0 +1,162 @@
+2026-12-11 22:34:27.044 [main] INFO  SMOKE - === SM01 START: Login with wrong password is rejected
+2026-12-11 22:34:27.339 [SwingWorker-pool-1-thread-1] WARN  dao.ConnectionPool - config/db.properties not found or unreadable, using defaults/system properties
+2026-12-11 22:34:27.346 [SwingWorker-pool-1-thread-1] INFO  dao.ConnectionPool - Initializing connection pool for jdbc:mysql://127.0.0.1:3407/hotel?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh
+2026-12-11 22:34:27.717 [AWT-EventQueue-0] INFO  view.common.BackgroundTask - Rejected: Incorrect username and/or password!
+2026-12-11 22:34:28.361 [main] INFO  SMOKE - Screenshot 01-SM01-wrong-password.png
+2026-12-11 22:34:28.362 [main] INFO  SMOKE - Dialog [Message]: Incorrect username and/or password!
+2026-12-11 22:34:28.665 [main] INFO  SMOKE - === SM01 PASS: dialog: Incorrect username and/or password!
+2026-12-11 22:34:28.666 [main] INFO  SMOKE - === SM02 START: Manager login opens ManagerHomeFrm
+2026-12-11 22:34:28.763 [SwingWorker-pool-1-thread-2] INFO  service.UserService - Login succeeded: user 'manager' (manager)
+2026-12-11 22:34:29.601 [main] INFO  SMOKE - Screenshot 02-SM02-manager-home.png
+2026-12-11 22:34:29.602 [main] INFO  SMOKE - === SM02 PASS: user=manager
+2026-12-11 22:34:29.602 [main] INFO  SMOKE - === SM03 START: Room revenue statistics 01/04/2020 - 31/12/2020
+2026-12-11 22:34:30.405 [main] INFO  SMOKE - Screenshot 03-SM03a-select-report.png
+2026-12-11 22:34:30.930 [SwingWorker-pool-1-thread-3] INFO  service.StatService - Room stat 2020-04-01T00:00 -> 2020-12-31T00:00 (By revenue): 10 room(s), top=101 income=1370.00 days=7
+2026-12-11 22:34:31.417 [main] INFO  SMOKE - Screenshot 04-SM03b-room-stat.png
+2026-12-11 22:34:31.419 [main] INFO  SMOKE - === SM03 PASS: rows=10, top=101 revenue=1,370
+2026-12-11 22:34:31.420 [main] INFO  SMOKE - === SM04 START: Reversed date range is rejected
+2026-12-11 22:34:31.524 [AWT-EventQueue-0] INFO  view.common.BackgroundTask - Rejected: End date must be after start date!
+2026-12-11 22:34:32.194 [main] INFO  SMOKE - Screenshot 05-SM04-reversed-range.png
+2026-12-11 22:34:32.194 [main] INFO  SMOKE - Dialog [Message]: End date must be after start date!
+2026-12-11 22:34:32.496 [main] INFO  SMOKE - === SM04 PASS: dialog: End date must be after start date!
+2026-12-11 22:34:32.497 [main] INFO  SMOKE - === SM05 START: Room detail total matches the statistics row
+2026-12-11 22:34:32.571 [SwingWorker-pool-1-thread-5] INFO  service.StatService - Room stat 2020-04-01T00:00 -> 2020-12-31T00:00 (By revenue): 10 room(s), top=101 income=1370.00 days=7
+2026-12-11 22:34:32.658 [SwingWorker-pool-1-thread-6] INFO  service.BookingService - Room id=1 detail 2020-04-01T00:00 -> 2020-12-31T00:00: 2 stay(s), total=1370.00
+2026-12-11 22:34:33.339 [main] INFO  SMOKE - Screenshot 06-SM05-room-detail.png
+2026-12-11 22:34:33.339 [main] INFO  SMOKE - === SM05 PASS: summary='2 checked-in stay(s) • 7 total nights • Total Revenue: 1,370' vs stat revenue 1,370
+2026-12-11 22:34:33.342 [main] INFO  SMOKE - === SM06 START: Seller login opens SellerHomeFrm
+2026-12-11 22:34:33.446 [SwingWorker-pool-1-thread-7] INFO  service.UserService - Login succeeded: user 'seller' (seller)
+2026-12-11 22:34:34.234 [main] INFO  SMOKE - Screenshot 07-SM06-seller-home.png
+2026-12-11 22:34:34.235 [main] INFO  SMOKE - === SM06 PASS: user=seller
+2026-12-11 22:34:34.235 [main] INFO  SMOKE - === SM07 START: Search free rooms 10/01/2021 - 12/01/2021
+2026-12-11 22:34:34.699 [SwingWorker-pool-1-thread-8] INFO  service.RoomService - Free rooms 2021-01-10T00:00 -> 2021-01-12T00:00: 10 room(s)
+2026-12-11 22:34:35.184 [main] INFO  SMOKE - Screenshot 08-SM07-free-rooms.png
+2026-12-11 22:34:35.184 [main] INFO  SMOKE - === SM07 PASS: free rooms=10
+2026-12-11 22:34:35.184 [main] INFO  SMOKE - === SM08 START: Multi-room booking: sale-off above total is rejected
+2026-12-11 22:34:35.930 [main] INFO  SMOKE - Screenshot 09-SM08-duplicate-room-blocked.png
+2026-12-11 22:34:35.930 [main] INFO  SMOKE - Dialog [Already Selected]: Room 101 is already in your booking cart for overlapping dates.
+2026-12-11 22:34:36.696 [main] INFO  SMOKE - Screenshot 10-SM08a-cart-two-rooms.png
+2026-12-11 22:34:37.640 [main] INFO  SMOKE - Screenshot 11-client-search-An.png
+2026-12-11 22:34:38.429 [main] INFO  SMOKE - Screenshot 12-SM08b-saleoff-too-high.png
+2026-12-11 22:34:38.533 [AWT-EventQueue-0] INFO  view.common.BackgroundTask - Rejected: Sale-off cannot exceed total (900.00)!
+2026-12-11 22:34:39.203 [main] INFO  SMOKE - Screenshot 13-SM08c-saleoff-rejected.png
+2026-12-11 22:34:39.203 [main] INFO  SMOKE - Dialog [Message]: Sale-off cannot exceed total (900.00)!
+2026-12-11 22:34:39.507 [main] INFO  SMOKE - === SM08 PASS: duplicate blocked; cart=2, dialog: Sale-off cannot exceed total (900.00)!
+2026-12-11 22:34:39.507 [main] INFO  SMOKE - === SM09 START: Valid multi-room booking is saved
+2026-12-11 22:34:39.900 [main] INFO  SMOKE - Screenshot 14-SM09a-confirm-valid.png
+2026-12-11 22:34:39.979 [SwingWorker-pool-1-thread-1] INFO  service.BookingService - Booking #6 saved: 2 room(s), client id=3, sale-off=10, total=890.00
+2026-12-11 22:34:40.672 [main] INFO  SMOKE - Screenshot 15-SM09b-booking-saved.png
+2026-12-11 22:34:40.672 [main] INFO  SMOKE - Dialog [Message]: Booking #6 confirmed successfully!
+2026-12-11 22:34:41.289 [main] INFO  SMOKE - === SM09 PASS: dialog: Booking #6 confirmed successfully! (booking id 6)
+2026-12-11 22:34:41.289 [main] INFO  SMOKE - === SM10 START: New client with invalid email is rejected
+2026-12-11 22:34:42.042 [SwingWorker-pool-1-thread-2] INFO  service.RoomService - Free rooms 2021-01-10T00:00 -> 2021-01-12T00:00: 8 room(s)
+2026-12-11 22:34:43.074 [AWT-EventQueue-0] INFO  view.common.BackgroundTask - Rejected: Invalid email format! Example: name@example.com
+2026-12-11 22:34:43.744 [main] INFO  SMOKE - Screenshot 16-SM10-invalid-email.png
+2026-12-11 22:34:43.744 [main] INFO  SMOKE - Dialog [Message]: Invalid email format! Example: name@example.com
+2026-12-11 22:34:44.046 [main] INFO  SMOKE - === SM10 PASS: dialog: Invalid email format! Example: name@example.com
+2026-12-11 22:34:44.047 [main] INFO  SMOKE - === SM11 START: Valid new client is saved and a second booking is created
+2026-12-11 22:34:44.129 [SwingWorker-pool-1-thread-4] INFO  service.ClientService - Client id=7 added: Smoke Test Guest
+2026-12-11 22:34:44.820 [main] INFO  SMOKE - Screenshot 17-SM11a-client-saved.png
+2026-12-11 22:34:44.820 [main] INFO  SMOKE - Dialog [Message]: Client registered successfully!
+2026-12-11 22:34:45.527 [SwingWorker-pool-1-thread-5] INFO  service.BookingService - Booking #7 saved: 1 room(s), client id=7, sale-off=0, total=400.00
+2026-12-11 22:34:46.224 [main] INFO  SMOKE - Screenshot 18-SM11b-second-booking-saved.png
+2026-12-11 22:34:46.224 [main] INFO  SMOKE - Dialog [Message]: Booking #7 confirmed successfully!
+2026-12-11 22:34:46.839 [main] INFO  SMOKE - === SM11 PASS: booking id 7
+2026-12-11 22:34:46.840 [main] INFO  SMOKE - === SM12 START: Front desk: check in all rooms of booking #6
+2026-12-11 22:34:47.061 [SwingWorker-pool-1-thread-1] INFO  service.BookingService - Booking #6 checked in (all rooms)
+2026-12-11 22:34:47.756 [main] INFO  SMOKE - Screenshot 19-SM12a-checkin.png
+2026-12-11 22:34:47.756 [main] INFO  SMOKE - Dialog [Message]: All rooms in Booking #6 are now checked in!
+2026-12-11 22:34:48.450 [main] INFO  SMOKE - Screenshot 20-SM12b-checked-in.png
+2026-12-11 22:34:48.451 [main] INFO  SMOKE - === SM12 PASS: dialog: All rooms in Booking #6 are now checked in!
+2026-12-11 22:34:48.451 [main] INFO  SMOKE - === SM13 START: Record used service Breakfast x2
+2026-12-11 22:34:48.534 [SwingWorker-pool-1-thread-6] INFO  service.ServiceService - Used service saved for booked room id=7: Breakfast x2, sale-off=0
+2026-12-11 22:34:49.016 [main] INFO  SMOKE - Screenshot 21-SM13-used-service.png
+2026-12-11 22:34:49.017 [main] INFO  SMOKE - === SM13 PASS: used service rows=1
+2026-12-11 22:34:49.017 [main] INFO  SMOKE - === SM14 START: Record payment and issue bill
+2026-12-11 22:34:49.409 [main] INFO  SMOKE - Screenshot 22-SM14a-before-payment.png
+2026-12-11 22:34:49.490 [SwingWorker-pool-1-thread-10] INFO  service.BillService - Bill for booking #6 saved: amount=910.00, method=Cash
+2026-12-11 22:34:50.182 [main] INFO  SMOKE - Screenshot 23-SM14b-payment-receipt.png
+2026-12-11 22:34:50.182 [main] INFO  SMOKE - Dialog [Payment Receipt]: Payment recorded successfully!  Bill ID: #2 Booking: #6 (Le Van An) Amount Paid: 910 Method: Cash
+2026-12-11 22:34:50.485 [main] INFO  SMOKE - === SM14 PASS: amount due=910.00; dialog: Payment recorded successfully!  Bill ID: #2 Booking: #6 (Le Van An) Amount Paid: 910 Method: Cash
+2026-12-11 22:34:50.485 [main] INFO  SMOKE - === SM15 START: Cancel pending booking #7
+2026-12-11 22:34:51.174 [main] INFO  SMOKE - Screenshot 24-SM15a-confirm-cancel.png
+2026-12-11 22:34:51.175 [main] INFO  SMOKE - Dialog [Confirm Cancellation]: Cancel Booking #7 for Smoke Test Guest? All reserved rooms will be released immediately.
+2026-12-11 22:34:51.189 [SwingWorker-pool-1-thread-5] INFO  service.BookingService - Booking #7 cancelled
+2026-12-11 22:34:52.079 [main] INFO  SMOKE - Screenshot 25-SM15b-cancelled.png
+2026-12-11 22:34:52.080 [main] INFO  SMOKE - Dialog [Message]: Booking #7 has been cancelled.
+2026-12-11 22:34:52.382 [main] INFO  SMOKE - === SM15 PASS: dialog: Booking #7 has been cancelled.
+2026-12-11 22:34:52.382 [main] INFO  SMOKE - BOOKING_IDS A=6 B=7
+2026-12-11 22:34:52.382 [main] INFO  SMOKE - SUMMARY: 15 PASS, 0 FAIL
+2026-12-11 22:35:04.209 [main] INFO  SMOKE - === SM16 START: MySQL unreachable: UI stays responsive and shows Database Error
+2026-12-11 22:35:04.582 [SwingWorker-pool-1-thread-1] WARN  dao.ConnectionPool - config/db.properties not found or unreadable, using defaults/system properties
+2026-12-11 22:35:04.588 [SwingWorker-pool-1-thread-1] INFO  dao.ConnectionPool - Initializing connection pool for jdbc:mysql://127.0.0.1:3999/hotel?useSSL=false
+2026-12-11 22:35:09.644 [AWT-EventQueue-0] ERROR view.common.BackgroundTask - Database operation failed
+dao.DataAccessException: Failed to check login for user 'manager'
+	at dao.UserDAO.checkLogin(UserDAO.java:70)
+	at service.UserService.login(UserService.java:20)
+	at view.user.LoginFrm.lambda$doLogin$1(LoginFrm.java:153)
+	at view.common.BackgroundTask$1.doInBackground(BackgroundTask.java:37)
+	at java.desktop/javax.swing.SwingWorker$1.call(SwingWorker.java:304)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at java.desktop/javax.swing.SwingWorker.run(SwingWorker.java:343)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+Caused by: java.sql.SQLTransientConnectionException: hotel-pool - Connection is not available, request timed out after 5001ms (total=0, active=0, idle=0, waiting=0)
+	at com.zaxxer.hikari.pool.HikariPool.createTimeoutException(HikariPool.java:686)
+	at com.zaxxer.hikari.pool.HikariPool.getConnection(HikariPool.java:179)
+	at com.zaxxer.hikari.pool.HikariPool.getConnection(HikariPool.java:144)
+	at com.zaxxer.hikari.HikariDataSource.getConnection(HikariDataSource.java:99)
+	at dao.ConnectionPool.getConnection(ConnectionPool.java:31)
+	at dao.DAO.getConnection(DAO.java:29)
+	at dao.UserDAO.checkLogin(UserDAO.java:40)
+	... 9 common frames omitted
+Caused by: com.mysql.cj.jdbc.exceptions.CommunicationsException: Communications link failure
+
+The last packet sent successfully to the server was 0 milliseconds ago. The driver has not received any packets from the server.
+	at com.mysql.cj.jdbc.exceptions.SQLError.createCommunicationsException(SQLError.java:165)
+	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:55)
+	at com.mysql.cj.jdbc.ConnectionImpl.createNewIO(ConnectionImpl.java:861)
+	at com.mysql.cj.jdbc.ConnectionImpl.<init>(ConnectionImpl.java:449)
+	at com.mysql.cj.jdbc.ConnectionImpl.getInstance(ConnectionImpl.java:234)
+	at com.mysql.cj.jdbc.NonRegisteringDriver.connect(NonRegisteringDriver.java:180)
+	at com.zaxxer.hikari.util.DriverDataSource.getConnection(DriverDataSource.java:137)
+	at com.zaxxer.hikari.pool.PoolBase.newConnection(PoolBase.java:360)
+	at com.zaxxer.hikari.pool.PoolBase.newPoolEntry(PoolBase.java:202)
+	at com.zaxxer.hikari.pool.HikariPool.createPoolEntry(HikariPool.java:461)
+	at com.zaxxer.hikari.pool.HikariPool$PoolEntryCreator.call(HikariPool.java:724)
+	at com.zaxxer.hikari.pool.HikariPool$PoolEntryCreator.call(HikariPool.java:703)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	... 3 common frames omitted
+Caused by: com.mysql.cj.exceptions.CJCommunicationsException: Communications link failure
+
+The last packet sent successfully to the server was 0 milliseconds ago. The driver has not received any packets from the server.
+	at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+	at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+	at com.mysql.cj.exceptions.ExceptionFactory.createException(ExceptionFactory.java:52)
+	at com.mysql.cj.exceptions.ExceptionFactory.createException(ExceptionFactory.java:95)
+	at com.mysql.cj.exceptions.ExceptionFactory.createException(ExceptionFactory.java:140)
+	at com.mysql.cj.exceptions.ExceptionFactory.createCommunicationsException(ExceptionFactory.java:156)
+	at com.mysql.cj.protocol.a.NativeSocketConnection.connect(NativeSocketConnection.java:79)
+	at com.mysql.cj.NativeSession.connect(NativeSession.java:139)
+	at com.mysql.cj.jdbc.ConnectionImpl.connectOneTryOnly(ConnectionImpl.java:980)
+	at com.mysql.cj.jdbc.ConnectionImpl.createNewIO(ConnectionImpl.java:851)
+	... 13 common frames omitted
+Caused by: java.net.ConnectException: Connection refused
+	at java.base/sun.nio.ch.Net.pollConnect(Native Method)
+	at java.base/sun.nio.ch.Net.pollConnectNow(Net.java:684)
+	at java.base/sun.nio.ch.NioSocketImpl.timedFinishConnect(NioSocketImpl.java:547)
+	at java.base/sun.nio.ch.NioSocketImpl.connect(NioSocketImpl.java:602)
+	at java.base/java.net.SocksSocketImpl.connect(SocksSocketImpl.java:351)
+	at java.base/java.net.Socket.connect(Socket.java:633)
+	at com.mysql.cj.protocol.StandardSocketFactory.connect(StandardSocketFactory.java:144)
+	at com.mysql.cj.protocol.a.NativeSocketConnection.connect(NativeSocketConnection.java:53)
+	... 16 common frames omitted
+2026-12-11 22:35:09.716 [main] INFO  SMOKE - EDT probes while DB call was pending: 102 probes, max latency 101 ms
+2026-12-11 22:35:10.342 [main] INFO  SMOKE - Screenshot 01-SM16-database-error.png
+2026-12-11 22:35:10.343 [main] INFO  SMOKE - Dialog [Database Error]: Database error: Failed to check login for user 'manager' Please check the MySQL server and config/db.properties.
+2026-12-11 22:35:10.648 [main] INFO  SMOKE - === SM16 PASS: title=Database Error, max EDT latency=101 ms
+2026-12-11 22:35:10.648 [main] INFO  SMOKE - SUMMARY: 1 PASS, 0 FAIL
