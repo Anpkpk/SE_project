@@ -9,7 +9,7 @@ Do giới hạn về độ dài của phụ lục, toàn bộ mã nguồn dự �
 
 \section{Lược đồ cơ sở dữ liệu (\texttt{hotel\_schema.sql})}
 
-Đoạn mã SQL khởi tạo cơ sở dữ liệu \texttt{hotel} và 9 bảng InnoDB cùng các ràng buộc khóa chính, khóa ngoại:
+Đoạn mã SQL khởi tạo cơ sở dữ liệu \texttt{hotel} và 9 bảng InnoDB cùng các ràng buộc khóa chính, khóa ngoại và chỉ mục:
 
 \lstinputlisting[style=codeSQL]{Code/hotel_schema.sql}
 
@@ -17,13 +17,15 @@ Do giới hạn về độ dài của phụ lục, toàn bộ mã nguồn dự �
 
 \section{Xử lý giao dịch đặt phòng (\texttt{BookingDAO.java})}
 
-Các phương thức \texttt{isValidBooking(Booking)} và \texttt{addBooking(Booking)} trong \texttt{BookingDAO} thực hiện kiểm tra hợp lệ đầu vào, tự động nhận diện giao dịch bên ngoài, áp dụng khóa dòng \texttt{SELECT ... FOR UPDATE} nhằm chống đặt trùng phòng và thực hiện \texttt{commit}/\texttt{rollback} nguyên tử:
+Các phương thức \texttt{isValidBooking(Booking)} và \texttt{addBooking(Booking)} trong \texttt{BookingDAO} thực hiện kiểm tra hợp lệ đầu vào, tự động nhận diện giao dịch bên ngoài, áp dụng khóa dòng \texttt{SELECT ... FOR UPDATE} nhằm chống đặt trùng phòng và thực hiện \texttt{commit}/\texttt{rollback} nguyên tử (dùng \texttt{Savepoint} khi chạy trong giao dịch bên ngoài):
 
 \lstinputlisting[style=codeJava, firstline=41, lastline=189]{Code/BookingDAO.java}
 
 \newpage
 
 \section{Truy vấn thống kê doanh thu phòng (\texttt{RoomStatDAO.java})}
+
+Truy vấn dùng \texttt{LEFT JOIN} + \texttt{GROUP BY}, tổng hợp trước tiền dịch vụ theo từng phòng đặt và áp dụng cùng công thức doanh thu với màn hình chi tiết:
 
 \lstinputlisting[style=codeJava]{Code/RoomStatDAO.java}
 

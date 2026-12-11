@@ -1,6 +1,5 @@
 -- ============================================================================
 -- Hotel Management System Database Schema
--- Reference: PTIT - Nhap mon Cong nghe phan mem (Chuong 8 & Chuong 9, tr. 135-224)
 -- ============================================================================
 
 DROP DATABASE IF EXISTS hotel;
@@ -20,8 +19,9 @@ CREATE TABLE tblRoom (
     idhotel INT NOT NULL DEFAULT 1,
     name VARCHAR(50) NOT NULL,
     type VARCHAR(50) NOT NULL,
-    price FLOAT NOT NULL,
+    price DECIMAL(12,2) NOT NULL,
     des VARCHAR(255),
+    INDEX idx_room_name (name),
     CONSTRAINT fk_room_hotel FOREIGN KEY (idhotel) REFERENCES tblHotel(id)
 ) ENGINE=InnoDB;
 
@@ -40,7 +40,8 @@ CREATE TABLE tblClient (
     address VARCHAR(255),
     tel VARCHAR(30),
     email VARCHAR(100),
-    note VARCHAR(255)
+    note VARCHAR(255),
+    INDEX idx_client_name (name)
 ) ENGINE=InnoDB;
 
 CREATE TABLE tblBooking (
@@ -48,7 +49,7 @@ CREATE TABLE tblBooking (
     idcreator INT NOT NULL,
     idclient INT NOT NULL,
     bookingdate DATETIME NOT NULL,
-    saleoff FLOAT DEFAULT 0,
+    saleoff DECIMAL(12,2) DEFAULT 0,
     note VARCHAR(255),
     CONSTRAINT fk_booking_user FOREIGN KEY (idcreator) REFERENCES tblUser(id),
     CONSTRAINT fk_booking_client FOREIGN KEY (idclient) REFERENCES tblClient(id)
@@ -60,10 +61,12 @@ CREATE TABLE tblBookedRoom (
     idroom INT NOT NULL,
     checkin DATETIME NOT NULL,
     checkout DATETIME NOT NULL,
-    price FLOAT NOT NULL,
-    saleoff FLOAT DEFAULT 0,
+    price DECIMAL(12,2) NOT NULL,
+    saleoff DECIMAL(12,2) DEFAULT 0,
     ischeckin TINYINT(1) DEFAULT 0,
     note VARCHAR(255),
+    -- Availability check and room statistics filter by room, check-in status and date range
+    INDEX idx_bookedroom_room_dates (idroom, ischeckin, checkin, checkout),
     CONSTRAINT fk_bookedroom_booking FOREIGN KEY (idbooking) REFERENCES tblBooking(id),
     CONSTRAINT fk_bookedroom_room FOREIGN KEY (idroom) REFERENCES tblRoom(id)
 ) ENGINE=InnoDB;
@@ -72,7 +75,7 @@ CREATE TABLE tblService (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     unity VARCHAR(30),
-    price FLOAT NOT NULL,
+    price DECIMAL(12,2) NOT NULL,
     des VARCHAR(255)
 ) ENGINE=InnoDB;
 
@@ -81,8 +84,8 @@ CREATE TABLE tblUsedService (
     idbookedroom INT NOT NULL,
     idservice INT NOT NULL,
     quantity INT NOT NULL DEFAULT 1,
-    price FLOAT NOT NULL,
-    saleoff FLOAT DEFAULT 0,
+    price DECIMAL(12,2) NOT NULL,
+    saleoff DECIMAL(12,2) DEFAULT 0,
     CONSTRAINT fk_usedservice_bookedroom FOREIGN KEY (idbookedroom) REFERENCES tblBookedRoom(id),
     CONSTRAINT fk_usedservice_service FOREIGN KEY (idservice) REFERENCES tblService(id)
 ) ENGINE=InnoDB;
@@ -92,7 +95,7 @@ CREATE TABLE tblBill (
     idbooking INT NOT NULL,
     iduser INT NOT NULL,
     paymentdate DATETIME NOT NULL,
-    amount FLOAT NOT NULL,
+    amount DECIMAL(12,2) NOT NULL,
     paymenttype VARCHAR(50),
     note VARCHAR(255),
     CONSTRAINT fk_bill_booking FOREIGN KEY (idbooking) REFERENCES tblBooking(id),

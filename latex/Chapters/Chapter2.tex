@@ -8,16 +8,24 @@
 
 Dự án tuân thủ bố cục tổ chức mã nguồn phân lớp trong \cite{ptit2020cnpm}, đồng thời tách rõ phần kiểm thử trong cấu hình biên dịch Maven (\texttt{pom.xml}):
 \begin{itemize}
-    \item \texttt{model}: Chứa 10 lớp thực thể ánh xạ dữ liệu nghiệp vụ và logic tính toán cục bộ (số ngày lưu trú, thành tiền phòng, thành tiền dịch vụ, tổng đơn đặt phòng).
-    \item \texttt{dao}: Chứa lớp cơ sở \texttt{DAO} quản lý kết nối JDBC qua \texttt{config/db.properties} cùng 6 lớp DAO chuyên biệt cho từng thực thể/nghiệp vụ.
-    \item \texttt{view.user}, \texttt{view.room}, \texttt{view.booking}, \texttt{view.stat.room}: Tổ chức 13 màn hình giao diện Swing theo từng phân hệ chức năng.
-    \item \texttt{test.unit}: Chứa lớp tiện ích dùng chung \texttt{DaoTestSupport} và 7 lớp kiểm thử đơn vị JUnit 4.
+    \item \texttt{model}: Chứa 11 lớp thực thể ánh xạ dữ liệu nghiệp vụ và logic tính toán cục bộ (số ngày lưu trú, thành tiền phòng, thành tiền dịch vụ, tổng đơn đặt phòng), trong đó \texttt{StatRow} là lớp dòng kết quả dùng chung cho các báo cáo thống kê mở rộng.
+    \item \texttt{dao}: Chứa lớp \texttt{ConnectionPool} (HikariCP), lớp cơ sở \texttt{DAO} cấp phát kết nối và quản lý giao dịch theo luồng, ngoại lệ \texttt{DataAccessException} cùng 9 lớp DAO chuyên biệt (\texttt{UserDAO}, \texttt{HotelDAO}, \texttt{RoomDAO}, \texttt{ServiceDAO}, \texttt{ClientDAO}, \texttt{BookingDAO}, \texttt{BillDAO}, \texttt{RoomStatDAO}, \texttt{StatDAO}).
+    \item \texttt{service}: Tầng nghiệp vụ gồm 8 lớp service và ngoại lệ \texttt{BusinessException}; kiểm tra quy tắc nghiệp vụ trước khi gọi DAO. Giao diện không còn gọi trực tiếp DAO.
+    \item \texttt{view.user}, \texttt{view.hotel}, \texttt{view.room}, \texttt{view.service}, \texttt{view.booking}, \texttt{view.stat.room}: Tổ chức 17 màn hình giao diện Swing theo từng phân hệ chức năng.
+    \item \texttt{view.common}: Các thành phần giao diện dùng chung: \texttt{BackgroundTask} (chạy service ở luồng nền bằng \texttt{SwingWorker}), \texttt{DatePickerField} (bộ chọn ngày), \texttt{SimpleBarChartPanel} (biểu đồ cột), \texttt{ThemeManager} (cài đặt FlatLaf và bảng màu) và \texttt{UIHelper} (tạo nút, bảng, bố cục căn giữa và mở cửa sổ toàn màn hình).
+    \item \texttt{test.unit}: Chứa lớp tiện ích dùng chung \texttt{DaoTestSupport} và 9 lớp kiểm thử đơn vị JUnit 4.
     \item \texttt{util}: Chứa lớp tiện ích bảo mật \texttt{PasswordUtil} thực hiện băm và xác thực mật khẩu bằng thuật toán \texttt{PBKDF2WithHmacSHA256}.
 \end{itemize}
 
 \section{Thiết kế cơ sở dữ liệu quan hệ}
 
 Cơ sở dữ liệu \texttt{hotel} sử dụng bộ mã \texttt{utf8mb4\_unicode\_ci} và storage engine \texttt{InnoDB} để đảm bảo hỗ trợ giao dịch (ACID) và ràng buộc toàn vẹn tham chiếu (Foreign Key). Sơ đồ quan hệ giữa 9 bảng được trình bày trên Hình~\ref{fig:erd} và chi tiết cấu trúc trong Bảng~\ref{tab:db_tables}.
+
+Tất cả các cột tiền tệ (\texttt{price}, \texttt{saleoff}, \texttt{amount}) dùng kiểu \texttt{DECIMAL(12,2)} thay cho \texttt{FLOAT} để tránh sai số dấu phẩy động khi cộng dồn. Lược đồ bổ sung ba chỉ mục (index) cho các cột thường xuyên được lọc:
+\begin{itemize}
+    \item \texttt{idx\_bookedroom\_room\_dates (idroom, ischeckin, checkin, checkout)} trên \texttt{tblBookedRoom}: phục vụ truy vấn kiểm tra phòng trống và truy vấn thống kê (kiểm tra bằng \texttt{EXPLAIN} cho thấy cả hai truy vấn đều dùng chỉ mục này);
+    \item \texttt{idx\_room\_name (name)} trên \texttt{tblRoom} và \texttt{idx\_client\_name (name)} trên \texttt{tblClient}: hỗ trợ tìm theo tiền tố và sắp xếp theo tên. Lưu ý rằng truy vấn \texttt{LIKE '\%key\%'} có ký tự \texttt{\%} ở đầu nên không tận dụng được chỉ mục B-tree.
+\end{itemize}
 
 \begin{figure}[htbp]
 \centering
@@ -76,7 +84,7 @@ Cơ sở dữ liệu \texttt{hotel} sử dụng bộ mã \texttt{utf8mb4\_unicod
 
 \subsection{Tầng Model và quy tắc tính toán}
 
-Tầng \texttt{model} bao gồm 10 lớp cài đặt giao diện \texttt{Serializable}: \texttt{Hotel}, \texttt{Room}, \texttt{RoomStat} (kế thừa \texttt{Room}, bổ sung \texttt{totalDay}, \texttt{totalIncome}, \texttt{fillRate}), \texttt{User}, \texttt{Client}, \texttt{Service}, \texttt{UsedService}, \texttt{BookedRoom}, \texttt{Booking} và \texttt{Bill}.
+Tầng \texttt{model} bao gồm 10 lớp thực thể cài đặt giao diện \texttt{Serializable}: \texttt{Hotel}, \texttt{Room}, \texttt{RoomStat} (kế thừa \texttt{Room}, bổ sung \texttt{totalDay}, \texttt{totalIncome}, \texttt{fillRate}), \texttt{User}, \texttt{Client}, \texttt{Service}, \texttt{UsedService}, \texttt{BookedRoom}, \texttt{Booking} và \texttt{Bill}; cùng lớp \texttt{StatRow} biểu diễn một dòng kết quả của các báo cáo thống kê dịch vụ, khách hàng, doanh thu theo kỳ và khách sạn. Các thuộc tính tiền tệ dùng kiểu \texttt{BigDecimal}; các thuộc tính ngày giờ (\texttt{checkin}, \texttt{checkout}, \texttt{bookingDate}, \texttt{paymentDate}) dùng \texttt{LocalDateTime}.
 
 Các công thức nghiệp vụ được đóng gói trực tiếp trong tầng Model:
 \begin{itemize}
@@ -88,27 +96,35 @@ Các công thức nghiệp vụ được đóng gói trực tiếp trong tầng 
 
 \subsection{Tầng DAO và xử lý truy vấn trọng tâm}
 
-Tất cả các lớp DAO đều kế thừa lớp cha \texttt{DAO}, đọc cấu hình kết nối theo thứ tự ưu tiên: Java System Property $\rightarrow$ file \texttt{config/db.properties} $\rightarrow$ giá trị mặc định, và sử dụng \texttt{PreparedStatement} nhằm tránh lỗi SQL Injection. Các bài toán dữ liệu và bảo mật trọng tâm được xử lý như sau:
+Tất cả các lớp DAO đều kế thừa lớp cha \texttt{DAO} và sử dụng \texttt{PreparedStatement} nhằm tránh lỗi SQL Injection. Các bài toán dữ liệu và bảo mật trọng tâm được xử lý như sau:
 
 \begin{enumerate}
+    \item \textbf{Quản lý kết nối bằng connection pool (\texttt{ConnectionPool}, \texttt{DAO}):} Thay cho biến tĩnh \texttt{DAO.con} dùng chung toàn ứng dụng, lớp \texttt{ConnectionPool} khởi tạo một pool HikariCP ở lần gọi đầu tiên (an toàn đa luồng). Cấu hình được đọc theo thứ tự ưu tiên: Java System Property $\rightarrow$ biến môi trường (ví dụ \texttt{DB\_PASSWORD}) $\rightarrow$ file \texttt{config/db.local.properties} (cấu hình riêng từng máy, không đưa lên Git) $\rightarrow$ file \texttt{config/db.properties} $\rightarrow$ giá trị mặc định. Pool có các tham số \texttt{db.pool.maxSize} (mặc định 10), \texttt{db.pool.minIdle} (1), \texttt{db.pool.connectionTimeoutMs} (5000), bật cache \texttt{PreparedStatement} và tự đóng khi JVM tắt. Mỗi thao tác DAO mượn một kết nối và trả lại bằng \texttt{try-with-resources}. Khi nhiều thao tác cần chung một giao dịch (ví dụ trong JUnit), \texttt{DAO.beginTransaction()} gắn một kết nối vào luồng hiện tại qua \texttt{ThreadLocal}; các lệnh \texttt{close()} trên kết nối này bị bỏ qua cho đến khi \texttt{commitTransaction()} hoặc \texttt{rollbackTransaction()}.
+
+    \item \textbf{Xử lý ngoại lệ và ghi log:} Các DAO không còn \texttt{printStackTrace()} rồi trả về \texttt{false}. Quy ước mới: đầu vào không hợp lệ thì trả về \texttt{false} hoặc danh sách rỗng; vi phạm ràng buộc CSDL (khóa ngoại không tồn tại, trùng \texttt{username}) thì trả về \texttt{false} và ghi log mức WARN; các lỗi CSDL khác ném \texttt{DataAccessException} kèm ngữ cảnh thao tác. Log được ghi qua SLF4J/Logback ra console và file \texttt{logs/hotel.log} (xoay vòng theo ngày hoặc khi đạt 10~MB, giữ 14 ngày).
+
     \item \textbf{Bảo mật mật khẩu và kiểm tra dữ liệu tại tầng DAO (\texttt{PasswordUtil}, \texttt{UserDAO} và các DAO):} Mật khẩu được băm qua lớp \texttt{PasswordUtil} theo chuẩn \texttt{PBKDF2WithHmacSHA256} (65.536 vòng lặp, \textit{salt} ngẫu nhiên 16 byte, độ dài khóa 256 bit, lưu dưới định dạng \texttt{pbkdf2\$65536\$[salt]\$[hash]}). Trong \texttt{UserDAO.checkLogin(User)}, mật khẩu người dùng nhập được đối chiếu theo thời gian cố định (\texttt{MessageDigest.isEqual}) để chống tấn công đo thời gian; đồng thời tự động nâng cấp mật khẩu cũ chưa băm trong CSDL ở lần đăng nhập hợp lệ đầu tiên và xóa mật khẩu thô khỏi đối tượng \texttt{User} trả về. Các thao tác thêm/cập nhật người dùng (\texttt{addUser}, \texttt{updatePassword}) luôn lưu mật khẩu ở dạng băm. Cùng với đó, các DAO nghiệp vụ (\texttt{RoomDAO}, \texttt{ClientDAO}, \texttt{BillDAO}, \texttt{RoomStatDAO}) đều kiểm tra tính hợp lệ của tham số đầu vào (ID dương, chuỗi bắt buộc khác rỗng, giá trị tiền không âm, ngày bắt đầu nhỏ hơn ngày kết thúc) trước khi thực thi truy vấn SQL.
     
     \item \textbf{Tìm phòng trống và chống tranh chấp đồng thời (\texttt{RoomDAO}, \texttt{BookingDAO}):} Hai khoảng thời gian $[checkin, checkout)$ và $[start, end)$ giao nhau khi và chỉ khi:
     \begin{equation}
         \text{checkout} > \text{start} \quad \wedge \quad \text{checkin} < \text{end}
     \end{equation}
-    Trong \texttt{BookingDAO.addBooking(Booking)}, hệ thống thực hiện kiểm tra hợp lệ đầu vào qua \texttt{isValidBooking} (ID hợp lệ, $\text{checkin} < \text{checkout}$, giá phòng và giảm giá không âm), sau đó thực thi trong một giao dịch duy nhất: tự động nhận diện giao dịch bên ngoài (\texttt{!con.getAutoCommit()}), chèn \texttt{tblBooking}, đồng thời áp dụng khóa mức dòng (\textit{row-level lock}) bằng câu lệnh \texttt{SELECT ... FOR UPDATE} trên \texttt{tblRoom} và \texttt{tblBookedRoom} trước khi kiểm tra trùng lịch và chèn dữ liệu nhằm ngăn chặn tình trạng đặt trùng phòng đồng thời (\textit{race condition}). Nếu phòng không tồn tại, đã có người đặt trùng lịch hoặc lỗi khóa ngoại, giao dịch lập tức thực hiện \texttt{rollback()}.
+    Trong \texttt{BookingDAO.addBooking(Booking)}, hệ thống thực hiện kiểm tra hợp lệ đầu vào qua \texttt{isValidBooking} (ID hợp lệ, $\text{checkin} < \text{checkout}$, giá phòng và giảm giá không âm), sau đó thực thi trong một giao dịch duy nhất: tự động nhận diện giao dịch bên ngoài (\texttt{!con.getAutoCommit()}), chèn \texttt{tblBooking}, đồng thời áp dụng khóa mức dòng (\textit{row-level lock}) bằng câu lệnh \texttt{SELECT ... FOR UPDATE} trên \texttt{tblRoom} và \texttt{tblBookedRoom} trước khi kiểm tra trùng lịch và chèn dữ liệu nhằm ngăn chặn tình trạng đặt trùng phòng đồng thời (\textit{race condition}). Nếu phòng không tồn tại, đã có người đặt trùng lịch hoặc lỗi khóa ngoại, giao dịch lập tức được hoàn tác. Khi chạy trong giao dịch bên ngoài, \texttt{addBooking} tạo một \texttt{Savepoint} trước khi ghi và chỉ \texttt{rollback(savepoint)} khi lỗi, nên các thao tác trước đó của bên gọi không bị hủy theo. Cơ chế này cũng được dùng cho \texttt{cancelBooking}, vốn chỉ cho phép hủy đơn chưa có phòng nào check-in và chưa có hóa đơn.
 
-    \item \textbf{Thống kê doanh thu cắt theo khoảng thời gian (\texttt{RoomStatDAO}, \texttt{BookingDAO}):} Với một lượt thuê đã check-in (\texttt{ischeckin = 1}) có thời gian giao với $[startDate, endDate]$, số ngày thực tế thuộc kỳ thống kê được cắt bằng:
+    \item \textbf{Thống kê doanh thu cắt theo khoảng thời gian (\texttt{RoomStatDAO}, \texttt{StatDAO}, \texttt{BookingDAO}):} Với một lượt thuê đã check-in (\texttt{ischeckin = 1}) có thời gian giao với $[startDate, endDate]$, số ngày thực tế thuộc kỳ thống kê được cắt bằng:
     \begin{equation}
         d = \text{DATEDIFF}\big(\min(\text{checkout}, \text{endDate}),\; \max(\text{checkin}, \text{startDate})\big)
     \end{equation}
-    Nhờ đó, các lượt thuê bắt đầu trước \texttt{startDate} hoặc kết thúc sau \texttt{endDate} vẫn được tính đúng phần số ngày và doanh thu nằm trong kỳ báo cáo.
+    Nhờ đó, các lượt thuê bắt đầu trước \texttt{startDate} hoặc kết thúc sau \texttt{endDate} vẫn được tính đúng phần số ngày và doanh thu nằm trong kỳ báo cáo. Doanh thu của một lượt thuê dùng cùng một công thức ở màn hình thống kê tổng và màn hình chi tiết (\texttt{BookedRoom.getTotal()}):
+    \begin{equation}
+        \text{income} = d \times \text{price} - \text{saleoff}_{\text{phòng}} - \text{saleoff}_{\text{đơn}} + \sum_{\text{dịch vụ}} (\text{price} \times \text{quantity} - \text{saleoff})
+    \end{equation}
+    Truy vấn thống kê không còn dùng hai subquery tương quan cho mỗi phòng mà dùng \texttt{LEFT JOIN tblBookedRoom} + \texttt{LEFT JOIN tblBooking} + \texttt{GROUP BY}; tiền dịch vụ được tổng hợp trước theo \texttt{idbookedroom} trong một bảng dẫn xuất để phép join không làm nhân dòng. Tham số ngày được truyền bằng \texttt{setTimestamp()} và đọc bằng \texttt{getTimestamp()} thay cho chuỗi định dạng qua \texttt{SimpleDateFormat}.
 \end{enumerate}
 
 \section{Thiết kế luồng giao diện người dùng}
 
-Hệ thống tổ chức 13 lớp \texttt{JFrame} theo luồng điều hướng rõ ràng xuất phát từ màn hình đăng nhập \texttt{LoginFrm} (Hình~\ref{fig:ui_flow}). Mỗi màn hình con đều cung cấp nút \textit{Back} để quay về màn hình trước đó và giữ ngữ cảnh phiên làm việc thông qua đối tượng \texttt{User} hoặc \texttt{Booking}.
+Hệ thống tổ chức 17 lớp \texttt{JFrame} theo luồng điều hướng rõ ràng xuất phát từ màn hình đăng nhập \texttt{LoginFrm} (Hình~\ref{fig:ui_flow}). Ngoài các luồng trên hình, Quản lý cũng có thể mở màn hình quầy lễ tân \texttt{ManageBookingFrm} từ \texttt{ManagerHomeFrm}. Mỗi màn hình con đều cung cấp nút \textit{Back} để quay về màn hình trước đó và giữ ngữ cảnh phiên làm việc thông qua đối tượng \texttt{User} hoặc \texttt{Booking}. Mọi cửa sổ đều có thể thay đổi kích thước, mặc định mở toàn màn hình và căn giữa nội dung. Các thao tác truy vấn CSDL được chạy ở luồng nền qua \texttt{BackgroundTask}: trong lúc chạy, con trỏ chuyển sang trạng thái chờ và các nút liên quan bị khóa để tránh bấm hai lần; lỗi nghiệp vụ (\texttt{BusinessException}) hiện thông báo thường, lỗi CSDL (\texttt{DataAccessException}) hiện hộp thoại \textit{Database Error} và được ghi log. Trên các bảng kết quả, việc chọn một dòng dùng nhấp đúp hoặc nút xác nhận thay cho nhấp đơn để tránh chọn nhầm.
 
 \begin{figure}[htbp]
 \centering
@@ -126,32 +142,40 @@ Hệ thống tổ chức 13 lớp \texttt{JFrame} theo luồng điều hướng 
     \node[scr, below left=1.0cm and -0.4cm of mgr] (mroom) {\textbf{ManageRoomFrm}};
     \node[scr, below=0.8cm of mroom] (sroom) {\textbf{SearchRoomFrm}};
     \node[scr, below=0.8cm of sroom] (eroom) {\textbf{EditRoomFrm}};
+    \node[scr, below=0.8cm of eroom] (hotel) {\textbf{ManageHotelFrm}};
+    \node[scr, below=0.8cm of hotel] (svc) {\textbf{ManageServiceFrm}};
 
     \node[scr, below right=1.0cm and -0.4cm of mgr] (sstat) {\textbf{SelectStatFrm}};
     \node[scr, below=0.8cm of sstat] (rstat) {\textbf{RoomStatFrm}};
     \node[scr, below=0.8cm of rstat] (rdet) {\textbf{RoomDetailFrm}};
+    \node[scr, below=0.8cm of rdet] (gstat) {\textbf{GeneralStatFrm}};
 
     \node[scr, below=1.0cm of sel] (sfroom) {\textbf{SearchFreeRoomFrm}};
     \node[scr, below=0.8cm of sfroom] (scli) {\textbf{SearchClientFrm}};
     \node[scr, below=0.8cm of scli] (acli) {\textbf{AddClientFrm}};
     \node[scr, below=0.8cm of acli] (conf) {\textbf{ConfirmFrm}};
+    \node[scr, below=0.8cm of conf] (mbook) {\textbf{ManageBookingFrm}};
 
-    \draw[arr] (login) -- node[left, font=\tiny]{manager} (mgr);
-    \draw[arr] (login) -- node[right, font=\tiny]{seller} (sel);
+    \draw[arr] (login) -- node[left, font=\tiny]{manager / administrator} (mgr);
+    \draw[arr] (login) -- node[right, font=\tiny]{seller / receptionist} (sel);
 
     \draw[arr] (mgr) -- (mroom);
     \draw[arr] (mroom) -- (sroom);
     \draw[arr] (sroom) -- (eroom);
+    \draw[arr] (mgr.west) -- ++(-2.7,0) |- (hotel.west);
+    \draw[arr] (mgr.west) ++(-2.7,0) |- (svc.west);
 
     \draw[arr] (mgr) -- (sstat);
     \draw[arr] (sstat) -- (rstat);
     \draw[arr] (rstat) -- (rdet);
+    \draw[arr] (sstat.east) -- ++(0.3,0) |- (gstat.east);
 
     \draw[arr] (sel) -- (sfroom);
     \draw[arr] (sfroom) -- (scli);
     \draw[arr] (scli) -- (acli);
     \draw[arr] (acli) -- (conf);
     \draw[arr] (scli.east) to[out=0,in=0,looseness=0.9] (conf.east);
+    \draw[arr] (sel.east) -- ++(1.2,0) |- (mbook.east);
 \end{tikzpicture}
 \caption{Sơ đồ luồng điều hướng các màn hình giao diện Java Swing}
 \label{fig:ui_flow}

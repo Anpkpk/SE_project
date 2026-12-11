@@ -29,13 +29,40 @@ Dự án được cài đặt hoàn chỉnh theo cấu trúc chuẩn của giáo
         \item Bổ sung cơ chế khóa dòng \texttt{SELECT ... FOR UPDATE} và hàm \texttt{isValidBooking()} vào \texttt{BookingDAO.addBooking()} để xử lý tranh chấp đặt phòng đồng thời.
         \item Bổ sung bước kiểm tra điều kiện hợp lệ của tham số đầu vào trước khi thực thi truy vấn tại \texttt{RoomDAO}, \texttt{ClientDAO}, \texttt{BillDAO} và \texttt{RoomStatDAO}.
     \end{itemize}
+
+    \item \textbf{Sửa lỗi logic nghiệp vụ và độ chính xác tính toán:}
+    \begin{itemize}
+        \item Đồng nhất công thức doanh thu: truy vấn của \texttt{RoomStatDAO} trước đây chỉ tính $\text{DATEDIFF} \times \text{price}$, bỏ qua giảm giá và tiền dịch vụ nên lệch với \texttt{RoomDetailFrm} (dùng \texttt{BookedRoom.getTotal()}). Nay cả hai dùng cùng công thức có trừ \texttt{saleoff} cấp phòng, cấp đơn và cộng \texttt{tblUsedService}.
+        \item Chuyển toàn bộ cột tiền tệ trong \texttt{sql/hotel\_schema.sql} từ \texttt{FLOAT} sang \texttt{DECIMAL(12,2)} và các thuộc tính tương ứng trong \texttt{Room}, \texttt{Service}, \texttt{UsedService}, \texttt{BookedRoom}, \texttt{Booking}, \texttt{Bill}, \texttt{RoomStat} sang \texttt{BigDecimal}.
+        \item Chuyển ngày giờ sang \texttt{LocalDateTime}; các DAO truyền tham số bằng \texttt{setTimestamp()} và đọc bằng \texttt{getTimestamp()} thay vì định dạng chuỗi qua \texttt{SimpleDateFormat} và \texttt{getDate()} (vốn làm mất phần giờ/phút).
+        \item \texttt{ConfirmFrm} gắn \texttt{DocumentListener} cho ô \textit{Sale-off} để cập nhật tổng tiền theo thời gian thực và chặn giảm giá âm hoặc lớn hơn tổng tiền.
+        \item \texttt{BookingDAO.addBooking()} dùng \texttt{Savepoint} khi chạy trong giao dịch bên ngoài, chỉ hoàn tác phần thao tác của chính nó khi lỗi.
+    \end{itemize}
+
+    \item \textbf{Kiến trúc, kết nối CSDL và hiệu năng:}
+    \begin{itemize}
+        \item Thay biến tĩnh \texttt{DAO.con} bằng connection pool \textbf{HikariCP 5.1.0} (lớp \texttt{ConnectionPool}); mọi DAO mở/đóng kết nối theo từng thao tác bằng \texttt{try-with-resources}; giao dịch dùng chung giữa nhiều DAO được gắn vào luồng qua \texttt{ThreadLocal}. Có thể ghi đè thông tin đăng nhập CSDL bằng biến môi trường hoặc file \texttt{config/db.local.properties} để không đưa mật khẩu lên Git.
+        \item Tích hợp \textbf{SLF4J 2.0.16 + Logback 1.5.12} (cấu hình tại \texttt{resources/logback.xml}), bổ sung \texttt{DataAccessException} và bỏ toàn bộ \texttt{printStackTrace()} trong DAO.
+        \item Tách tầng \texttt{service} (\texttt{UserService}, \texttt{RoomService}, \texttt{ClientService}, \texttt{BookingService}, \texttt{StatService}, ...) cùng \texttt{BusinessException}. Mọi Form gọi service qua \texttt{BackgroundTask} (\texttt{SwingWorker}) nên truy vấn CSDL không còn chạy trên EDT. Khi MySQL không chạy, giao diện vẫn phản hồi trong lúc chờ kết nối và hiện hộp thoại \textit{Database Error} (kịch bản SM16, Mục~\ref{sec:smoke}).
+        \item Viết lại truy vấn thống kê bằng \texttt{LEFT JOIN} + \texttt{GROUP BY} và thêm ba chỉ mục \texttt{idx\_bookedroom\_room\_dates}, \texttt{idx\_room\_name}, \texttt{idx\_client\_name}.
+    \end{itemize}
+
+    \item \textbf{Hoàn thiện chức năng còn thiếu và nâng cấp UI/UX:}
+    \begin{itemize}
+        \item Hoàn thiện các chức năng trước đây ở trạng thái \textit{under construction}: quản lý khách sạn (\texttt{ManageHotelFrm}, \texttt{HotelDAO}, \texttt{HotelService}); thêm, sửa, xóa phòng (\texttt{ManageRoomFrm}, \texttt{RoomDAO.addRoom/deleteRoom}); quản lý danh mục dịch vụ (\texttt{ManageServiceFrm}, \texttt{ServiceDAO}, \texttt{ServiceService}).
+        \item Màn hình quầy lễ tân \texttt{ManageBookingFrm}: tìm đơn theo từ khóa và lọc theo trạng thái; check-in từng phòng hoặc cả đơn (\texttt{checkInBookedRoom}, \texttt{checkInBooking}); thêm/gỡ dịch vụ đã sử dụng cho từng phòng (\texttt{tblUsedService}); ghi nhận thanh toán và xuất hóa đơn (\texttt{BillService.\allowbreak createBill}, theo dõi tổng đã thanh toán); hủy đơn chưa check-in và chưa có hóa đơn (\texttt{cancelBooking}).
+        \item Đặt nhiều phòng trong một đơn: \texttt{SearchFreeRoomFrm} có giỏ phòng đã chọn, cho phép thêm/gỡ nhiều phòng, chặn chọn trùng và hiển thị tổng tiền tạm tính trước khi sang bước chọn khách hàng.
+        \item Thống kê mở rộng trong \texttt{SelectStatFrm} (giao diện chọn báo cáo dạng thẻ): thống kê phòng theo doanh thu, số ngày ở hoặc tỷ lệ lấp đầy; thống kê dịch vụ theo doanh thu hoặc số lượng; khách hàng theo doanh thu hoặc số lượt ở; doanh thu theo tháng, quý, năm; khách sạn theo doanh thu hoặc tỷ lệ lấp đầy. Các báo cáo mới do \texttt{StatDAO} tính và hiển thị trên \texttt{GeneralStatFrm} kèm biểu đồ cột \texttt{SimpleBarChartPanel}.
+        \item Cải thiện kiểm tra dữ liệu và trải nghiệm: \texttt{ClientService} kiểm tra định dạng CCCD (6--20 ký tự chữ/số), số điện thoại (9--15 chữ số, cho phép dấu \texttt{+}) và email; thay ô nhập ngày dạng \texttt{dd/MM/yyyy} bằng \texttt{DatePickerField}; chọn dòng trên bảng bằng nhấp đúp hoặc nút xác nhận.
+        \item Nâng cấp toàn bộ giao diện với \textbf{FlatLaf 3.5.4} và hệ thống thiết kế thống nhất (\texttt{ThemeManager}, \texttt{UIHelper}); mọi cửa sổ có thể thay đổi kích thước, mặc định mở toàn màn hình và căn giữa nội dung.
+    \end{itemize}
 \end{enumerate}
 
 \section{Kiểm thử đơn vị (Unit Testing với JUnit 4)}
 
-Để giảm trùng lặp mã quản lý giao dịch trong các bài test có ghi dữ liệu, dự án tách lớp nền \texttt{DaoTestSupport} cung cấp phương thức \texttt{runInRollbackTransaction(...)} và hàm tạo ngày \texttt{date(year, month, day)}. Mọi test thêm/sửa dữ liệu đều chạy trong giao dịch chưa commit và tự động \texttt{rollback()} ở khối \texttt{finally}, đảm bảo bộ dữ liệu kiểm thử (\texttt{sql/hotel\_data\_junit.sql}) luôn giữ nguyên trạng thái ban đầu.
+Để giảm trùng lặp mã quản lý giao dịch trong các bài test có ghi dữ liệu, dự án tách lớp nền \texttt{DaoTestSupport} cung cấp phương thức \texttt{runInRollbackTransaction(...)} và hàm tạo ngày \texttt{date(year, month, day)}. Mọi test thêm/sửa dữ liệu đều chạy trong giao dịch gắn với luồng hiện tại (\texttt{DAO.beginTransaction()}) và tự động \texttt{DAO.rollbackTransaction()} ở khối \texttt{finally}, đảm bảo bộ dữ liệu kiểm thử (\texttt{sql/hotel\_data\_junit.sql}) luôn giữ nguyên trạng thái ban đầu.
 
-Bộ kiểm thử đơn vị gồm \textbf{7 lớp test với tổng cộng 52 test cases}, được tổng hợp trong Bảng~\ref{tab:unit_tests}.
+Bộ kiểm thử đơn vị gồm \textbf{9 lớp test với tổng cộng 74 test cases}, được tổng hợp trong Bảng~\ref{tab:unit_tests}.
 
 \begin{table}[htbp]
 \centering
@@ -44,18 +71,20 @@ Bộ kiểm thử đơn vị gồm \textbf{7 lớp test với tổng cộng 52 t
 \begin{tabularx}{\textwidth}{|l|c|X|}
 \hline
 \textbf{Lớp kiểm thử} & \textbf{Số test} & \textbf{Phạm vi kiểm thử} \\ \hline
-\texttt{ModelCalculationTest} & 6 & Pure unit test (không cần MySQL): tính số ngày ở, trường hợp biên (\texttt{null}, cùng ngày, ngày ngược), tổng dịch vụ, tổng phòng và tổng đơn nhiều phòng có giảm giá. \\ \hline
+\texttt{ModelCalculationTest} & 7 & Pure unit test (không cần MySQL): tính số ngày ở, trường hợp biên (\texttt{null}, cùng ngày, ngày ngược), tổng dịch vụ, tổng phòng, tổng đơn nhiều phòng có giảm giá và độ chính xác \texttt{BigDecimal}. \\ \hline
+\texttt{ServiceTest} & 14 & Pure unit test cho tầng service: từ chối giảm giá âm hoặc vượt tổng, ngày trả phòng không sau ngày nhận, từ khóa rỗng, giá âm, CCCD/SĐT/email sai định dạng, hạng sao khách sạn không hợp lệ, giá dịch vụ âm, giảm giá dịch vụ vượt tổng, số tiền thanh toán không dương, khoảng thống kê ngược. \\ \hline
+\texttt{ConnectionPoolTest} & 3 & 100 lần mượn kết nối liên tiếp (nhiều hơn kích thước pool) không bị rò kết nối; 60 truy vấn song song trên 20 luồng; giao dịch chỉ thuộc về luồng hiện tại. \\ \hline
 \texttt{UserDaoTest} & 8 & Đăng nhập thành công vai trò \texttt{manager}, \texttt{seller}; sai mật khẩu; tài khoản không tồn tại; tham số \texttt{null}; xác thực mật khẩu băm \texttt{PBKDF2}, tự động nâng cấp mật khẩu chưa băm khi đăng nhập và lưu dưới dạng băm khi thêm/cập nhật người dùng. \\ \hline
 \texttt{RoomDaoTest} & 12 & Tìm phòng theo tên (2 ngoại lệ, 2 chuẩn), cập nhật phòng (có rollback), cập nhật phòng không tồn tại, 6 kịch bản tìm phòng trống theo các mốc giao nhau của ngày. \\ \hline
 \texttt{ClientDaoTest} & 3 & Tìm khách hàng (chuẩn và không tồn tại), thêm mới khách hàng và kiểm tra tự động sinh khóa chính (có rollback). \\ \hline
-\texttt{BookingDaoTest} & 17 & Đặt phòng trùng lịch, đặt trùng cùng phòng trong 1 đơn, đặt 1 phòng/2 phòng thành công, lỗi khóa ngoại khách hàng/phòng, 6 kịch bản truy vấn chi tiết lượt thuê theo phòng, 5 kịch bản kiểm tra hợp lệ đầu vào. \\ \hline
-\texttt{RoomStatDaoTest} & 3 & Thống kê doanh thu phòng trong khoảng ngắn, khoảng dài (sắp xếp giảm dần theo doanh thu/số ngày) và khoảng không có dữ liệu. \\ \hline
+\texttt{BookingDaoTest} & 19 & Đặt phòng trùng lịch, đặt trùng cùng phòng trong 1 đơn, đặt 1 phòng/2 phòng thành công, lỗi khóa ngoại khách hàng/phòng, \texttt{Savepoint} giữ nguyên giao dịch bên ngoài, giữ đúng giờ/phút khi đọc \texttt{DATETIME}, 6 kịch bản truy vấn chi tiết lượt thuê theo phòng, 5 kịch bản kiểm tra hợp lệ đầu vào. \\ \hline
+\texttt{RoomStatDaoTest} & 5 & Thống kê doanh thu phòng trong khoảng ngắn, khoảng dài (sắp xếp giảm dần theo doanh thu/số ngày), khoảng không có dữ liệu; doanh thu thống kê khớp màn hình chi tiết khi có giảm giá và dịch vụ; nhiều lượt thuê và nhiều dịch vụ không làm nhân dòng. \\ \hline
 \texttt{BillDaoTest} & 3 & Truy vấn hóa đơn theo đơn đặt phòng (có và không có dữ liệu) và thêm hóa đơn mới (có rollback). \\ \hline
-\textbf{Tổng cộng} & \textbf{52} & \textbf{Bao phủ toàn bộ các DAO chính và logic tính toán tầng Model.} \\ \hline
+\textbf{Tổng cộng} & \textbf{74} & \textbf{Bao phủ các DAO chính, connection pool, tầng Service và logic tính toán tầng Model.} \\ \hline
 \end{tabularx}
 \end{table}
 
-Kết quả thực thi bằng \texttt{./run\_tests.sh --model-only} xác nhận toàn bộ mã nguồn \texttt{src} và \texttt{src/test} biên dịch thành công ở chuẩn Java 17 và đạt \textbf{6/6 test pass} cho \texttt{ModelCalculationTest} trong 0{,}036 giây. Toàn bộ 46 test DAO còn lại chạy trực tiếp với bộ dữ liệu \texttt{sql/hotel\_data\_junit.sql}.
+Lệnh \texttt{./run\_tests.sh --model-only} chạy \texttt{ModelCalculationTest} và \texttt{ServiceTest} (21 test) mà không cần MySQL. 53 test còn lại (DAO và connection pool) chạy trực tiếp với bộ dữ liệu \texttt{sql/hotel\_data\_junit.sql}. Lần chạy ngày 11/12/2026 trên mã nguồn hiện tại (JDK 17.0.21, MySQL 8.0.46) cho kết quả \textbf{OK (74 tests)}; output đầy đủ lưu tại \texttt{docs/smoke-test/junit-output.txt}.
 
 \section{Kiểm thử chức năng hộp đen (Blackbox Testing)}
 
@@ -86,7 +115,70 @@ Song song với kiểm thử đơn vị, dự án xây dựng kế hoạch kiể
 
 \begin{enumerate}
     \item Khởi chạy \texttt{view.user.LoginFrm}, đăng nhập bằng tài khoản \texttt{seller} / \texttt{seller} $\rightarrow$ mở \texttt{SellerHomeFrm}.
-    \item Chọn \textbf{Book room} $\rightarrow$ nhập \texttt{Check-in = 30/04/2020}, \texttt{Check-out = 01/05/2020}, nhấn \textbf{Search} $\rightarrow$ hệ thống hiển thị các phòng còn trống (\texttt{201}, \texttt{202}).
-    \item Chọn phòng \texttt{202} $\rightarrow$ tìm khách hàng với từ khóa \texttt{An} $\rightarrow$ chọn khách hàng \textit{Lê Văn An} $\rightarrow$ mở màn hình xác nhận \texttt{ConfirmFrm}.
-    \item Nhấn \textbf{Confirm} $\rightarrow$ hiển thị thông báo \texttt{Booking successfully!}, quay về \texttt{SellerHomeFrm} và ghi nhận bản ghi mới trong \texttt{tblBooking} cùng \texttt{tblBookedRoom}.
+    \item Chọn \textbf{Book Room (Multi-Room)} $\rightarrow$ chọn \texttt{Check-in = 30/04/2020}, \texttt{Check-out = 01/05/2020} trên bộ chọn ngày, nhấn \textbf{Search Free Rooms} $\rightarrow$ hệ thống hiển thị các phòng còn trống (\texttt{201}, \texttt{202}).
+    \item Chọn phòng \texttt{202}, nhấn \textbf{+ Add Selected} để thêm vào giỏ phòng $\rightarrow$ nhấn \textbf{Continue to Client Selection}, tìm khách hàng với từ khóa \texttt{An} $\rightarrow$ chọn khách hàng \textit{Lê Văn An}, nhấn \textbf{Select Client} $\rightarrow$ mở màn hình xác nhận \texttt{ConfirmFrm}.
+    \item Nhấn \textbf{Confirm Booking} $\rightarrow$ hiển thị thông báo \texttt{Booking \#<id> confirmed successfully!}, quay về \texttt{SellerHomeFrm} và ghi nhận bản ghi mới trong \texttt{tblBooking} cùng \texttt{tblBookedRoom}.
 \end{enumerate}
+
+\section{Kiểm thử khói trên giao diện (Smoke Test)}
+\label{sec:smoke}
+
+Kiểm thử khói xác nhận các luồng chính chạy được từ đầu đến cuối trên giao diện thật, kết nối với CSDL thật. Chương trình \texttt{SmokeTest} (lưu tại \texttt{docs/smoke-test/SmokeTest.java}) mở các Form Swing của ứng dụng, điền dữ liệu, bấm nút như người dùng, đọc nội dung hộp thoại và chụp ảnh từng bước. Dữ liệu đầu vào là bộ \texttt{sql/hotel\_data\_junit.sql}.
+
+Bằng chứng chính là file log của ứng dụng (\texttt{docs/smoke-test/smoke-log.txt}). Để log đủ làm bằng chứng, tầng service ghi một dòng INFO cho mỗi thao tác thành công (đăng nhập, thống kê, đặt phòng, check-in, ghi dịch vụ, thanh toán, hủy đơn) và \texttt{BackgroundTask} ghi lại mọi \texttt{BusinessException} bị từ chối. Mỗi dòng log có thời điểm và tên luồng, ví dụ:
+
+\begin{lstlisting}[style=plaintext]
+22:34:30.930 [SwingWorker-pool-1-thread-3] INFO service.StatService - Room stat 2020-04-01T00:00 -> 2020-12-31T00:00 (By revenue): 10 room(s), top=101 income=1370.00 days=7
+22:34:38.533 [AWT-EventQueue-0] INFO view.common.BackgroundTask - Rejected: Sale-off cannot exceed total (900.00)!
+22:34:39.979 [SwingWorker-pool-1-thread-1] INFO service.BookingService - Booking #6 saved: 2 room(s), client id=3, sale-off=10, total=890.00
+22:34:49.490 [SwingWorker-pool-1-thread-10] INFO service.BillService - Bill for booking #6 saved: amount=910.00, method=Cash
+\end{lstlisting}
+
+Mọi dòng log của tầng service đều nằm trên luồng \texttt{SwingWorker-pool-*}, xác nhận truy vấn CSDL không chạy trên EDT (\texttt{AWT-EventQueue-0}). Bảng~\ref{tab:smoke_tests} tổng hợp kết quả.
+
+\begin{longtable}{|c|p{5.2cm}|p{7.2cm}|c|}
+\caption{Kết quả kiểm thử khói trên giao diện (11/12/2026)}
+\label{tab:smoke_tests} \\
+\hline
+\textbf{Mã} & \textbf{Kịch bản} & \textbf{Kết quả quan sát (log / hộp thoại)} & \textbf{KQ} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mã} & \textbf{Kịch bản} & \textbf{Kết quả quan sát (log / hộp thoại)} & \textbf{KQ} \\ \hline
+\endhead
+SM01 & Đăng nhập sai mật khẩu & \textit{Incorrect username and/or password!} & Đạt \\ \hline
+SM02 & Đăng nhập \texttt{manager} & \texttt{Login succeeded: user 'manager'}, mở \texttt{ManagerHomeFrm} & Đạt \\ \hline
+SM03 & Thống kê phòng 01/04--31/12/2020 & 10 phòng; cao nhất phòng 101, 7 đêm, doanh thu 1370.00 & Đạt \\ \hline
+SM04 & Khoảng ngày ngược & \textit{End date must be after start date!} & Đạt \\ \hline
+SM05 & Chi tiết phòng 101 & 2 lượt thuê, tổng 1370.00, khớp với SM03 & Đạt \\ \hline
+SM06 & Đăng nhập \texttt{seller} & \texttt{Login succeeded: user 'seller'}, mở \texttt{SellerHomeFrm} & Đạt \\ \hline
+SM07 & Tìm phòng trống 10--12/01/2021 & 10 phòng trống & Đạt \\ \hline
+SM08 & Giỏ 2 phòng, chọn trùng phòng, giảm giá vượt tổng & Chặn phòng trùng (\textit{already in your booking cart}); giảm giá 999999 bị từ chối (\textit{Sale-off cannot exceed total (900.00)!}) & Đạt \\ \hline
+SM09 & Xác nhận đơn 2 phòng, giảm giá 10 & \texttt{Booking \#6 saved: 2 room(s) ... total=890.00} & Đạt \\ \hline
+SM10 & Thêm khách hàng với email sai & \textit{Invalid email format!} & Đạt \\ \hline
+SM11 & Thêm khách hàng hợp lệ và đặt đơn thứ hai & \texttt{Client id=7 added}; \texttt{Booking \#7 saved}; danh sách phòng trống giảm từ 10 xuống 8 & Đạt \\ \hline
+SM12 & Check-in toàn bộ đơn \#6 & \texttt{Booking \#6 checked in (all rooms)} & Đạt \\ \hline
+SM13 & Ghi dịch vụ Breakfast $\times$2 & \texttt{Used service saved ... Breakfast x2} & Đạt \\ \hline
+SM14 & Thanh toán đơn \#6 & Số tiền cần trả 910.00 = 890.00 + 2 $\times$ 10.00; \texttt{Bill ... amount=910.00} & Đạt \\ \hline
+SM15 & Hủy đơn \#7 chưa check-in & Hộp thoại xác nhận, sau đó \texttt{Booking \#7 cancelled} & Đạt \\ \hline
+SM16 & MySQL không chạy & Sau 5 giây chờ kết nối: \texttt{ERROR ... Database operation failed} và hộp thoại \textit{Database Error}. Trong lúc chờ, EDT trả lời 102 lần thăm dò, chậm nhất 101~ms & Đạt \\ \hline
+\end{longtable}
+
+Sau khi chạy, trạng thái CSDL được truy vấn trực tiếp để đối chiếu với log (\texttt{docs/smoke-test/db-verify.txt}): đơn \#6 có 2 phòng với \texttt{ischeckin = 1}, giảm giá 10.00, một dịch vụ Breakfast số lượng 2 và một hóa đơn 910.00; đơn \#7 không còn trong \texttt{tblBooking}; khách hàng \textit{Smoke Test Guest} đã được lưu. Toàn bộ 26 ảnh chụp lưu tại \texttt{docs/smoke-test/screens/}; Hình~\ref{fig:smoke_screens} và Hình~\ref{fig:smoke_dialogs} trích một số màn hình tiêu biểu.
+
+\begin{figure}[htbp]
+\centering
+\subfigure[Thống kê phòng theo doanh thu (SM03)]{\includegraphics[width=0.95\textwidth]{SmokeTest/04-SM03b-room-stat.png}}
+
+\subfigure[Giỏ phòng với 2 phòng đã chọn (SM08)]{\includegraphics[width=0.95\textwidth]{SmokeTest/10-SM08a-cart-two-rooms.png}}
+\caption{Màn hình chụp trong quá trình kiểm thử khói}
+\label{fig:smoke_screens}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\subfigure[Hóa đơn thanh toán (SM14)]{\includegraphics[width=0.3\textwidth]{SmokeTest/23-SM14b-payment-receipt.png}}
+\hfill
+\subfigure[MySQL không chạy (SM16)]{\includegraphics[width=0.62\textwidth]{SmokeTest/01-SM16-database-error.png}}
+\caption{Hộp thoại kết quả của kịch bản SM14 và SM16}
+\label{fig:smoke_dialogs}
+\end{figure}

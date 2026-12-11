@@ -24,7 +24,21 @@ db.user=root
 db.password=
 \end{lstlisting}
 
-Nếu MySQL trên máy có mật khẩu cho tài khoản \texttt{root}, cập nhật giá trị \texttt{db.password} tương ứng hoặc truyền qua Java System Property (\texttt{-Ddb.password=...}).
+Nếu MySQL trên máy có mật khẩu cho tài khoản \texttt{root}, không nên sửa trực tiếp file trên (file này được đưa lên Git). Thay vào đó có thể dùng một trong các cách sau, theo thứ tự ưu tiên từ cao xuống thấp:
+\begin{enumerate}
+    \item Java System Property, ví dụ \texttt{-Ddb.password=...};
+    \item biến môi trường cùng tên viết hoa, dấu chấm đổi thành gạch dưới, ví dụ \texttt{DB\_PASSWORD}, \texttt{DB\_USER}, \texttt{DB\_URL};
+    \item file \texttt{config/db.local.properties} (đã được bỏ qua trong \texttt{.gitignore}), có cùng định dạng với \texttt{db.properties}.
+\end{enumerate}
+
+Có thể điều chỉnh connection pool bằng các khóa tùy chọn sau:
+\begin{itemize}
+    \item \texttt{db.pool.maxSize}: số kết nối tối đa (mặc định 10);
+    \item \texttt{db.pool.minIdle}: số kết nối nhàn rỗi tối thiểu (mặc định 1);
+    \item \texttt{db.pool.connectionTimeoutMs}: thời gian chờ lấy kết nối, tính bằng mili giây (mặc định 5000).
+\end{itemize}
+
+Log của ứng dụng được ghi ra console và file \texttt{logs/hotel.log}. Với CSDL đã tạo từ phiên bản cũ, cần chạy lại script \texttt{init\_db} để có kiểu \texttt{DECIMAL} và các chỉ mục mới.
 
 \section{Khởi tạo dữ liệu, chạy ứng dụng và kiểm thử}
 
@@ -67,6 +81,6 @@ run_tests.bat
 \subsection{Tài khoản đăng nhập mẫu}
 
 \begin{itemize}
-    \item \textbf{Quản lý (Manager):} \texttt{username = manager}, \texttt{password = manager} $\rightarrow$ mở \textit{Sửa thông tin phòng} và \textit{Thống kê phòng theo doanh thu}.
-    \item \textbf{Nhân viên bán hàng (Seller):} \texttt{username = seller}, \texttt{password = seller} $\rightarrow$ mở phân hệ \textit{Đặt phòng}.
+    \item \textbf{Quản lý (Manager):} \texttt{username = manager}, \texttt{password = manager} $\rightarrow$ mở trang quản lý: khách sạn, phòng, danh mục dịch vụ, thống kê và báo cáo, quầy lễ tân.
+    \item \textbf{Nhân viên bán hàng (Seller):} \texttt{username = seller}, \texttt{password = seller} $\rightarrow$ mở trang nhân viên: đặt phòng (nhiều phòng), check-in và dịch vụ, check-out và thanh toán, hủy đặt phòng.
 \end{itemize}

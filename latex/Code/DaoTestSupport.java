@@ -1,8 +1,9 @@
 package test.unit;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
-import java.util.Date;
-import java.util.GregorianCalendar;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import org.junit.Assert;
 import dao.DAO;
 
@@ -22,12 +23,13 @@ public abstract class DaoTestSupport {
      * Execute a mutating DAO test inside an uncommitted transaction and always roll back afterward.
      */
     protected void runInRollbackTransaction(TransactionalAction action) {
-        Connection con = DAO.con;
-        Assert.assertNotNull(
-                "Database connection (DAO.con) is null. Check that MySQL is running and config/db.properties is valid.",
-                con);
         try {
-            con.setAutoCommit(false);
+            DAO.beginTransaction();
+        } catch (Exception e) {
+            Assert.fail("Cannot open a database transaction. Check that MySQL is running and "
+                    + "config/db.properties is valid: " + e.getMessage());
+        }
+        try {
             action.execute();
         } catch (AssertionError ae) {
             throw ae;
@@ -35,25 +37,37 @@ public abstract class DaoTestSupport {
             e.printStackTrace();
             Assert.fail(e.getMessage());
         } finally {
-            try {
-                if (!con.getAutoCommit()) {
-                    con.rollback();
-                    con.setAutoCommit(true);
-                }
-            } catch (Exception ex) {
-                ex.printStackTrace();
-            }
+            DAO.rollbackTransaction();
         }
     }
 
     /**
-     * Build a java.util.Date at 00:00:00 local time.
+     * Connection of the transaction opened by {@link #runInRollbackTransaction}, for direct SQL in tests.
+     */
+    protected Connection connection() {
+        Connection con = DAO.currentTransactionConnection();
+        Assert.assertNotNull("connection() must be called inside runInRollbackTransaction", con);
+        return con;
+    }
+
+    /**
+     * Build a LocalDateTime at 00:00:00.
      *
      * @param year  full year (e.g. 2020)
-     * @param month Calendar month constant (e.g. Calendar.MAY)
+     * @param month month of year (1-12)
      * @param day   day of month (1-31)
      */
-    protected Date date(int year, int month, int day) {
-        return new GregorianCalendar(year, month, day).getTime();
+    protected LocalDateTime date(int year, int month, int day) {
+        return LocalDate.of(year, month, day).atStartOfDay();
+    }
+
+    protected LocalDateTime dateTime(int year, int month, int day, int hour, int minute) {
+        return LocalDateTime.of(year, month, day, hour, minute);
+    }
+
+    protected void assertMoneyEquals(BigDecimal expected, BigDecimal actual) {
+        Assert.assertNotNull("Monetary value should not be null", actual);
+        Assert.assertEquals("Expected " + expected + " but was " + actual,
+                0, expected.compareTo(actual));
     }
 }
