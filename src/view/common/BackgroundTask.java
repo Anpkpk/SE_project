@@ -64,6 +64,7 @@ public final class BackgroundTask {
 
     private static void showError(Component parent, Throwable error) {
         if (error instanceof BusinessException) {
+            LOG.info("Rejected: {}", error.getMessage());
             JOptionPane.showMessageDialog(parent, error.getMessage());
         } else if (error instanceof DataAccessException) {
             LOG.error("Database operation failed", error);

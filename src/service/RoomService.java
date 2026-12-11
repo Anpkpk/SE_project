@@ -3,10 +3,13 @@ package service;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import dao.RoomDAO;
 import model.Room;
 
 public class RoomService {
+    private static final Logger LOG = LoggerFactory.getLogger(RoomService.class);
     private final RoomDAO roomDAO = new RoomDAO();
 
     public ArrayList<Room> getAllRooms() {
@@ -24,7 +27,9 @@ public class RoomService {
         if (checkin == null || checkout == null || !checkin.isBefore(checkout)) {
             throw new BusinessException("Check-out date must be after check-in date!");
         }
-        return roomDAO.searchFreeRoom(checkin, checkout);
+        ArrayList<Room> rooms = roomDAO.searchFreeRoom(checkin, checkout);
+        LOG.info("Free rooms {} -> {}: {} room(s)", checkin, checkout, rooms.size());
+        return rooms;
     }
 
     public void addRoom(Room room) {
@@ -39,6 +44,8 @@ public class RoomService {
         if (!roomDAO.updateRoom(room)) {
             throw new BusinessException("Failed to update the room! It may no longer exist.");
         }
+        LOG.info("Room id={} updated: name={}, type={}, price={}", room.getId(), room.getName(), room.getType(),
+                room.getPrice());
     }
 
     public void deleteRoom(int roomId) {

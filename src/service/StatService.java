@@ -3,12 +3,15 @@ package service;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import dao.RoomStatDAO;
 import dao.StatDAO;
 import model.RoomStat;
 import model.StatRow;
 
 public class StatService {
+    private static final Logger LOG = LoggerFactory.getLogger(StatService.class);
     private final RoomStatDAO roomStatDAO = new RoomStatDAO();
     private final StatDAO statDAO = new StatDAO();
 
@@ -25,6 +28,11 @@ public class StatService {
         } else if ("By fill rate".equalsIgnoreCase(sortType)) {
             stats.sort(Comparator.comparingDouble(RoomStat::getFillRate).reversed()
                     .thenComparing(RoomStat::getTotalIncome, Comparator.reverseOrder()));
+        }
+        if (!stats.isEmpty()) {
+            RoomStat top = stats.get(0);
+            LOG.info("Room stat {} -> {} ({}): {} room(s), top={} income={} days={}", startDate, endDate, sortType,
+                    stats.size(), top.getName(), top.getTotalIncome(), top.getTotalDay());
         }
         return stats;
     }

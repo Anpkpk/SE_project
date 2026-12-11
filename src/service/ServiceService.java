@@ -2,11 +2,14 @@ package service;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import dao.ServiceDAO;
 import model.Service;
 import model.UsedService;
 
 public class ServiceService {
+    private static final Logger LOG = LoggerFactory.getLogger(ServiceService.class);
     private final ServiceDAO serviceDAO = new ServiceDAO();
 
     public ArrayList<Service> getAllServices() {
@@ -66,6 +69,8 @@ public class ServiceService {
         if (!serviceDAO.addUsedService(bookedRoomId, us)) {
             throw new BusinessException("Failed to record used service!");
         }
+        LOG.info("Used service saved for booked room id={}: {} x{}, sale-off={}", bookedRoomId, service.getName(),
+                quantity, effectiveSaleoff);
     }
 
     public void deleteUsedService(int usedServiceId) {

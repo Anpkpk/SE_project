@@ -2,10 +2,13 @@ package service;
 
 import java.util.ArrayList;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import dao.ClientDAO;
 import model.Client;
 
 public class ClientService {
+    private static final Logger LOG = LoggerFactory.getLogger(ClientService.class);
     private static final Pattern ID_CARD_PATTERN = Pattern.compile("^[A-Za-z0-9]{6,20}$");
     private static final Pattern PHONE_PATTERN = Pattern.compile("^\\+?[0-9]{9,15}$");
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
@@ -45,6 +48,7 @@ public class ClientService {
         if (!clientDAO.addClient(client)) {
             throw new BusinessException("Failed to add client!");
         }
+        LOG.info("Client id={} added: {}", client.getId(), client.getName());
     }
 
     private boolean isBlank(String value) {

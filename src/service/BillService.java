@@ -3,12 +3,15 @@ package service;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import dao.BillDAO;
 import model.Bill;
 import model.Booking;
 import model.User;
 
 public class BillService {
+    private static final Logger LOG = LoggerFactory.getLogger(BillService.class);
     private final BillDAO billDAO = new BillDAO();
 
     public ArrayList<Bill> getBillsByBooking(int bookingId) {
@@ -48,6 +51,7 @@ public class BillService {
         if (!billDAO.addBill(bill)) {
             throw new BusinessException("Failed to create payment bill!");
         }
+        LOG.info("Bill for booking #{} saved: amount={}, method={}", booking.getId(), amount, bill.getPaymentType());
         return bill;
     }
 }
