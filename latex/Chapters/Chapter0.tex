@@ -11,12 +11,12 @@ Trong hoạt động kinh doanh khách sạn, các nghiệp vụ như quản lý
 
 Xuất phát từ bài toán thực tế và Case Study trong giáo trình \textit{Nhập môn Công nghệ phần mềm} \cite{ptit2020cnpm}, nhóm thực hiện đề tài xây dựng \textbf{Phần mềm Quản lý Đặt phòng Khách sạn}, một ứng dụng desktop cho hai nhóm người dùng chính là \textit{Quản lý} và \textit{Nhân viên bán hàng / Lễ tân}. Ba phân hệ trọng tâm theo giáo trình là \textit{Sửa thông tin phòng}, \textit{Đặt phòng} và \textit{Thống kê phòng theo doanh thu}; trên nền đó, hệ thống được mở rộng thành một quy trình vận hành tương đối khép kín: quản lý khách sạn và danh mục dịch vụ, đặt nhiều phòng trong một đơn, nhận phòng, ghi nhận dịch vụ đã dùng, hủy đơn, thanh toán theo hóa đơn và nhiều loại báo cáo thống kê kèm biểu đồ.
 
-Báo cáo này tập trung trình bày \textbf{các chức năng của hệ thống, cách mỗi chức năng vận hành và các nguyên lý, lý thuyết được vận dụng} để bảo đảm tính đúng đắn của chúng, thay vì đi sâu vào chi tiết mã nguồn. Bố cục gồm 5 chương và 2 phụ lục:
+Báo cáo này được tổ chức bám sát sáu yêu cầu chuẩn của đồ án môn học \cite{ptit2020cnpm} (sơ đồ ca sử dụng; trích và vẽ sơ đồ lớp thực thể; kịch bản chuẩn/ngoại lệ -- trích lớp MVC -- sơ đồ tuần tự; thiết kế CSDL; sơ đồ lớp chi tiết -- sơ đồ hoạt động -- sơ đồ tuần tự thiết kế; đặc tả toàn bộ ca kiểm thử), đồng thời tập trung giải thích \textbf{các chức năng, nguyên lý và lý thuyết nền tảng}, hạn chế trích dẫn mã nguồn trong phần trình bày chính. Bố cục gồm 5 chương và 2 phụ lục:
 \begin{itemize}
-    \item \textbf{Chương 1:} Tổng quan bài toán, các tác nhân, yêu cầu chức năng và phi chức năng.
-    \item \textbf{Chương 2:} Cơ sở lý thuyết và các nguyên lý thiết kế được áp dụng (kiến trúc phân lớp, cơ sở dữ liệu quan hệ, giao dịch, điều khiển tương tranh, bảo mật mật khẩu, kiểm thử phần mềm).
-    \item \textbf{Chương 3:} Phân tích và thiết kế chi tiết từng chức năng: mục đích, luồng xử lý, quy tắc nghiệp vụ và nguyên lý đảm bảo tính đúng đắn.
-    \item \textbf{Chương 4:} Chiến lược kiểm thử, các kịch bản kiểm thử và kết quả.
+    \item \textbf{Chương 1:} Tổng quan bài toán, các tác nhân, \textbf{sơ đồ ca sử dụng tổng quát và phân rã chi tiết}, yêu cầu chức năng và phi chức năng.
+    \item \textbf{Chương 2:} Cơ sở lý thuyết nền tảng, \textbf{trích lớp thực thể và sơ đồ lớp thực thể toàn hệ thống}, cùng \textbf{thiết kế cơ sở dữ liệu quan hệ} 9 bảng.
+    \item \textbf{Chương 3:} Phân tích và thiết kế chi tiết từng chức năng: \textbf{kịch bản (chuẩn và ngoại lệ), trích lớp MVC, sơ đồ tuần tự, sơ đồ hoạt động, sơ đồ lớp chi tiết} và các nguyên lý nghiệp vụ.
+    \item \textbf{Chương 4:} Chiến lược kiểm thử, \textbf{đặc tả đầy đủ các ca kiểm thử chức năng}, tổng hợp kiểm thử đơn vị, kiểm thử khói trên giao diện và đánh giá.
     \item \textbf{Chương 5:} Kết luận, hạn chế và hướng phát triển.
     \item \textbf{Phụ lục A \& B:} Hướng dẫn cài đặt, vận hành và một số mã nguồn tiêu biểu.
 \end{itemize}

@@ -77,6 +77,89 @@ Hình~\ref{fig:usecase} biểu diễn tổng quát các ca sử dụng (\textit{
 \label{fig:usecase}
 \end{figure}
 
+\subsection{Phân rã chi tiết các ca sử dụng chính}
+
+Theo phương pháp phân tích hướng đối tượng trong giáo trình \cite{ptit2020cnpm}, từ sơ đồ ca sử dụng tổng quát, bốn nhóm ca sử dụng trọng tâm được phân rã chi tiết với hai loại quan hệ chuẩn của UML:
+\begin{itemize}
+    \item Quan hệ \textbf{bao gồm} (\textit{\textless\textless include\textgreater\textgreater}): ca sử dụng cơ sở \emph{bắt buộc} thực hiện ca sử dụng con (ví dụ: muốn sửa hoặc xóa phòng thì trước hết phải tìm kiếm phòng; muốn xác nhận đặt phòng thì phải tìm phòng trống và chọn khách hàng).
+    \item Quan hệ \textbf{mở rộng} (\textit{\textless\textless extend\textgreater\textgreater}): ca sử dụng mở rộng chỉ được thực hiện \emph{tùy chọn} khi thỏa điều kiện nhất định (ví dụ: thêm khách hàng mới khi khách chưa có trong hồ sơ; ghi nhận dịch vụ khi khách phát sinh sử dụng; xem chi tiết lượt thuê khi chọn một phòng trong bảng thống kê).
+\end{itemize}
+
+Hình~\ref{fig:usecase_detail} minh họa phân rã chi tiết của bốn nhóm ca sử dụng cốt lõi; Bảng~\ref{tab:usecase_desc} tóm tắt đặc tả vắn tắt từng ca sử dụng.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    uc/.style={ellipse, draw=blue!60!black, fill=blue!5, minimum width=3.1cm, minimum height=0.72cm, align=center, font=\scriptsize},
+    sub/.style={ellipse, draw=teal!60!black, fill=teal!5, minimum width=2.8cm, minimum height=0.65cm, align=center, font=\scriptsize},
+    pkg/.style={rectangle, draw=black!45, dashed, rounded corners=4pt, inner sep=6pt},
+    inc/.style={-{Stealth[length=2.2mm]}, dashed, semithick, draw=blue!60!black},
+    ext/.style={-{Stealth[length=2.2mm]}, dashed, semithick, draw=orange!75!black}
+]
+    % Group 1: Quan ly phong
+    \node[uc]  (g1_main) at (0,0) {Quản lý phòng};
+    \node[sub] (g1_s)    at (4.6,1.15) {Tìm kiếm phòng};
+    \node[sub] (g1_a)    at (4.6,0.0) {Thêm / Sửa phòng};
+    \node[sub] (g1_d)    at (4.6,-1.15) {Xóa phòng};
+    \draw[inc] (g1_a.north) -- node[right, font=\tiny, fill=white, inner sep=1pt]{\textless\textless include\textgreater\textgreater} (g1_s.south);
+    \draw[inc] (g1_d.west) to[out=165,in=-165] node[left, font=\tiny, fill=white, inner sep=1pt]{\textless\textless include\textgreater\textgreater} (g1_s.west);
+    \draw[semithick, draw=black!60] (g1_main) -- (g1_a);
+    \draw[semithick, draw=black!60] (g1_main) -- (g1_d);
+    \node[pkg, fit=(g1_main)(g1_s)(g1_a)(g1_d), label={[font=\scriptsize\bfseries]above:a) Quản lý phòng}] {};
+
+    % Group 2: Dat phong
+    \node[uc]  (g2_main) at (9.4,0) {Đặt phòng};
+    \node[sub] (g2_f)    at (14.0,1.15) {Tìm phòng trống};
+    \node[sub] (g2_c)    at (14.0,0.0) {Tìm khách hàng};
+    \node[sub] (g2_nc)   at (14.0,-1.15) {Thêm khách hàng};
+    \draw[inc] (g2_main.north east) -- node[above, sloped, font=\tiny]{\textless\textless include\textgreater\textgreater} (g2_f.west);
+    \draw[inc] (g2_main.east) -- node[above, font=\tiny]{\textless\textless include\textgreater\textgreater} (g2_c.west);
+    \draw[ext] (g2_nc.north) -- node[right, font=\tiny, fill=white, inner sep=1pt]{\textless\textless extend\textgreater\textgreater} (g2_c.south);
+    \node[pkg, fit=(g2_main)(g2_f)(g2_c)(g2_nc), label={[font=\scriptsize\bfseries]above:b) Đặt phòng}] {};
+
+    % Group 3: Le tan & Thanh toan
+    \node[uc]  (g3_main) at (0,-4.2) {Xử lý đơn lễ tân};
+    \node[sub] (g3_ci)   at (4.6,-3.05) {Nhận phòng (check-in)};
+    \node[sub] (g3_us)   at (4.6,-4.2) {Ghi nhận dịch vụ};
+    \node[sub] (g3_pay)  at (4.6,-5.35) {Thanh toán / Hủy đơn};
+    \draw[inc] (g3_main.north east) -- node[above, sloped, font=\tiny]{\textless\textless include\textgreater\textgreater} (g3_ci.west);
+    \draw[ext] (g3_us.west) -- node[above, font=\tiny]{\textless\textless extend\textgreater\textgreater} (g3_main.east);
+    \draw[inc] (g3_main.south east) -- node[below, sloped, font=\tiny]{\textless\textless include\textgreater\textgreater} (g3_pay.west);
+    \node[pkg, fit=(g3_main)(g3_ci)(g3_us)(g3_pay), label={[font=\scriptsize\bfseries]above:c) Lễ tân \& Thanh toán}] {};
+
+    % Group 4: Thong ke
+    \node[uc]  (g4_main) at (9.4,-4.2) {Xem báo cáo thống kê};
+    \node[sub] (g4_r)    at (14.0,-3.05) {Thống kê phòng};
+    \node[sub] (g4_d)    at (14.0,-4.2) {Xem chi tiết lượt thuê};
+    \node[sub] (g4_o)    at (14.0,-5.35) {Báo cáo mở rộng};
+    \draw[inc] (g4_main.north east) -- node[above, sloped, font=\tiny]{\textless\textless include\textgreater\textgreater} (g4_r.west);
+    \draw[ext] (g4_d.north) -- node[right, font=\tiny, fill=white, inner sep=1pt]{\textless\textless extend\textgreater\textgreater} (g4_r.south);
+    \draw[inc] (g4_main.south east) -- node[below, sloped, font=\tiny]{\textless\textless include\textgreater\textgreater} (g4_o.west);
+    \node[pkg, fit=(g4_main)(g4_r)(g4_d)(g4_o), label={[font=\scriptsize\bfseries]above:d) Thống kê \& Báo cáo}] {};
+\end{tikzpicture}%
+}
+\caption{Phân rã chi tiết bốn nhóm ca sử dụng trọng tâm theo chuẩn UML}
+\label{fig:usecase_detail}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Đặc tả tóm tắt các ca sử dụng chính của hệ thống}
+\label{tab:usecase_desc}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Ca sử dụng} & \textbf{Tác nhân} & \textbf{Mục đích và quan hệ chính} \\ \hline
+Đăng nhập & Mọi nhân viên & Xác thực tài khoản và điều hướng tới màn hình theo vai trò; là tiền điều kiện của mọi ca sử dụng khác. \\ \hline
+Quản lý khách sạn & Quản lý & Xem, thêm và cập nhật thông tin định danh, hạng sao và địa chỉ khách sạn. \\ \hline
+Quản lý phòng & Quản lý & Tìm kiếm, thêm, sửa, xóa phòng; sửa/xóa bao gồm tìm kiếm phòng trước khi thao tác. \\ \hline
+Quản lý dịch vụ & Quản lý & Duy trì danh mục dịch vụ đi kèm (tên, đơn vị, đơn giá); chặn xóa dịch vụ đã phát sinh. \\ \hline
+Đặt phòng & Bán hàng & Tìm phòng trống theo khoảng ngày, chọn một hoặc nhiều phòng, gắn khách hàng (hoặc thêm mới khách hàng) và xác nhận lưu đơn. \\ \hline
+Lễ tân \& Thanh toán & Bán hàng / Lễ tân & Tìm đơn, xác nhận nhận phòng, tùy chọn ghi nhận dịch vụ sử dụng, hủy đơn chưa nhận phòng hoặc lập hóa đơn thanh toán (một hay nhiều đợt). \\ \hline
+Thống kê \& Báo cáo & Quản lý & Tổng hợp số ngày thuê, doanh thu, tỷ lệ lấp đầy theo kỳ; tùy chọn xem chi tiết từng lượt thuê của một phòng hoặc xem các báo cáo dịch vụ, khách hàng, theo kỳ, khách sạn. \\ \hline
+\end{tabularx}
+\end{table}
+
 \section{Yêu cầu chức năng}
 
 Các yêu cầu chức năng được nhóm theo phân hệ. Ba phân hệ đầu tiên (đánh dấu $\star$) là phạm vi cốt lõi của Case Study; các phân hệ còn lại là phần mở rộng để hoàn thiện quy trình vận hành.

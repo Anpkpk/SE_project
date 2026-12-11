@@ -1,10 +1,10 @@
 % Chương 2
 
-\chapter{Cơ sở lý thuyết và Nguyên lý thiết kế}
+\chapter{Cơ sở lý thuyết, Mô hình thực thể và Thiết kế CSDL}
 \label{Chapter2}
 %----------------------------------------------------------------------------------------
 
-Chương này trình bày các lý thuyết và nguyên lý nền tảng mà hệ thống vận dụng. Mỗi mục đều nêu rõ vấn đề mà lý thuyết đó giải quyết và cách nó được áp dụng vào phần mềm; chi tiết từng chức năng cụ thể được trình bày ở Chương~\ref{Chapter3}.
+Chương này trình bày các lý thuyết và nguyên lý nền tảng mà hệ thống vận dụng, đồng thời thực hiện hai hạng mục phân tích -- thiết kế trọng tâm theo yêu cầu đồ án: \textbf{trích lớp thực thể cùng sơ đồ lớp thực thể toàn hệ thống} và \textbf{thiết kế cơ sở dữ liệu quan hệ}. Chi tiết kịch bản, thiết kế chức năng và kiểm thử được trình bày ở Chương~\ref{Chapter3} và Chương~\ref{Chapter4}.
 
 \section{Lập trình hướng đối tượng và mô hình hóa nghiệp vụ}
 
@@ -16,7 +16,119 @@ Lập trình hướng đối tượng mô hình hóa thế giới thực thành 
     \item \textbf{Hợp thành (Composition):} Một đơn đặt phòng \textit{gồm} nhiều phòng đặt; mỗi phòng đặt \textit{gồm} nhiều dịch vụ đã sử dụng. Cấu trúc cây này phản ánh đúng nghiệp vụ: tổng tiền của đơn được tính dần từ lá lên gốc.
 \end{itemize}
 
-Mô hình nghiệp vụ gồm mười thực thể chính: \textit{Khách sạn}, \textit{Phòng}, \textit{Thống kê phòng}, \textit{Người dùng}, \textit{Khách hàng}, \textit{Dịch vụ}, \textit{Dịch vụ đã dùng}, \textit{Phòng đặt}, \textit{Đơn đặt phòng} và \textit{Hóa đơn}; cùng một thực thể phụ là \textit{Dòng thống kê} dùng chung cho các báo cáo mở rộng.
+Mô hình nghiệp vụ gồm chín thực thể lưu trữ bền vững và các thực thể dẫn xuất phục vụ thống kê.
+
+\subsection{Trích lớp thực thể và sơ đồ lớp thực thể toàn hệ thống}
+
+Theo phương pháp phân tích hướng đối tượng trong giáo trình \cite{ptit2020cnpm}, quá trình \textbf{trích lớp thực thể} được thực hiện bằng kỹ thuật phân tích danh từ trên đặc tả nghiệp vụ:
+\begin{enumerate}
+    \item \textit{Liệt kê các danh từ ứng viên} xuất hiện trong mô tả bài toán: khách sạn, phòng, nhân viên, quản lý, lễ tân, khách hàng, đơn đặt phòng, phòng đặt, dịch vụ, dịch vụ đã dùng, hóa đơn, báo cáo thống kê, ngày nhận, ngày trả, đơn giá, giảm giá, hạng sao, ghi chú\dots
+    \item \textit{Loại bỏ các danh từ không phải lớp thực thể}: các thuộc tính nguyên thủy (ngày nhận, đơn giá, giảm giá, hạng sao, ghi chú), các khái niệm đồng nghĩa hoặc vai trò trùng lặp (quản lý, nhân viên bán hàng, lễ tân được gộp chung thành một thực thể \textit{Người dùng} phân biệt bằng thuộc tính chức vụ).
+    \item \textit{Xác định lớp thực thể bền vững và lớp dẫn xuất}: giữ lại \textbf{9 lớp thực thể lưu trữ} (\textit{Khách sạn}, \textit{Phòng}, \textit{Người dùng}, \textit{Khách hàng}, \textit{Dịch vụ}, \textit{Đơn đặt phòng}, \textit{Phòng đặt}, \textit{Dịch vụ đã dùng}, \textit{Hóa đơn}) cùng lớp \textit{Thống kê phòng} (kế thừa từ \textit{Phòng}) và \textit{Dòng thống kê} dùng cho báo cáo mở rộng.
+\end{enumerate}
+
+Ở bước mô hình hóa thực thể, mỗi lớp chỉ thể hiện \textbf{tên lớp và các thuộc tính đặc trưng} (chưa đi sâu vào phương thức cài đặt), kết hợp các mối quan hệ liên kết, hợp thành, kế thừa và bản số giữa chúng. Hình~\ref{fig:entity_class} trình bày sơ đồ lớp thực thể toàn hệ thống theo chuẩn UML.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    cls/.style={rectangle split, rectangle split parts=2, draw=blue!65!black, fill=blue!4,
+                rounded corners=2pt, align=left, font=\scriptsize,
+                rectangle split part align={center, left}, minimum width=3.1cm},
+    assoc/.style={semithick, draw=black!75},
+    comp/.style={{Diamond[fill=black!80]}-, semithick, draw=black!75},
+    inh/.style={-{Triangle[open, length=3mm, width=2.4mm]}, semithick, draw=blue!65!black},
+    mult/.style={font=\tiny, fill=white, inner sep=1pt}
+]
+    % Row 1
+    \node[cls] (hotel) at (0,0) {\textbf{Khách sạn}
+        \nodepart{second}
+        -- mã khách sạn \\
+        -- tên, địa chỉ \\
+        -- hạng sao (1--5) \\
+        -- mô tả};
+
+    \node[cls] (room) at (4.6,0) {\textbf{Phòng}
+        \nodepart{second}
+        -- mã phòng \\
+        -- tên phòng, loại \\
+        -- đơn giá niêm yết \\
+        -- mô tả};
+
+    \node[cls] (rstat) at (9.4,0) {\textbf{Thống kê phòng}
+        \nodepart{second}
+        -- tổng ngày thuê \\
+        -- tổng doanh thu \\
+        -- tỷ lệ lấp đầy};
+
+    % Row 2
+    \node[cls] (user) at (0,-3.4) {\textbf{Người dùng}
+        \nodepart{second}
+        -- mã người dùng \\
+        -- họ tên, chức vụ \\
+        -- tên đăng nhập \\
+        -- mật khẩu băm};
+
+    \node[cls] (booking) at (4.6,-3.4) {\textbf{Đơn đặt phòng}
+        \nodepart{second}
+        -- mã đơn, ngày lập \\
+        -- giảm giá cấp đơn \\
+        -- ghi chú};
+
+    \node[cls] (booked) at (9.4,-3.4) {\textbf{Phòng đặt}
+        \nodepart{second}
+        -- ngày nhận, ngày trả \\
+        -- giá tại thời điểm đặt \\
+        -- giảm giá, đã nhận};
+
+    % Row 3
+    \node[cls] (bill) at (0,-6.8) {\textbf{Hóa đơn}
+        \nodepart{second}
+        -- mã hóa đơn \\
+        -- ngày thanh toán \\
+        -- số tiền, phương thức \\
+        -- ghi chú};
+
+    \node[cls] (client) at (4.6,-6.8) {\textbf{Khách hàng}
+        \nodepart{second}
+        -- mã khách hàng \\
+        -- họ tên, số giấy tờ \\
+        -- điện thoại, email \\
+        -- địa chỉ, ghi chú};
+
+    \node[cls] (used) at (9.4,-6.8) {\textbf{Dịch vụ đã dùng}
+        \nodepart{second}
+        -- số lượng \\
+        -- đơn giá lúc dùng \\
+        -- giảm giá};
+
+    \node[cls] (service) at (13.6,-6.8) {\textbf{Dịch vụ}
+        \nodepart{second}
+        -- mã dịch vụ \\
+        -- tên dịch vụ \\
+        -- đơn vị tính \\
+        -- đơn giá niêm yết};
+
+    % Relationships
+    \draw[comp] (hotel.east) -- node[mult, near start, above]{1} node[mult, near end, above]{1..*} (room.west);
+    \draw[inh] (rstat.west) -- (room.east);
+    \draw[assoc] (room.south east) -- node[mult, pos=0.15, right]{1} node[mult, pos=0.85, right]{0..*} (booked.north west);
+
+    \draw[assoc] (user.east) -- node[mult, near start, above]{1} node[mult, near end, above]{0..*} node[mult, midway, below]{lập đơn} (booking.west);
+    \draw[comp] (booking.east) -- node[mult, near start, above]{1} node[mult, near end, above]{1..*} (booked.west);
+
+    \draw[assoc] (user.south) -- node[mult, near start, left]{1} node[mult, near end, left]{0..*} node[mult, midway, right]{thu tiền} (bill.north);
+    \draw[assoc] (booking.south west) -- node[mult, pos=0.15, left]{1} node[mult, pos=0.85, left]{0..*} (bill.north east);
+    \draw[assoc] (client.north) -- node[mult, near start, right]{1} node[mult, near end, right]{0..*} (booking.south);
+
+    \draw[comp] (booked.south) -- node[mult, near start, right]{1} node[mult, near end, right]{0..*} (used.north);
+    \draw[assoc] (service.west) -- node[mult, near start, above]{1} node[mult, near end, above]{0..*} (used.east);
+\end{tikzpicture}%
+}
+\caption{Sơ đồ lớp thực thể toàn hệ thống theo chuẩn UML}
+\label{fig:entity_class}
+\end{figure}
 
 \section{Kiến trúc phân tầng}
 
@@ -120,6 +232,28 @@ Phòng đặt & Một phòng cụ thể trong một đơn: ngày nhận, ngày t
 Dịch vụ & Danh mục dịch vụ: tên, đơn vị tính, đơn giá niêm yết. \\ \hline
 Dịch vụ đã dùng & Dịch vụ mà khách dùng trong một phòng đặt: số lượng, đơn giá tại thời điểm dùng, giảm giá. \\ \hline
 Hóa đơn & Một lần thanh toán cho một đơn: ngày thanh toán, số tiền, phương thức, nhân viên thu. \\ \hline
+\end{tabularx}
+\end{table}
+
+Bảng~\ref{tab:db_schema} chi tiết hóa thiết kế lược đồ quan hệ cho cả 9 bảng: khóa chính, khóa ngoại, kiểu dữ liệu đặc trưng và các ràng buộc toàn vẹn được thực thi ở mức cơ sở dữ liệu. Toàn bộ các cột tiền tệ đều sử dụng kiểu số thập phân cố định 12 chữ số (2 chữ số phần thập phân) nhằm bảo đảm độ chính xác tuyệt đối.
+
+\begin{table}[htbp]
+\centering
+\caption{Thiết kế lược đồ quan hệ chi tiết của 9 bảng dữ liệu}
+\label{tab:db_schema}
+\footnotesize
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Bảng} & \textbf{Khóa chính / Khóa ngoại} & \textbf{Thuộc tính chính, kiểu dữ liệu và ràng buộc} \\ \hline
+Khách sạn & PK: mã khách sạn & Tên (chuỗi, bắt buộc), hạng sao (số nguyên 1--5), địa chỉ, mô tả. \\ \hline
+Phòng & PK: mã phòng \newline FK $\rightarrow$ Khách sạn & Tên phòng (bắt buộc), loại phòng (bắt buộc), đơn giá (thập phân 12,2; $\ge 0$), mô tả. \\ \hline
+Người dùng & PK: mã người dùng & Tên đăng nhập (duy nhất, bắt buộc), mật khẩu băm (chuỗi, bắt buộc), họ tên, chức vụ (bắt buộc), ghi chú. \\ \hline
+Khách hàng & PK: mã khách hàng & Họ tên (bắt buộc), số giấy tờ tùy thân (bắt buộc), địa chỉ, điện thoại, email, ghi chú. \\ \hline
+Đơn đặt phòng & PK: mã đơn \newline FK $\rightarrow$ Khách hàng, Người dùng & Ngày lập đơn (ngày giờ, bắt buộc), giảm giá cấp đơn (thập phân 12,2; mặc định 0), ghi chú. \\ \hline
+Phòng đặt & PK: mã phòng đặt \newline FK $\rightarrow$ Đơn đặt phòng, Phòng & Ngày nhận, ngày trả (ngày giờ, bắt buộc), đơn giá tại thời điểm đặt (thập phân 12,2), giảm giá phòng (thập phân 12,2), cờ đã nhận phòng (luận lý, mặc định sai). \\ \hline
+Dịch vụ & PK: mã dịch vụ & Tên dịch vụ (bắt buộc), đơn vị tính, đơn giá niêm yết (thập phân 12,2; $\ge 0$). \\ \hline
+Dịch vụ đã dùng & PK: mã chi tiết \newline FK $\rightarrow$ Phòng đặt, Dịch vụ & Số lượng (thập phân/số nguyên $> 0$), đơn giá tại thời điểm dùng (thập phân 12,2), giảm giá (thập phân 12,2). \\ \hline
+Hóa đơn & PK: mã hóa đơn \newline FK $\rightarrow$ Đơn đặt phòng, Người dùng & Ngày thanh toán (ngày giờ, bắt buộc), số tiền (thập phân 12,2; $> 0$), phương thức thanh toán (bắt buộc), ghi chú. \\ \hline
 \end{tabularx}
 \end{table}
 

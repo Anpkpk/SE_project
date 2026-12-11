@@ -53,30 +53,71 @@ Vùng kết nối & 3 & Gọi liên tiếp nhiều lần hơn kích thước vù
 
 Hai nhóm kiểm thử không phụ thuộc cơ sở dữ liệu (công thức tính tiền và quy tắc nghiệp vụ) được chạy lại khi hoàn thiện báo cáo và đạt \textbf{21/21 ca thành công}, thời gian chạy dưới 0,2 giây. Các nhóm kiểm thử tầng truy cập dữ liệu được chạy trên máy chủ MySQL đã nạp bộ dữ liệu kiểm thử đơn vị.
 
-\section{Kiểm thử chức năng hộp đen}
+\section{Đặc tả Test Case cho toàn bộ các chức năng}
+\label{sec:all_testcases}
 
-Kế hoạch kiểm thử hộp đen gồm 11 kịch bản cho ba phân hệ cốt lõi (Bảng~\ref{tab:blackbox_tests}). Các kịch bản được chọn theo nguyên lý phân hoạch tương đương và giá trị biên: với phân hệ đặt phòng là các tình huống có/không có phòng trống, khách cũ/khách mới và tranh chấp phòng cuối cùng; với phân hệ thống kê là các vị trí tương đối giữa lượt thuê và kỳ thống kê.
+Nhằm đáp ứng yêu cầu kiểm thử toàn diện cho mọi chức năng của hệ thống \cite{ptit2020cnpm}, Bảng~\ref{tab:full_testcases} đặc tả 28 ca kiểm thử chức năng (gồm cả kịch bản chuẩn, giá trị biên và kịch bản ngoại lệ) trải đều trên cả tám nhóm chức năng chính, áp dụng kỹ thuật phân hoạch tương đương và phân tích giá trị biên.
 
-\begin{table}[htbp]
-\centering
-\caption{Kế hoạch kiểm thử chức năng hộp đen}
-\label{tab:blackbox_tests}
-\begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{2.7cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{4.2cm}|}
+\begin{longtable}{|c|>{\raggedright\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}p{5.1cm}|>{\raggedright\arraybackslash}p{5.0cm}|}
+\caption{Đặc tả các ca kiểm thử chức năng của toàn bộ hệ thống}
+\label{tab:full_testcases} \\
 \hline
-\textbf{TT} & \textbf{Phân hệ} & \textbf{Tình huống kiểm thử} & \textbf{Kết quả mong đợi} \\ \hline
-1 & Sửa phòng & Sửa một phòng đã có. & Thông tin mới được lưu và hiển thị đúng. \\ \hline
-2 & Sửa phòng & Tìm một phòng không tồn tại. & Kết quả rỗng, không báo lỗi. \\ \hline
-3 & Sửa phòng & Sửa liên tiếp hai lần cùng một phòng. & Lần sửa sau ghi đè đúng lần sửa trước. \\ \hline
-4 & Đặt phòng & Có phòng trống, khách hàng đã có trong hệ thống. & Đặt thành công. \\ \hline
-5 & Đặt phòng & Có phòng trống, khách hàng mới. & Thêm khách rồi đặt thành công. \\ \hline
-6 & Đặt phòng & Không còn phòng trống trong khoảng ngày yêu cầu. & Danh sách phòng trống rỗng. \\ \hline
-7 & Đặt phòng & Đặt hai lần liên tiếp cùng phòng, cùng ngày khi chỉ còn một phòng trống. & Lần đầu thành công; lần sau phòng không còn trong danh sách. \\ \hline
-8 & Thống kê & Lượt thuê nằm gọn trong kỳ: $S < t^{in} < t^{out} < E$. & Tính đủ toàn bộ số ngày. \\ \hline
-9 & Thống kê & Lượt thuê giao đầu kỳ: $t^{in} < S < t^{out}$. & Chỉ tính từ $S$ tới $t^{out}$. \\ \hline
-10 & Thống kê & Lượt thuê giao cuối kỳ: $t^{in} < E < t^{out}$. & Chỉ tính từ $t^{in}$ tới $E$. \\ \hline
-11 & Thống kê & Không có lượt thuê nào trong kỳ. & Mọi phòng có doanh thu bằng 0. \\ \hline
-\end{tabularx}
-\end{table}
+\textbf{Mã} & \textbf{Chức năng} & \textbf{Đầu vào / Điều kiện kiểm thử} & \textbf{Kết quả mong đợi} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mã} & \textbf{Chức năng} & \textbf{Đầu vào / Điều kiện kiểm thử} & \textbf{Kết quả mong đợi} \\ \hline
+\endhead
+\hline
+\endfoot
+TC01 & Đăng nhập & Tài khoản Quản lý hoặc Nhân viên đúng tên đăng nhập, mật khẩu. & Xác thực thành công, mở đúng Trang chủ theo vai trò. \\ \hline
+TC02 & Đăng nhập & Sai mật khẩu hoặc tên đăng nhập không tồn tại. & Báo lỗi chung ``sai tên đăng nhập hoặc mật khẩu'', không lộ trường sai. \\ \hline
+TC03 & Đăng nhập & Mất kết nối CSDL khi đăng nhập. & Hiển thị hộp thoại ``Lỗi cơ sở dữ liệu'', giao diện không bị treo. \\ \hline
+TC04 & Quản lý KS & Thêm/sửa khách sạn với hạng sao $= 4$ (hợp lệ) và $= 6$ (ngoại lệ). & Hạng sao 4 lưu thành công; hạng sao 6 bị từ chối và báo lỗi miền giá trị. \\ \hline
+TC05 & Quản lý phòng & Tìm phòng với từ khóa ``20'' và với từ khóa không tồn tại. & Trả về các phòng chứa ``20'' (201, 202\ldots); từ khóa không khớp trả bảng rỗng. \\ \hline
+TC06 & Quản lý phòng & Thêm phòng mới hợp lệ (tên, loại, giá $\ge 0$). & Lưu thành công, phòng xuất hiện trong danh sách và tìm phòng trống. \\ \hline
+TC07 & Sửa phòng & Sửa tên, loại, đơn giá hợp lệ; sửa liên tiếp hai lần cùng phòng. & Lưu đúng lần cập nhật sau; đơn cũ giữ nguyên giá tại thời điểm đặt. \\ \hline
+TC08 & Sửa phòng & Để trống tên phòng hoặc nhập đơn giá âm ($< 0$). & Từ chối lưu, báo lỗi rõ ràng, không làm sai lệch dữ liệu đang hiển thị. \\ \hline
+TC09 & Xóa phòng / DV & Xóa phòng (hoặc dịch vụ) chưa từng phát sinh và đã từng phát sinh giao dịch. & Chưa phát sinh: xóa thành công. Đã phát sinh: bị chặn an toàn bởi khóa ngoại. \\ \hline
+TC10 & Khách hàng & Tìm khách hàng theo tên ``An'' (có hồ sơ) và tên không tồn tại. & Hiển thị đúng hồ sơ khớp; không có kết quả trả về bảng rỗng. \\ \hline
+TC11 & Khách hàng & Thêm khách hàng mới hợp lệ (họ tên, số giấy tờ 6--20 ký tự, SĐT, email chuẩn). & Lưu thành công, tự sinh mã khách hàng và gắn vào đơn đang lập. \\ \hline
+TC12 & Khách hàng & Thêm khách hàng thiếu số giấy tờ, SĐT sai độ dài hoặc email sai định dạng. & Từ chối lưu, thông báo lỗi định dạng cụ thể. \\ \hline
+TC13 & Đặt phòng & Chọn khoảng ngày hợp lệ, thêm 2 phòng trống vào giỏ, chọn khách cũ, xác nhận. & Lưu nguyên tử cả đơn và 2 phòng đặt; tổng tạm tính khớp công thức. \\ \hline
+TC14 & Đặt phòng & Chọn ngày trả trước hoặc trùng ngày nhận ($e \le s$). & Từ chối tìm kiếm và nhắc chọn lại khoảng thời gian hợp lệ. \\ \hline
+TC15 & Đặt phòng & Thêm trùng một phòng đã có trong giỏ phòng. & Chặn thêm trùng và thông báo phòng đã có trong giỏ. \\ \hline
+TC16 & Đặt phòng & Nhập giảm giá cấp đơn âm hoặc lớn hơn tổng tạm tính. & Từ chối xác nhận và hiển thị thông báo lỗi nghiệp vụ. \\ \hline
+TC17 & Đặt phòng & Hai nhân viên đồng thời đặt cùng phòng (hoặc 2 phòng theo thứ tự ngược nhau). & Không bế tắc; đúng một đơn thành công, đơn còn lại hoàn tác toàn bộ và báo hết phòng. \\ \hline
+TC18 & Nhận phòng & Lễ tân check-in một phòng hoặc tất cả các phòng của đơn ở trạng thái ``Chờ nhận''. & Cập nhật cờ đã nhận thành công; trạng thái đơn chuyển sang ``Đã nhận phòng''. \\ \hline
+TC19 & Nhận phòng & Hai thao tác check-in lặp trên cùng một phòng đã nhận. & Thao tác thứ hai không làm thay đổi dữ liệu và thông báo phòng đã nhận. \\ \hline
+TC20 & Dịch vụ sử dụng & Ghi nhận dịch vụ (số lượng $\ge 1$, giảm giá hợp lệ) cho phòng đã nhận vs.\ chưa nhận. & Phòng đã nhận: lưu thành công, bảng kê cập nhật ngay. Phòng chưa nhận: từ chối. \\ \hline
+TC21 & Hủy đơn & Hủy đơn ở trạng thái ``Chờ nhận phòng'' (chưa nhận phòng, chưa có hóa đơn). & Xóa giao dịch theo thứ tự con $\rightarrow$ cha; phòng trống trở lại ngay lập tức. \\ \hline
+TC22 & Hủy đơn & Thử hủy đơn đã có phòng nhận phòng hoặc đã có hóa đơn thanh toán. & Bị từ chối trong giao dịch khóa và thông báo lý do không thể hủy. \\ \hline
+TC23 & Thanh toán & Thanh toán một phần (đặt cọc), sau đó thanh toán phần còn lại với phương thức hợp lệ. & Mỗi lần tạo một hóa đơn bất biến; khi tổng thu $\ge$ tổng tiền, đơn chuyển ``Đã thanh toán''. \\ \hline
+TC24 & Thanh toán & Nhập số tiền thanh toán $\le 0$ hoặc bỏ trống phương thức thanh toán. & Từ chối lập hóa đơn và yêu cầu nhập số tiền dương. \\ \hline
+TC25 & Thống kê phòng & Lượt thuê nằm gọn trong kỳ, giao đầu kỳ, giao cuối kỳ, và kỳ không có lượt thuê. & Cắt chính xác số ngày giao với kỳ $[S, E)$; kỳ trống mọi phòng có doanh thu 0. \\ \hline
+TC26 & Thống kê phòng & Lượt thuê vắt qua hai kỳ có giảm giá và dịch vụ; đơn nhiều phòng có giảm giá đơn. & Không tính lặp khoản một lần; phân bổ đều giảm giá đơn; tổng chi tiết khớp tổng bảng. \\ \hline
+TC27 & Thống kê phòng & Nhập kỳ thống kê đảo ngược ($S \ge E$). & Từ chối truy vấn và báo lỗi khoảng thời gian. \\ \hline
+TC28 & Báo cáo mở rộng & Xem báo cáo Dịch vụ, Khách hàng, Doanh thu theo tháng/quý/năm và Khách sạn. & Hiển thị đúng bảng số liệu, thẻ KPI, biểu đồ cột và tỷ lệ lấp đầy theo công suất. \\ \hline
+\end{longtable}
+
+\section{Kiểm thử hộp đen và Kiểm thử khói trên giao diện}
+
+Bên cạnh 11 kịch bản kiểm thử hộp đen cốt lõi cho ba phân hệ (Sửa phòng, Đặt phòng, Thống kê), nhóm dự án đã thực hiện \textbf{16 kịch bản kiểm thử khói (Smoke Test)} trực tiếp trên giao diện ứng dụng thực tế chạy cùng MySQL, phủ đầy đủ từ đăng nhập, báo lỗi mất kết nối CSDL, đặt nhiều phòng, thêm khách hàng, kiểm tra giảm giá, check-in, ghi nhận dịch vụ, thanh toán nhiều đợt, hủy đơn cho tới thống kê doanh thu phòng. Kết quả ghi nhận \textbf{16/16 kịch bản đạt}, đồng thời nhật ký hệ thống xác nhận mọi truy vấn CSDL đều chạy trên luồng nền, không gây chặn luồng giao diện. Hình~\ref{fig:smoke_evidence} minh họa bốn màn hình kết quả thực tế tiêu biểu.
+
+\begin{figure}[htbp]
+\centering
+\begin{tabular}{cc}
+\includegraphics[width=0.47\textwidth]{Figures/SmokeTest/10-SM08a-cart-two-rooms.png} &
+\includegraphics[width=0.47\textwidth]{Figures/SmokeTest/04-SM03b-room-stat.png} \\
+\scriptsize (a) Đặt nhiều phòng với giỏ phòng và tạm tính &
+\scriptsize (b) Thống kê phòng theo doanh thu và tỷ lệ lấp đầy \\[6pt]
+\includegraphics[width=0.47\textwidth]{Figures/SmokeTest/23-SM14b-payment-receipt.png} &
+\includegraphics[width=0.47\textwidth]{Figures/SmokeTest/01-SM16-database-error.png} \\
+\scriptsize (c) Phiếu xác nhận thanh toán hóa đơn &
+\scriptsize (d) Xử lý lỗi khi mất kết nối cơ sở dữ liệu
+\end{tabular}
+\caption{Một số bằng chứng chạy kiểm thử khói trực tiếp trên giao diện ứng dụng}
+\label{fig:smoke_evidence}
+\end{figure}
 
 \subsection{Ví dụ kịch bản: phân hệ Đặt phòng}
 
