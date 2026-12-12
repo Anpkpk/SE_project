@@ -4,83 +4,49 @@
 \label{AppendixA}
 %----------------------------------------------------------------------------------------
 
-\section{Yêu cầu môi trường}
+\section{Yêu cầu môi trường và Cấu hình cơ sở dữ liệu}
 
-Để biên dịch, khởi chạy ứng dụng và thực thi bộ kiểm thử, máy tính cần cài đặt:
-\begin{itemize}
-    \item \textbf{JDK 17 trở lên} (khuyến nghị Eclipse Temurin JDK 17 LTS hoặc OpenJDK 17+).
-    \item \textbf{MySQL Server 8.0/8.4} (hoặc MariaDB tương thích) đang chạy ở cổng mặc định \texttt{3306}.
-    \item \textbf{Apache Maven 3.8+} (tùy chọn; các script \texttt{run\_app} và \texttt{run\_tests} hỗ trợ tự động fallback sang \texttt{javac} + thư viện trong \texttt{lib/} khi máy chưa cài Maven).
-\end{itemize}
+Để biên dịch, khởi chạy ứng dụng và thực thi bộ kiểm thử, hệ thống yêu cầu: \textbf{JDK 17 trở lên} (Eclipse Temurin hoặc OpenJDK), \textbf{MySQL Server 8.0/8.4} (hoặc MariaDB tương thích) chạy tại cổng \texttt{3306}, và \textbf{Apache Maven 3.8+} (tùy chọn; các script hỗ trợ tự động fallback sang \texttt{javac} cùng thư viện trong \texttt{lib/}).
 
-\section{Cấu hình kết nối cơ sở dữ liệu}
-
-Thông số kết nối MySQL được cấu hình trong file \texttt{config/db.properties}:
+Thông số kết nối CSDL mặc định nằm tại tệp \texttt{config/db.properties}:
 
 \begin{lstlisting}[style=plaintext]
-db.url=jdbc:mysql://localhost:3306/hotel?autoReconnect=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh
-db.driver=com.mysql.cj.jdbc.Driver
-db.user=root
-db.password=
+	db.url=jdbc:mysql://localhost:3306/hotel?autoReconnect=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh
+	db.driver=com.mysql.cj.jdbc.Driver
+	db.user=root
+	db.password=
 \end{lstlisting}
 
-Nếu MySQL trên máy có mật khẩu cho tài khoản \texttt{root}, không nên sửa trực tiếp file trên (file này được đưa lên Git). Thay vào đó có thể dùng một trong các cách sau, theo thứ tự ưu tiên từ cao xuống thấp:
-\begin{enumerate}
-    \item Java System Property, ví dụ \texttt{-Ddb.password=...};
-    \item biến môi trường cùng tên viết hoa, dấu chấm đổi thành gạch dưới, ví dụ \texttt{DB\_PASSWORD}, \texttt{DB\_USER}, \texttt{DB\_URL};
-    \item file \texttt{config/db.local.properties} (đã được bỏ qua trong \texttt{.gitignore}), có cùng định dạng với \texttt{db.properties}.
-\end{enumerate}
-
-Có thể điều chỉnh connection pool bằng các khóa tùy chọn sau:
-\begin{itemize}
-    \item \texttt{db.pool.maxSize}: số kết nối tối đa (mặc định 10);
-    \item \texttt{db.pool.minIdle}: số kết nối nhàn rỗi tối thiểu (mặc định 1);
-    \item \texttt{db.pool.connectionTimeoutMs}: thời gian chờ lấy kết nối, tính bằng mili giây (mặc định 5000).
-\end{itemize}
-
-Log của ứng dụng được ghi ra console và file \texttt{logs/hotel.log}. Với CSDL đã tạo từ phiên bản cũ, cần chạy lại script \texttt{init\_db} để có kiểu \texttt{DECIMAL} và các chỉ mục mới.
+Để tránh sửa trực tiếp tệp cấu hình trên Git khi MySQL có mật khẩu, hệ thống hỗ trợ ghi đè theo thứ tự ưu tiên giảm dần: (1) Java System Property (\texttt{-Ddb.password=...}), (2) biến môi trường viết hoa (\texttt{DB\_PASSWORD}, \texttt{DB\_USER}, \texttt{DB\_URL}), hoặc (3) tệp \texttt{config/db.local.properties} (đã cấu hình bỏ qua trong \texttt{.gitignore}). Có thể tinh chỉnh vùng kết nối HikariCP qua các khóa \texttt{db.pool.maxSize} (mặc định 10), \texttt{db.pool.minIdle} (mặc định 1) và \texttt{db.pool.connectionTimeoutMs} (mặc định 5000). Nhật ký hệ thống được ghi ra console và tệp \texttt{logs/hotel.log}.
 
 \section{Khởi tạo dữ liệu, chạy ứng dụng và kiểm thử}
 
-\subsection{Trên Linux / macOS}
-
+\textbf{Trên Linux / macOS:}
 \begin{lstlisting}[style=plaintext]
-# 1. Khoi tao CSDL va nap du lieu mau (junit hoac blackbox)
-MYSQL_USER=root MYSQL_PASSWORD=your_pass ./init_db.sh junit
-MYSQL_USER=root MYSQL_PASSWORD=your_pass ./init_db.sh blackbox
-
-# 2. Khoi chay ung dung giao dien Java Swing
-./run_app.sh
-
-# 3. Chay kiem thu don vi (toan bo hoac chi test tang model)
-./run_tests.sh --model-only
-./run_tests.sh
+	# 1. Khoi tao CSDL va nap du lieu mau (junit hoac blackbox)
+	MYSQL_USER=root MYSQL_PASSWORD=your_pass ./init_db.sh junit
+	MYSQL_USER=root MYSQL_PASSWORD=your_pass ./init_db.sh blackbox
+	
+	# 2. Khoi chay ung dung giao dien Swing & chay kiem thu don vi
+	./run_app.sh
+	./run_tests.sh --model-only
+	./run_tests.sh
 \end{lstlisting}
 
-\subsection{Trên Windows}
-
-Trước khi chạy các script thao tác với MySQL/MariaDB, cần khai báo biến môi trường \texttt{MYSQL\_HOME} và \texttt{MYSQL\_PASSWORD} trong CMD:
-
+\textbf{Trên Windows (CMD):}
 \begin{lstlisting}[style=plaintext]
-:: 0. Khai bao bien moi truong
-set MYSQL_HOME=C:\path\to\mysql
-set MYSQL_PASSWORD=your_pass
-
-:: 1. Khoi dong MySQL (neu dung ban portable) va nap du lieu mau
-start_mysql.bat
-init_db_junit.bat
-init_db_blackbox.bat
-
-:: 2. Chay ung dung giao dien Swing
-run_app.bat
-
-:: 3. Chay toan bo kiem thu don vi JUnit 4
-run_tests.bat
+	set MYSQL_HOME=C:\path\to\mysql
+	set MYSQL_PASSWORD=your_pass
+	start_mysql.bat
+	init_db_junit.bat
+	init_db_blackbox.bat
+	run_app.bat
+	run_tests.bat
 \end{lstlisting}
 
-\subsection{Tài khoản đăng nhập mẫu}
+\section{Tài khoản đăng nhập mẫu}
 
 \begin{itemize}
-    \item \textbf{Quản lý (Manager):} \texttt{username = manager}, \texttt{password = manager} $\rightarrow$ mở trang quản lý: khách sạn, phòng, danh mục dịch vụ, thống kê và báo cáo, quầy lễ tân.
-    \item \textbf{Nhân viên bán hàng (Seller):} \texttt{username = seller}, \texttt{password = seller} $\rightarrow$ mở trang nhân viên: đặt phòng (nhiều phòng), check-in và dịch vụ, check-out và thanh toán, hủy đặt phòng.
+	\item \textbf{Quản lý (Manager):} \texttt{username = manager}, \texttt{password = manager} $\rightarrow$ mở Trang chủ Quản lý (\textit{Quản lý khách sạn, phòng, dịch vụ, Thống kê phòng và Báo cáo mở rộng}).
+	\item \textbf{Nhân viên bán hàng (Seller):} \texttt{username = seller}, \texttt{password = seller} $\rightarrow$ mở Trang chủ Nhân viên (\textit{Đặt nhiều phòng, Khách hàng, Lễ tân, Dịch vụ và Thanh toán}).
 \end{itemize}

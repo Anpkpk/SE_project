@@ -13,20 +13,20 @@
 
 Trong bối cảnh ngành dịch vụ lưu trú ngày càng phát triển, công tác vận hành khách sạn đòi hỏi sự phối hợp chặt chẽ giữa nhiều bộ phận. Các hoạt động như quản lý thông tin phòng, tiếp nhận yêu cầu đặt phòng, quản lý hồ sơ khách hàng, ghi nhận dịch vụ và theo dõi doanh thu cần được thực hiện chính xác, thống nhất và kịp thời. Nếu các công việc này được xử lý thủ công hoặc bằng những công cụ rời rạc, khách sạn dễ gặp phải tình trạng trùng lặp dữ liệu, sai sót khi cập nhật, tốn nhiều thời gian phục vụ một yêu cầu và khó tổng hợp số liệu phục vụ ra quyết định.
 
-Mặt khác, mỗi nhóm nhân sự đảm nhiệm những trách nhiệm khác nhau. Nhân viên bán hàng và lễ tân làm việc trực tiếp với khách: tìm phòng trống, lập đơn đặt phòng, làm thủ tục nhận phòng và thu tiền. Người quản lý chịu trách nhiệm về danh mục phòng, giá cả, danh mục dịch vụ và theo dõi hiệu quả kinh doanh. Vì vậy, hệ thống cần có cơ chế xác thực (biết người dùng là ai) và phân quyền (người dùng được làm gì) để mỗi tài khoản chỉ truy cập đúng những chức năng thuộc phạm vi công việc của mình.
+Mặt khác, mỗi nhóm nhân sự đảm nhiệm những trách nhiệm khác nhau. Nhân viên bán hàng và lễ tân làm việc trực tiếp với khách: tìm phòng trống, lập đơn đặt phòng, làm thủ tục nhận phòng và thu tiền. Người quản lý chịu trách nhiệm về danh mục phòng, giá cả, danh mục dịch vụ và theo dõi hiệu quả kinh doanh. Vì vậy, hệ thống cần có cơ chế \textbf{xác thực} (biết người dùng là ai) và \textbf{phân quyền} (người dùng được làm gì) để mỗi tài khoản chỉ truy cập đúng những chức năng thuộc phạm vi công việc của mình.
 
 Dựa trên Case Study trong tài liệu \cite{ptit2020cnpm}, đề tài đặt ra các mục tiêu sau:
 
 \begin{enumerate}
-    \item \textbf{Xây dựng phần mềm quản lý khách sạn:} Hệ thống hướng tới giao diện trực quan,bố cục khoa học, hiển thị rõ trạng thái phòng để nhân sự thao tác nhanh chóng và chính xác. Người dùng bắt buộc đăng nhập trước khi sử dụng; sau khi xác thực, ứng dụng tự động nhận diện vai trò để điều hướng tới trang chủ tương ứng và chỉ hiển thị các chức năng thuộc phạm vi trách nhiệm nhằm hạn chế sai sót và bảo vệ dữ liệu.
-    \item \textbf{Thiết kế cơ sở dữ liệu quan hệ chặt chẽ.} Dữ liệu được chuẩn hóa thành các bảng quan hệ với đầy đủ khóa chính, khóa ngoại và ràng buộc toàn vẹn rõ ràng. Với các nghiệp vụ nhiều bước liên hoàn như lập đơn đặt nhiều phòng, ghi nhận đặt cọc hay cập nhật trạng thái phòng, hệ thống áp dụng giao dịch nguyên tử để bảo đảm thao tác được thực hiện trọn vẹn hoặc hoàn tác hoàn toàn khi gặp lỗi, giữ cho dữ liệu luôn nhất quán.
-    \item \textbf{Hoàn thiện các phân hệ cốt lõi và mở rộng quy trình vận hành khép kín:} Đề tài triển khai đầy đủ ba chức năng nền tảng gồm Sửa thông tin phòng, Đặt phòng và Thống kê phòng theo doanh thu; đồng thời mở rộng thành quy trình khép kín bao quát toàn bộ vòng đời phục vụ khách lưu trú: quản lý khách sạn, quản lý danh mục dịch vụ, nhận phòng, ghi nhận dịch vụ phát sinh, hủy đơn, thanh toán trả phòng và thống kê báo cáo đa chiều
-    \item \textbf{Bảo đảm chất lượng bằng kiểm thử có hệ thống:} Chất lượng phần mềm được kiểm soát thông qua việc kết hợp kiểm thử đơn vị tự động ở tầng xử lý nghiệp vụ và kiểm thử chức năng hộp đen trên giao diện. Các kịch bản kiểm thử bao phủ cả luồng thao tác chuẩn theo từng vai trò lẫn các tình huống biên, ngoại lệ (như trùng lịch đặt phòng, dữ liệu không hợp lệ), bảo đảm hệ thống vận hành ổn định và chính xác.
+    \item \textbf{Xây dựng ứng dụng desktop trực quan, có phân quyền theo vai trò.} Người dùng phải đăng nhập trước khi sử dụng; sau khi xác thực thành công, hệ thống tự động đưa người dùng tới trang chủ tương ứng với vai trò và chỉ hiển thị các chức năng phù hợp.
+    \item \textbf{Thiết kế cơ sở dữ liệu quan hệ chặt chẽ.} Dữ liệu được tổ chức thành các bảng có khóa chính, khóa ngoại và ràng buộc toàn vẹn rõ ràng. Những thao tác gồm nhiều bước (như lập một đơn đặt nhiều phòng) phải được thực hiện trọn vẹn hoặc không thực hiện gì cả, để dữ liệu luôn ở trạng thái nhất quán.
+    \item \textbf{Hoàn thiện ba phân hệ cốt lõi theo giáo trình} gồm \textit{Sửa thông tin phòng}, \textit{Đặt phòng} và \textit{Thống kê phòng theo doanh thu}, đồng thời \textbf{mở rộng} thành một quy trình vận hành khép kín: quản lý khách sạn, quản lý danh mục dịch vụ, nhận phòng, ghi nhận dịch vụ đã sử dụng, hủy đơn, thanh toán và các báo cáo thống kê đa chiều.
+    \item \textbf{Bảo đảm chất lượng bằng kiểm thử có hệ thống}, kết hợp kiểm thử đơn vị tự động và kiểm thử chức năng hộp đen trên giao diện.
 \end{enumerate}
 
 \section{Các tác nhân của hệ thống}
 
-Tác nhân (\textit{actor}) biểu diễn một vai trò hoặc nhóm người dùng bên ngoài tương tác trực tiếp với hệ thống để thực hiện các mục tiêu nghiệp vụ xác định. Trong hệ thống, mỗi tài khoản người dùng được gắn với một \textit{chức vụ} cụ thể; sau khi quá trình xác thực đăng nhập hoàn tất, hệ thống ánh xạ chức vụ này sang tác nhân tương ứng nhằm điều hướng tới màn hình làm việc phù hợp, đồng thời kiểm soát việc hiển thị và truy cập các chức năng theo đúng phạm vi trách nhiệm. Cơ chế này giúp tách bạch quyền thao tác giữa các nhóm nhân sự, hạn chế truy cập trái phép và giảm thiểu rủi ro thao tác nhầm trên dữ liệu nghiệp vụ. Bảng~\ref{tab:actors} tổng hợp chi tiết danh sách các tác nhân, chức vụ tương ứng cùng phạm vi chức năng của từng tác nhân trong hệ thống.
+Tác nhân (\textit{actor}) là một vai trò bên ngoài tương tác với hệ thống. Mỗi tài khoản người dùng được gán một \textit{chức vụ}; dựa vào chức vụ này, hệ thống xác định tác nhân và quyết định giao diện được mở sau khi đăng nhập. Bảng~\ref{tab:actors} tổng hợp các tác nhân và phạm vi chức năng của từng tác nhân.
 
 \begin{table}[htbp]
 \centering
@@ -40,119 +40,120 @@ Nhân viên bán hàng \newline / Lễ tân & Tìm phòng trống theo khoảng 
 \end{tabularx}
 \end{table}
 
-Hình~\ref{fig:usecase} biểu diễn tổng quát các Use Case (ca sử dụng) chính theo từng tác nhân. Use Case là một đơn vị chức năng nghiệp vụ mà hệ thống cung cấp cho tác nhân bên ngoài; mỗi Use Case được mô tả bằng một vòng tròn hoặc hình bầu dục, trong khi các tác nhân được biểu diễn bằng hình chữ nhật. Các đường nối thể hiện mối quan hệ tương tác giữa tác nhân và Use Case. Sơ đồ này giúp người đọc nhanh chóng nắm bắt phạm vi chức năng của hệ thống và vai trò của từng nhóm người dùng.
+Hình~\ref{fig:usecase} biểu diễn tổng quát các ca sử dụng (\textit{use case}) chính theo từng tác nhân. Ca sử dụng ``Đăng nhập'' là điều kiện tiên quyết của mọi ca sử dụng khác.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\resizebox{0.96\textwidth}{!}{%
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
     uc/.style={
         ellipse,
         draw=blue!60!black,
         fill=blue!5,
-        text width=3.1cm,
-        minimum height=0.72cm,
-        inner sep=1.5pt,
+        text width=3.6cm,
+        minimum height=1.15cm,
+        inner sep=2pt,
         align=center,
-        font=\scriptsize\linespread{1.05}\selectfont
+        font=\scriptsize
     },
     actor/.style={
         rectangle,
         draw=black!70,
         fill=orange!10,
         rounded corners=3pt,
-        minimum width=2.1cm,
-        minimum height=0.9cm,
+        minimum width=2.2cm,
+        minimum height=0.95cm,
         align=center,
-        font=\small\bfseries\linespread{1.05}\selectfont
+        font=\small\bfseries
     },
-    ln/.style={semithick, draw=black!60, rounded corners=3pt}
+    ln/.style={semithick, draw=black!60, rounded corners=4pt}
 ]
 
-% Khung hệ thống (đủ rộng và cao để không chạm bất kỳ elip hay đường nối nào)
+% Khung hệ thống (cân đối theo toàn bộ use case)
 \node[
     draw=black!50,
     dashed,
     rounded corners=8pt,
-    minimum width=12.2cm,
-    minimum height=12.9cm
-] (sys) at (0,-0.35) {};
+    minimum width=13.2cm,
+    minimum height=13.2cm
+] (sys) at (0,-0.3) {};
 
 % Tiêu đề hệ thống
 \node[
-    font=\small\bfseries\linespread{1.05}\selectfont,
+    font=\normalsize\bfseries,
     anchor=north
 ] at ([yshift=-0.25cm]sys.north)
 {Phần mềm Quản lý Đặt phòng Khách sạn};
 
-% Actor (đặt tách hẳn bên ngoài khung hệ thống)
-\node[actor] (mgr) at (-8.35,-0.35) {Quản lý};
-\node[actor] (sel) at (8.35,-0.35) {Nhân viên \\ bán hàng};
+% Actor (căn giữa theo chiều dọc khung hệ thống)
+\node[actor] (mgr) at (-8.5,-0.3) {Quản lý};
+\node[actor] (sel) at (8.5,-0.3) {Nhân viên \\ bán hàng};
 
-% Use Case dùng chung ở chính giữa phía trên
-\node[uc] (login) at (0,4.35)
+% Use Case dùng chung (đặt chính giữa phía trên để tránh cắt đường nối)
+\node[uc] (login) at (0,4.55)
 {Đăng nhập / Đăng xuất};
 
-% Use Case - Quản lý (5 mục, khoảng cách tâm 2.06cm)
-\node[uc] (hotel) at (-3.2,2.60)
+% Use Case - Quản lý (5 mục chia đều từ y=2.75 đến y=-5.50)
+\node[uc] (hotel) at (-3.1,2.75)
 {Quản lý khách sạn};
 
-\node[uc] (room) at (-3.2,0.54)
+\node[uc] (room) at (-3.1,0.69)
 {Quản lý phòng \\ (tìm, thêm, sửa, xóa)};
 
-\node[uc] (svc) at (-3.2,-1.52)
+\node[uc] (svc) at (-3.1,-1.38)
 {Quản lý danh mục dịch vụ};
 
-\node[uc] (stat) at (-3.2,-3.58)
+\node[uc] (stat) at (-3.1,-3.44)
 {Thống kê phòng theo doanh thu};
 
-\node[uc] (stat2) at (-3.2,-5.65)
+\node[uc] (stat2) at (-3.1,-5.50)
 {Báo cáo dịch vụ, khách hàng, \\ doanh thu theo kỳ, khách sạn};
 
-% Use Case - Nhân viên bán hàng (6 mục, khoảng cách tâm 1.65cm)
-\node[uc] (book) at (3.2,2.60)
+% Use Case - Nhân viên bán hàng (6 mục chia đều từ y=2.75 đến y=-5.50)
+\node[uc] (book) at (3.1,2.75)
 {Đặt phòng (nhiều phòng)};
 
-\node[uc] (cli) at (3.2,0.95)
+\node[uc] (cli) at (3.1,1.10)
 {Tìm / thêm khách hàng};
 
-\node[uc] (ci) at (3.2,-0.70)
+\node[uc] (ci) at (3.1,-0.55)
 {Nhận phòng (check-in)};
 
-\node[uc] (us) at (3.2,-2.35)
+\node[uc] (us) at (3.1,-2.20)
 {Ghi nhận dịch vụ sử dụng};
 
-\node[uc] (cancel) at (3.2,-4.00)
+\node[uc] (cancel) at (3.1,-3.85)
 {Hủy đơn đặt phòng};
 
-\node[uc] (pay) at (3.2,-5.65)
+\node[uc] (pay) at (3.1,-5.50)
 {Thanh toán, lập hóa đơn};
 
-% Đường kết nối dạng bus nằm ngoài khung hệ thống, không cắt qua elip nào
+% Đường kết nối - Quản lý
 \foreach \u in {login,hotel,room,svc,stat,stat2} {
-    \draw[ln] (mgr.east) -- ++(0.55,0) |- (\u.west);
+    \draw[ln] (mgr.east) -- ++(0.4,0) |- (\u.west);
 }
 
+% Đường kết nối - Nhân viên bán hàng
 \foreach \u in {login,book,cli,ci,us,cancel,pay} {
-    \draw[ln] (sel.west) -- ++(-0.55,0) |- (\u.east);
+    \draw[ln] (sel.west) -- ++(-0.4,0) |- (\u.east);
 }
 
 \end{tikzpicture}%
 }
-\caption{Sơ đồ Use Case tổng quát của hệ thống}
+\caption{Sơ đồ ca sử dụng tổng quát của hệ thống}
 \label{fig:usecase}
 \end{figure}
-\subsection{Phân rã chi tiết các Use Case chính}
+\subsection{Phân rã chi tiết các ca sử dụng chính}
 
-Theo phương pháp phân tích hướng đối tượng trong giáo trình \cite{ptit2020cnpm}, từ sơ đồ Use Case tổng quát, bốn nhóm Use Case trọng tâm được phân rã chi tiết với hai loại quan hệ chuẩn của UML:
+Theo phương pháp phân tích hướng đối tượng trong giáo trình \cite{ptit2020cnpm}, từ sơ đồ ca sử dụng tổng quát, bốn nhóm ca sử dụng trọng tâm được phân rã chi tiết với hai loại quan hệ chuẩn của UML:
 \begin{itemize}
-    \item Quan hệ \textbf{bao gồm} (\textit{\textless\textless include\textgreater\textgreater}): Use Case cơ sở \emph{bắt buộc} thực hiện Use Case con (ví dụ: muốn sửa hoặc xóa phòng thì trước hết phải tìm kiếm phòng; muốn xác nhận đặt phòng thì phải tìm phòng trống và chọn khách hàng).
-    \item Quan hệ \textbf{mở rộng} (\textit{\textless\textless extend\textgreater\textgreater}): Use Case mở rộng chỉ được thực hiện \emph{tùy chọn} khi thỏa điều kiện nhất định (ví dụ: thêm khách hàng mới khi khách chưa có trong hồ sơ; ghi nhận dịch vụ khi khách phát sinh sử dụng; xem chi tiết lượt thuê khi chọn một phòng trong bảng thống kê).
+    \item Quan hệ \textbf{bao gồm} (\textit{\textless\textless include\textgreater\textgreater}): ca sử dụng cơ sở \emph{bắt buộc} thực hiện ca sử dụng con (ví dụ: muốn sửa hoặc xóa phòng thì trước hết phải tìm kiếm phòng; muốn xác nhận đặt phòng thì phải tìm phòng trống và chọn khách hàng).
+    \item Quan hệ \textbf{mở rộng} (\textit{\textless\textless extend\textgreater\textgreater}): ca sử dụng mở rộng chỉ được thực hiện \emph{tùy chọn} khi thỏa điều kiện nhất định (ví dụ: thêm khách hàng mới khi khách chưa có trong hồ sơ; ghi nhận dịch vụ khi khách phát sinh sử dụng; xem chi tiết lượt thuê khi chọn một phòng trong bảng thống kê).
 \end{itemize}
 
-Hình~\ref{fig:usecase_detail} minh họa phân rã chi tiết của bốn nhóm Use Case cốt lõi; Bảng~\ref{tab:usecase_desc} tóm tắt đặc tả vắn tắt từng Use Case.
+Hình~\ref{fig:usecase_detail} minh họa phân rã chi tiết của bốn nhóm ca sử dụng cốt lõi; Bảng~\ref{tab:usecase_desc} tóm tắt đặc tả vắn tắt từng ca sử dụng.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
@@ -165,7 +166,7 @@ Hình~\ref{fig:usecase_detail} minh họa phân rã chi tiết của bốn nhóm
         text width=2.6cm,
         inner sep=1pt,
         align=center,
-        font=\footnotesize\linespread{1.05}\selectfont
+        font=\footnotesize
     },
     sub/.style={
         ellipse,
@@ -176,7 +177,7 @@ Hình~\ref{fig:usecase_detail} minh họa phân rã chi tiết của bốn nhóm
         text width=2.6cm,
         inner sep=1pt,
         align=center,
-        font=\footnotesize\linespread{1.05}\selectfont
+        font=\footnotesize
     },
     pkg/.style={
         draw=black!45,
@@ -258,18 +259,18 @@ Hình~\ref{fig:usecase_detail} minh họa phân rã chi tiết của bốn nhóm
 
 \end{tikzpicture}%
 }
-\caption{Phân rã chi tiết bốn nhóm Use Case trọng tâm theo chuẩn UML}
+\caption{Phân rã chi tiết bốn nhóm ca sử dụng trọng tâm theo chuẩn UML}
 \label{fig:usecase_detail}
 \end{figure}
 
 \begin{table}[htbp]
 \centering
-\caption{Đặc tả tóm tắt các Use Case chính của hệ thống}
+\caption{Đặc tả tóm tắt các ca sử dụng chính của hệ thống}
 \label{tab:usecase_desc}
 \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}X|}
 \hline
-\textbf{Use Case} & \textbf{Tác nhân} & \textbf{Mục đích và quan hệ chính} \\ \hline
-Đăng nhập & Mọi nhân viên & Xác thực tài khoản và điều hướng tới màn hình theo vai trò; là tiền điều kiện của mọi Use Case khác. \\ \hline
+\textbf{Ca sử dụng} & \textbf{Tác nhân} & \textbf{Mục đích và quan hệ chính} \\ \hline
+Đăng nhập & Mọi nhân viên & Xác thực tài khoản và điều hướng tới màn hình theo vai trò; là tiền điều kiện của mọi ca sử dụng khác. \\ \hline
 Quản lý khách sạn & Quản lý & Xem, thêm và cập nhật thông tin định danh, hạng sao và địa chỉ khách sạn. \\ \hline
 Quản lý phòng & Quản lý & Tìm kiếm, thêm, sửa, xóa phòng; sửa/xóa bao gồm tìm kiếm phòng trước khi thao tác. \\ \hline
 Quản lý dịch vụ & Quản lý & Duy trì danh mục dịch vụ đi kèm (tên, đơn vị, đơn giá); chặn xóa dịch vụ đã phát sinh. \\ \hline
@@ -284,42 +285,38 @@ Thống kê \& Báo cáo & Quản lý & Tổng hợp số ngày thuê, doanh thu
 Các yêu cầu chức năng được nhóm theo phân hệ. Ba phân hệ đầu tiên (đánh dấu $\star$) là phạm vi cốt lõi của Case Study; các phân hệ còn lại là phần mở rộng để hoàn thiện quy trình vận hành.
 
 \begin{enumerate}
-    \item \textbf{Đăng nhập và phân quyền.} Người dùng nhập tên đăng nhập và mật khẩu; hệ thống kiểm tra tính hợp lệ của thông tin xác thực, xác định chức vụ (vai trò) của tài khoản và tự động mở màn hình trang chủ tương ứng cùng các chức năng thuộc phạm vi quyền hạn. Nếu thông tin đăng nhập không chính xác, hệ thống hiển thị thông báo chung ``sai tên đăng nhập hoặc mật khẩu'' mà không tiết lộ cụ thể trường nào bị sai nhằm tránh lộ thông tin tài khoản. Nếu không thể kết nối tới cơ sở dữ liệu, hệ thống bắt lỗi và hiển thị thông báo lỗi kết nối riêng biệt để người dùng phân biệt sự cố hạ tầng.
+    \item \textbf{Đăng nhập và phân quyền.} Người dùng nhập tên đăng nhập và mật khẩu; hệ thống xác thực, xác định vai trò và mở trang chủ tương ứng. Nếu thông tin sai, hệ thống thông báo chung ``sai tên đăng nhập hoặc mật khẩu'' mà không tiết lộ cụ thể sai ở đâu. Nếu không kết nối được cơ sở dữ liệu, hệ thống thông báo lỗi kết nối riêng biệt.
 
-    \item \textbf{Sửa thông tin phòng} ($\star$) \textbf{và quản lý phòng.} Người dùng có vai trò Quản lý tìm kiếm phòng theo tên (hỗ trợ tìm kiếm gần đúng không phân biệt chữ hoa/thường), chọn một phòng trong danh sách kết quả để cập nhật tên phòng, loại phòng, đơn giá và mô tả. Ngoài chức năng chỉnh sửa, Quản lý có thể thêm phòng mới hoặc xóa phòng chưa từng phát sinh lịch sử đặt phòng. Hệ thống kiểm tra ràng buộc bắt buộc đối với tên phòng, loại phòng và đơn giá, đồng thời yêu cầu đơn giá phải lớn hơn hoặc bằng $0$ (không được âm); nếu vi phạm hoặc phòng đã có dữ liệu đặt phòng liên quan, hệ thống chặn thao tác và thông báo lý do.
+    \item \textbf{Sửa thông tin phòng} ($\star$) \textbf{và quản lý phòng.} Quản lý tìm phòng theo tên (tìm gần đúng), chọn một phòng trong kết quả và cập nhật tên, loại phòng, đơn giá, mô tả. Ngoài ra có thể thêm phòng mới và xóa phòng chưa từng phát sinh đặt phòng. Tên, loại và giá là bắt buộc; giá không được âm.
 
-    \item \textbf{Đặt phòng} ($\star$). Nhân viên lựa chọn ngày nhận phòng và ngày trả phòng (đảm bảo ngày trả phòng sau ngày nhận phòng); hệ thống truy vấn và liệt kê các phòng còn trống, không bị trùng lịch lưu trú trong toàn bộ khoảng thời gian đã chọn. Nhân viên có thể thêm một hoặc nhiều phòng khả dụng vào ``giỏ'' đặt phòng, theo dõi tổng tiền tạm tính dựa trên đơn giá và số đêm lưu trú, sau đó chọn hồ sơ khách hàng hiện có hoặc tạo mới khách hàng, nhập mức giảm giá (nếu có) và ghi chú trước khi xác nhận. Đơn đặt phòng cùng toàn bộ chi tiết các phòng được lưu trong cùng một giao dịch nguyên tử; nếu xảy ra xung đột do một phòng nào đó vừa được người khác đặt trước đó, toàn bộ đơn bị hủy (hoàn tác) và hệ thống thông báo để nhân viên chọn lại.
+    \item \textbf{Đặt phòng} ($\star$). Nhân viên chọn ngày nhận và ngày trả phòng; hệ thống liệt kê các phòng còn trống trong toàn bộ khoảng thời gian đó. Nhân viên có thể đưa nhiều phòng vào ``giỏ'', xem tổng tiền tạm tính, sau đó chọn khách hàng cũ hoặc thêm khách hàng mới, nhập giảm giá và ghi chú rồi xác nhận. Đơn đặt phòng và tất cả các phòng trong đơn phải được lưu đồng thời; nếu có bất kỳ phòng nào vừa bị người khác đặt mất, toàn bộ đơn bị hủy và người dùng được thông báo.
 
-    \item \textbf{Thống kê phòng theo doanh thu} ($\star$). Quản lý chọn khoảng thời gian cần thống kê; hệ thống tính toán và hiển thị danh sách tất cả các phòng kèm theo số ngày được thuê, tổng doanh thu và tỷ lệ lấp đầy trong kỳ, hỗ trợ sắp xếp giảm dần theo doanh thu, số ngày thuê hoặc tỷ lệ lấp đầy. Khi chọn một phòng cụ thể, hệ thống hiển thị chi tiết từng lượt thuê gắn với phòng đó. Quy tắc tính toán chỉ ghi nhận những lượt thuê mà khách đã thực sự làm thủ tục nhận phòng, đồng thời chỉ tính phần thời gian lưu trú giao với khoảng thời gian thống kê đã chọn (cắt biên theo kỳ).
+    \item \textbf{Thống kê phòng theo doanh thu} ($\star$). Quản lý chọn khoảng thời gian thống kê; hệ thống hiển thị tất cả các phòng kèm số ngày được thuê, doanh thu và tỷ lệ lấp đầy trong kỳ, sắp xếp giảm dần theo doanh thu (hoặc theo số ngày thuê, tỷ lệ lấp đầy). Chọn một phòng để xem chi tiết từng lượt thuê. Chỉ những lượt thuê khách đã thực sự nhận phòng mới được tính, và chỉ tính phần thời gian nằm trong kỳ thống kê.
 
-    \item \textbf{Quản lý khách sạn.} Quản lý có thể xem danh sách hoặc thông tin chi tiết, thêm mới và cập nhật thông tin khách sạn bao gồm tên khách sạn, hạng sao (giới hạn từ $1$ đến $5$ sao), địa chỉ và mô tả. Hệ thống kiểm tra tính hợp lệ của các trường bắt buộc và miền giá trị hạng sao trước khi lưu thay đổi vào cơ sở dữ liệu.
+    \item \textbf{Quản lý khách sạn.} Quản lý xem, thêm và sửa thông tin khách sạn (tên, hạng sao từ 1 đến 5, địa chỉ, mô tả).
 
-    \item \textbf{Quản lý danh mục dịch vụ.} Quản lý thực hiện thêm mới, chỉnh sửa và xóa các dịch vụ đi kèm của khách sạn (ví dụ: ăn sáng, giặt là, spa) với các thuộc tính như tên dịch vụ, đơn vị tính và đơn giá. Hệ thống kiểm tra ràng buộc dữ liệu trước khi xóa và không cho phép xóa những dịch vụ đã từng được khách hàng sử dụng hoặc phát sinh trong hóa đơn/phiếu dịch vụ để bảo toàn tính lịch sử và đối soát tài chính.
+    \item \textbf{Quản lý danh mục dịch vụ.} Quản lý thêm, sửa, xóa các dịch vụ đi kèm (ví dụ: ăn sáng, giặt là, spa) với đơn vị tính và đơn giá. Không được xóa dịch vụ đã từng được khách sử dụng.
 
-    \item \textbf{Quản lý khách hàng.} Nhân viên tra cứu thông tin khách hàng theo tên để phục vụ đặt phòng và quản lý hồ sơ; đồng thời có thể thêm khách hàng mới với các thông tin bắt buộc gồm họ tên và số giấy tờ tùy thân (CMND/CCCD/hộ chiếu). Các trường số điện thoại và địa chỉ email (nếu có nhập) được kiểm tra định dạng hợp lệ trước khi ghi nhận nhằm hạn chế dữ liệu sai lệch.
+    \item \textbf{Quản lý khách hàng.} Tìm khách hàng theo tên; thêm khách hàng mới với họ tên và số giấy tờ tùy thân là bắt buộc, số điện thoại và email (nếu có) phải đúng định dạng.
 
-    \item \textbf{Lễ tân: nhận phòng, dịch vụ, hủy đơn.} Nhân viên lễ tân tìm kiếm đơn đặt phòng theo mã đơn, tên khách hàng hoặc số giấy tờ tùy thân, kết hợp lọc theo trạng thái đơn (chờ nhận phòng, đã nhận phòng, đã thanh toán). Tại màn hình xử lý, lễ tân thực hiện thủ tục nhận phòng cho từng phòng riêng lẻ hoặc toàn bộ đơn, ghi nhận thêm hoặc gỡ bỏ các dịch vụ phát sinh mà khách đã sử dụng cho một phòng đã nhận, và hủy đơn đặt phòng khi đơn chưa được nhận phòng và chưa phát sinh thanh toán.
+    \item \textbf{Lễ tân: nhận phòng, dịch vụ, hủy đơn.} Tìm đơn theo mã đơn, tên khách hoặc số giấy tờ; lọc theo trạng thái (chờ nhận phòng, đã nhận phòng, đã thanh toán). Làm thủ tục nhận phòng cho từng phòng hoặc cả đơn; ghi nhận hoặc gỡ bỏ dịch vụ khách đã dùng cho một phòng đã nhận; hủy đơn khi khách chưa nhận phòng và chưa thanh toán.
 
-    \item \textbf{Trả phòng và thanh toán.} Khi khách làm thủ tục trả phòng hoặc thanh toán, hệ thống tự động tổng hợp bảng kê chi tiết gồm tiền phòng, tổng tiền dịch vụ phát sinh, mức giảm giá, tổng số tiền phải trả, số tiền đã thanh toán và số tiền còn lại. Nhân viên lập hóa đơn thanh toán với số tiền dương và chọn một phương thức thanh toán cụ thể (tiền mặt, thẻ, chuyển khoản, ví điện tử). Hệ thống hỗ trợ thanh toán nhiều lần cho một đơn; khi tổng giá trị các hóa đơn thanh toán đạt mức tổng phải trả, trạng thái đơn tự động chuyển sang ``đã thanh toán''.
+    \item \textbf{Trả phòng và thanh toán.} Hệ thống lập bảng kê gồm tiền phòng, tiền dịch vụ, giảm giá, tổng phải trả, số đã trả và số còn lại. Nhân viên lập hóa đơn với số tiền dương và một phương thức thanh toán (tiền mặt, thẻ, chuyển khoản, ví điện tử). Một đơn có thể được thanh toán nhiều lần; khi tổng các hóa đơn đạt tổng phải trả, đơn chuyển sang trạng thái ``đã thanh toán''.
 
-    \item \textbf{Báo cáo thống kê mở rộng.} Bên cạnh báo cáo thống kê theo phòng, Quản lý có thể khai thác thêm các báo cáo chuyên đề gồm: thống kê dịch vụ (theo doanh thu hoặc số lượng sử dụng), thống kê khách hàng (theo tổng chi tiêu hoặc số lần lưu trú), thống kê doanh thu theo tháng, quý hoặc năm, và báo cáo tổng quan theo khách sạn (tổng doanh thu, tỷ lệ lấp đầy). Mỗi loại báo cáo đều trình bày đồng bộ bảng số liệu chi tiết, các chỉ số tóm tắt chính và biểu đồ cột trực quan hỗ trợ phân tích xu hướng.
+    \item \textbf{Báo cáo thống kê mở rộng.} Ngoài thống kê theo phòng, Quản lý có thể xem: thống kê dịch vụ (theo doanh thu hoặc số lượng), thống kê khách hàng (theo chi tiêu hoặc số lần lưu trú), doanh thu theo tháng/quý/năm, và tổng quan theo khách sạn (doanh thu, tỷ lệ lấp đầy). Mỗi báo cáo có bảng số liệu, các chỉ số tóm tắt và biểu đồ cột.
 \end{enumerate}
 
 \section{Yêu cầu phi chức năng}
 
 \begin{itemize}
-    \item \textbf{Tính toàn vẹn và nhất quán dữ liệu:} Hệ thống kiểm soát chặt chẽ tranh chấp đồng thời nhằm bảo đảm không xảy ra tình trạng đặt trùng một phòng trong cùng khoảng thời gian, kể cả khi hai nhân viên thao tác cùng lúc. Các nghiệp vụ gồm nhiều bước cập nhật liên hoàn (như tạo đơn đặt nhiều phòng hoặc ghi nhận thanh toán) phải được thực thi trong giao dịch cơ sở dữ liệu theo nguyên tắc ``tất cả hoặc không có gì'' (atomicity), bảo đảm dữ liệu luôn ở trạng thái nhất quán và không phát sinh bản ghi dở dang khi có lỗi.
-
-    \item \textbf{Tính chính xác tiền tệ:} Toàn bộ các giá trị liên quan đến đơn giá, giảm giá, thành tiền và doanh thu được lưu trữ và tính toán bằng kiểu số thập phân chính xác, tuyệt đối không sử dụng kiểu số thực dấu phẩy động (\texttt{float}/\texttt{double}) nhằm loại bỏ sai số làm tròn khi nhân đơn giá hoặc cộng dồn hóa đơn, báo cáo.
-
-    \item \textbf{Bảo mật:} Mật khẩu người dùng không được lưu trữ dưới dạng văn bản thuần (plaintext) mà phải được băm bằng thuật toán băm một chiều an toàn (kèm salt) trước khi lưu vào cơ sở dữ liệu. Đồng thời, toàn bộ dữ liệu đầu vào từ người dùng đều được xử lý thông qua truy vấn tham số hóa (parameterized queries), ngăn chặn hoàn toàn nguy cơ dữ liệu nhập vào làm thay đổi cấu trúc câu lệnh SQL (SQL Injection).
-
-    \item \textbf{Khả năng đáp ứng của giao diện:} Các tác vụ truy vấn hoặc cập nhật cơ sở dữ liệu được thực thi bất đồng bộ trên luồng nền (background thread/worker) để tránh làm treo hay ``đơ'' luồng giao diện chính. Trong thời gian hệ thống đang xử lý tác vụ, các nút chức năng liên quan được vô hiệu hóa tạm thời nhằm ngăn người dùng bấm lặp gây gửi trùng yêu cầu.
-
-    \item \textbf{Tính dễ bảo trì và kiểm thử:} Kiến trúc phần mềm được phân tách rõ ràng theo mô hình phân tầng gồm tầng giao diện (UI), tầng xử lý nghiệp vụ (Service/Business Logic) và tầng truy cập dữ liệu (DAO/Repository), giúp dễ dàng mở rộng hoặc sửa đổi độc lập từng thành phần. Môi trường và bộ dữ liệu phục vụ kiểm thử đơn vị tự động được tách biệt hoàn toàn với cơ sở dữ liệu vận hành và kịch bản kiểm thử hộp đen để tránh ảnh hưởng chéo.
-
-    \item \textbf{Tính khả chuyển:} Ứng dụng được xây dựng trên nền tảng đa hệ điều hành, có khả năng triển khai và vận hành ổn định trên cả Windows, Linux và macOS. Các thông số kết nối cơ sở dữ liệu (địa chỉ máy chủ, cổng, tên cơ sở dữ liệu, tài khoản kết nối) được nạp động từ tệp cấu hình bên ngoài thay vì gắn cứng (hard-code) trong mã nguồn, giúp thuận tiện khi chuyển đổi môi trường triển khai.
+    \item \textbf{Tính toàn vẹn và nhất quán dữ liệu:} Không được để xảy ra đặt trùng phòng, kể cả khi hai nhân viên thao tác đồng thời. Những thao tác nhiều bước phải tuân theo nguyên tắc ``tất cả hoặc không có gì''.
+    \item \textbf{Tính chính xác tiền tệ:} Mọi giá trị tiền được lưu và tính toán bằng kiểu số thập phân chính xác, không dùng số thực dấu phẩy động, để tránh sai số làm tròn khi cộng dồn.
+    \item \textbf{Bảo mật:} Mật khẩu không bao giờ được lưu ở dạng gốc; dữ liệu người dùng nhập vào không được phép làm thay đổi cấu trúc câu truy vấn cơ sở dữ liệu.
+    \item \textbf{Khả năng đáp ứng của giao diện:} Các thao tác truy vấn cơ sở dữ liệu không được làm ``đơ'' giao diện; trong khi chờ, các nút liên quan bị khóa tạm thời để tránh bấm lặp.
+    \item \textbf{Tính dễ bảo trì và kiểm thử:} Giao diện, quy tắc nghiệp vụ và truy cập dữ liệu được tách thành các tầng riêng; dữ liệu kiểm thử đơn vị và kiểm thử hộp đen được tách biệt.
+    \item \textbf{Tính khả chuyển:} Ứng dụng chạy được trên Windows, Linux và macOS; thông số kết nối cơ sở dữ liệu được đọc từ tệp cấu hình bên ngoài, không gắn cứng vào chương trình.
 \end{itemize}
+
 \section{Công nghệ sử dụng}
 
 Bảng~\ref{tab:techstack} tóm tắt các công nghệ được lựa chọn và lý do lựa chọn.
@@ -337,13 +334,13 @@ Cơ sở dữ liệu & MySQL 8 (InnoDB) \cite{mysql84} & Hệ quản trị CSDL 
 Kết nối CSDL & JDBC + HikariCP & Chuẩn kết nối CSDL của Java; HikariCP quản lý vùng kết nối dùng lại (connection pool). \\ \hline
 Ghi nhật ký & SLF4J + Logback & Ghi lại lỗi và sự kiện hệ thống ra màn hình và tệp nhật ký. \\ \hline
 Quản lý dự án & Apache Maven \cite{maven_docs} & Quản lý thư viện phụ thuộc, biên dịch và đóng gói. \\ \hline
-Kiểm thử & JUnit 4 \cite{junit4} & Viết và chạy tự động các Test Case đơn vị. \\ \hline
+Kiểm thử & JUnit 4 \cite{junit4} & Viết và chạy tự động các ca kiểm thử đơn vị. \\ \hline
 \end{tabularx}
 \end{table}
 
 Hình~\ref{fig:architecture} cho thấy cách các công nghệ trên được tổ chức thành kiến trúc bốn tầng; nguyên lý của kiến trúc này được trình bày ở Chương~\ref{Chapter2}.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \resizebox{0.95\textwidth}{!}{%
 \begin{tikzpicture}[

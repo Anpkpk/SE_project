@@ -4,41 +4,47 @@
 \label{Chapter5}
 %----------------------------------------------------------------------------------------
 
+Chương này tổng kết các kết quả đạt được về mặt chức năng, kiến trúc kỹ thuật và đảm bảo chất lượng của hệ thống, đồng thời thẳng thắn nhìn nhận các hạn chế còn tồn tại để đề xuất lộ trình nâng cấp phù hợp cho triển khai thực tế.
+
 \section{Kết quả đạt được}
 
-Qua quá trình phân tích, thiết kế, cài đặt và kiểm thử, đề tài đã xây dựng được \textbf{Phần mềm Quản lý Đặt phòng Khách sạn} đáp ứng các mục tiêu đề ra:
+Qua quá trình phân tích, thiết kế, cài đặt và kiểm thử, đề tài đã hoàn thiện \textbf{Phần mềm Quản lý Đặt phòng Khách sạn} đáp ứng đầy đủ các mục tiêu đề ra:
 
 \begin{itemize}
-    \item \textbf{Về chức năng:} hoàn thiện ba phân hệ cốt lõi theo giáo trình --- \textit{Sửa thông tin phòng}, \textit{Đặt phòng} và \textit{Thống kê phòng theo doanh thu} --- và mở rộng thành một quy trình vận hành khép kín từ lúc khách đặt phòng, nhận phòng, sử dụng dịch vụ cho tới khi thanh toán, cùng với quản lý khách sạn, danh mục dịch vụ và bốn loại báo cáo thống kê mở rộng có biểu đồ.
-    \item \textbf{Về kiến trúc:} tổ chức hệ thống theo kiến trúc phân tầng (giao diện -- nghiệp vụ -- truy cập dữ liệu -- thực thể) dựa trên nguyên lý tách biệt mối quan tâm, gắn kết cao và phụ thuộc thấp; phân loại rõ lỗi nghiệp vụ và lỗi kỹ thuật; giao diện không bị đóng băng nhờ xử lý truy vấn ở luồng nền.
-    \item \textbf{Về tính đúng đắn của dữ liệu:} vận dụng mô hình khoảng thời gian nửa mở để xác định chính xác phòng trống; giao dịch ACID và điểm lưu để bảo đảm tính nguyên tử; khóa bi quan mức dòng để loại bỏ đặt trùng khi thao tác đồng thời; sắp thứ tự tài nguyên để phòng bế tắc; số thập phân chính xác cho mọi giá trị tiền; quy tắc cắt theo kỳ, phân bổ giảm giá và quy kết khoản một lần để thống kê không tính lặp.
-    \item \textbf{Về bảo mật:} lưu mật khẩu bằng PBKDF2 có muối và kéo giãn khóa, so sánh thời gian hằng, truy vấn tham số hóa chống chèn mã.
-    \item \textbf{Về đầy đủ hồ sơ phân tích -- thiết kế:} hoàn thiện trọn vẹn sáu hạng mục yêu cầu theo giáo trình \cite{ptit2020cnpm}: sơ đồ Use Case tổng quát và phân rã chi tiết; trích lớp và sơ đồ lớp thực thể; kịch bản chuẩn/ngoại lệ, trích lớp MVC và sơ đồ tuần tự; thiết kế CSDL 9 bảng; sơ đồ lớp chi tiết và sơ đồ hoạt động; cùng bộ đặc tả 28 Test Case chức năng.
-    \item \textbf{Về chất lượng:} xây dựng 81 Test Case đơn vị tự động có cơ chế cô lập bằng hoàn tác giao dịch, bộ đặc tả 28 Test Case chức năng cho toàn bộ 8 nhóm nghiệp vụ, và 16 kịch bản kiểm thử khói trên giao diện thực tế (đạt 16/16).
+	\item \textbf{Về chức năng nghiệp vụ:} Hoàn thiện ba phân hệ cốt lõi theo giáo trình (\textit{Sửa thông tin phòng}, \textit{Đặt phòng} và \textit{Thống kê phòng theo doanh thu}) và mở rộng thành quy trình vận hành khép kín từ đặt phòng, nhận phòng (\textit{check-in}), ghi nhận dịch vụ đến thanh toán nhiều đợt; bổ sung quản lý khách sạn, danh mục dịch vụ và bốn loại báo cáo thống kê mở rộng kèm biểu đồ trực quan.
+	\item \textbf{Về kiến trúc phần mềm:} Tổ chức hệ thống theo mô hình phân tầng 4 lớp (\textit{Giao diện -- Nghiệp vụ -- Truy cập dữ liệu -- Thực thể}) dựa trên nguyên lý tách biệt mối quan tâm, gắn kết cao và phụ thuộc thấp; phân loại rõ lỗi nghiệp vụ với lỗi kỹ thuật; thực thi truy vấn trên luồng nền giúp giao diện Swing luôn mượt mà, không bị đóng băng.
+	\item \textbf{Về tính đúng đắn và toàn vẹn dữ liệu:} Áp dụng mô hình khoảng thời gian nửa mở $[t_{in}, t_{out})$ xác định chính xác phòng trống; giao dịch ACID kết hợp điểm lưu (\texttt{Savepoint}) bảo đảm tính nguyên tử; khóa bi quan mức dòng (\texttt{SELECT ... FOR UPDATE}) loại bỏ đặt trùng khi thao tác đồng thời; sắp xếp thứ tự tài nguyên tăng dần phòng bế tắc (\textit{deadlock}); dùng kiểu thập phân chính xác \texttt{DECIMAL(12,2)} cho mọi giá trị tiền tệ; áp dụng quy tắc cắt theo kỳ, phân bổ giảm giá cấp đơn và quy kết khoản một lần chống tính lặp thống kê.
+	\item \textbf{Về an toàn và bảo mật:} Lưu trữ mật khẩu bằng thuật toán băm \texttt{PBKDF2WithHmacSHA256} kèm chuỗi muối ngẫu nhiên và kéo giãn khóa, so sánh thời gian hằng chống tấn công định thời, cùng truy vấn tham số hóa chống chèn mã SQL.
+	\item \textbf{Về hồ sơ phân tích -- thiết kế:} Hoàn thiện đầy đủ sáu hạng mục chuẩn theo giáo trình \cite{ptit2020cnpm}: sơ đồ ca sử dụng tổng quát và phân rã chi tiết; trích lớp và sơ đồ lớp thực thể; kịch bản chuẩn/ngoại lệ, trích lớp MVC và sơ đồ tuần tự; thiết kế CSDL 9 bảng đạt chuẩn 3NF; sơ đồ lớp chi tiết và sơ đồ hoạt động; cùng bộ đặc tả 28 ca kiểm thử chức năng.
+	\item \textbf{Về kiểm thử và đảm bảo chất lượng:} Xây dựng 81 ca kiểm thử đơn vị tự động (JUnit 4) có cơ chế cô lập dữ liệu bằng hoàn tác giao dịch (\texttt{rollback}), bộ đặc tả 28 ca kiểm thử chức năng phủ đủ 8 nhóm nghiệp vụ và 16 kịch bản kiểm thử khói (\textit{Smoke Test}) trên giao diện thực tế (đạt 16/16).
 \end{itemize}
 
-Bên cạnh sản phẩm, đề tài giúp nhóm vận dụng tổng hợp kiến thức của nhiều môn học: công nghệ phần mềm (quy trình, phân tích yêu cầu, kiểm thử), lập trình hướng đối tượng, cơ sở dữ liệu (thiết kế quan hệ, giao dịch, tương tranh) và an toàn thông tin.
+Bên cạnh sản phẩm phần mềm, đề tài giúp nhóm vận dụng tổng hợp kiến thức liên môn gồm Công nghệ phần mềm (quy trình phát triển, phân tích yêu cầu, thiết kế và kiểm thử), Lập trình hướng đối tượng, Cơ sở dữ liệu (thiết kế quan hệ, giao dịch, xử lý tương tranh) và An toàn thông tin.
 
-\section{Hạn chế}
+\section{Hạn chế và Hướng phát triển}
 
-Qua rà soát, hệ thống vẫn còn một số hạn chế cần khắc phục trước khi có thể đưa vào vận hành thực tế:
+Qua rà soát toàn diện trước khi đưa vào vận hành thực tế, hệ thống vẫn còn một số điểm cần hoàn thiện. Bảng~\ref{tab:hanche_huongphattrien} đối chiếu trực tiếp 6 hạn chế hiện tại với các giải pháp nâng cấp trọng tâm trong giai đoạn tiếp theo.
 
-\begin{enumerate}
-    \item \textbf{Công thức các báo cáo mở rộng chưa đồng nhất hoàn toàn với thống kê phòng.} Quy tắc phân bổ giảm giá cấp đơn và chỉ quy kết khoản một lần vào kỳ chứa ngày nhận phòng mới được áp dụng đầy đủ cho thống kê theo phòng. Các báo cáo theo khách hàng, theo kỳ và theo khách sạn có thể cho số liệu lệch khi có đơn nhiều phòng được giảm giá cấp đơn hoặc lượt thuê vắt qua nhiều kỳ.
-    \item \textbf{Phân quyền mới được kiểm soát ở tầng giao diện.} Người dùng chỉ nhìn thấy các chức năng thuộc vai trò của mình, nhưng tầng nghiệp vụ chưa tự kiểm tra lại vai trò trước khi thực hiện thao tác.
-    \item \textbf{Chưa có chức năng quản trị tài khoản trên giao diện} (thêm nhân viên, khóa tài khoản, đổi mật khẩu), mặc dù tầng dữ liệu đã hỗ trợ lưu mật khẩu dạng băm.
-    \item \textbf{Quy trình trả phòng chưa đầy đủ:} chưa ghi nhận thời điểm trả phòng thực tế và trạng thái ``đã trả phòng'' riêng biệt; trạng thái hoàn tất hiện được suy ra từ việc đã thanh toán đủ.
-    \item \textbf{Hủy đơn là xóa hẳn dữ liệu,} nên không lưu lại lịch sử các đơn bị hủy phục vụ phân tích tỷ lệ hủy. Hệ thống cũng chưa xử lý trường hợp khách đặt nhưng không đến (\textit{no-show}).
-    \item \textbf{Kiểm thử tầng dữ liệu phụ thuộc vào máy chủ MySQL cài sẵn,} gây khó khăn khi chạy kiểm thử tự động trên các máy mới hoặc trong quy trình tích hợp liên tục.
-\end{enumerate}
+\begin{table}[htbp]
+	\centering
+	\caption{Tổng hợp các hạn chế hiện tại và hướng phát triển tương ứng}
+	\label{tab:hanche_huongphattrien}
+	\footnotesize
+	\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+		\hline
+		\textbf{Khía cạnh} & \textbf{Hạn chế hiện tại} & \textbf{Hướng phát triển đề xuất} \\ \hline
+		\textbf{1. Đồng nhất công thức báo cáo} & Quy tắc phân bổ giảm giá cấp đơn và quy kết khoản một lần vào kỳ nhận phòng mới áp dụng đầy đủ cho thống kê phòng; các báo cáo theo khách hàng, theo kỳ và theo khách sạn có thể lệch số liệu khi đơn nhiều phòng giảm giá cấp đơn hoặc lượt thuê vắt qua nhiều kỳ. & Tách quy tắc phân bổ doanh thu thành thành phần dùng chung cho mọi báo cáo; bổ sung các ca kiểm thử đối chiếu chéo (tổng doanh thu theo phòng phải bằng tổng doanh thu theo kỳ). \\ \hline
+		\textbf{2. Phân quyền tầng nghiệp vụ} & Kiểm soát quyền mới thực hiện ở tầng giao diện (ẩn/hiện chức năng theo vai trò), tầng nghiệp vụ (\texttt{Service}) chưa tự kiểm tra lại quyền trước khi thực thi thao tác. & Áp dụng kiểm tra phân quyền theo mô hình RBAC đầy đủ ngay tại tầng nghiệp vụ để bảo vệ mọi lời gọi chức năng. \\ \hline
+		\textbf{3. Quản trị tài khoản} & Chưa có giao diện quản trị người dùng (thêm nhân viên, khóa tài khoản, đổi mật khẩu) dù tầng dữ liệu đã hỗ trợ lưu mật khẩu băm PBKDF2. & Bổ sung màn hình quản lý tài khoản và phân quyền nhân viên cho vai trò Quản lý (\textit{Manager}). \\ \hline
+		\textbf{4. Quy trình trả phòng (\textit{Check-out})} & Chưa ghi nhận thời điểm trả phòng thực tế và trạng thái ``đã trả phòng'' riêng biệt; trạng thái hoàn tất hiện suy ra gián tiếp từ việc đã thanh toán đủ. & Tách rõ trạng thái ``đã trả phòng'' trong vòng đời đơn và lưu dấu thời gian trả phòng thực tế. \\ \hline
+		\textbf{5. Hủy đơn và khách không đến} & Thao tác hủy đơn xóa cứng dữ liệu nên mất lịch sử phục vụ phân tích tỷ lệ hủy; chưa xử lý trường hợp khách đặt nhưng không đến (\textit{no-show}). & Chuyển sang cơ chế \textit{xóa mềm} (\textit{soft delete}) lưu lịch sử đơn hủy; bổ sung quy trình xử lý \textit{no-show} và chính sách phí hủy. \\ \hline
+		\textbf{6. Môi trường kiểm thử DAO} & Kiểm thử tầng truy cập dữ liệu phụ thuộc vào máy chủ MySQL cài sẵn, gây bất tiện khi chạy tự động trên máy mới hoặc trong quy trình CI/CD. & Nâng cấp lên JUnit 5 kết hợp cơ sở dữ liệu nhúng hoặc container tạm thời để bộ kiểm thử chạy độc lập trên mọi môi trường và tích hợp CI/CD. \\ \hline
+	\end{tabularx}
+\end{table}
 
-\section{Hướng phát triển}
+Ngoài sáu hạng mục khắc phục trực tiếp trên, hệ thống định hướng mở rộng thêm hai nhóm tính năng nâng cao nhằm đáp ứng bài toán vận hành chuỗi khách sạn quy mô lớn:
 
 \begin{itemize}
-    \item \textbf{Đồng nhất công thức doanh thu} cho mọi báo cáo bằng cách tách quy tắc phân bổ thành một thành phần dùng chung, kèm các Test Case đối chiếu chéo giữa các báo cáo (tổng doanh thu theo phòng phải bằng tổng doanh thu theo kỳ).
-    \item \textbf{Kiểm tra quyền ở tầng nghiệp vụ} theo mô hình RBAC đầy đủ, và bổ sung màn hình quản trị người dùng.
-    \item \textbf{Hoàn thiện vòng đời đơn:} thêm trạng thái đã trả phòng, ghi thời điểm trả thực tế, dùng \textit{xóa mềm} cho đơn bị hủy, xử lý no-show và chính sách phí hủy.
-    \item \textbf{Mở rộng nghiệp vụ:} giá phòng theo mùa và ngày lễ, đặt phòng trực tuyến, xuất hóa đơn và báo cáo ra tệp PDF/Excel.
-    \item \textbf{Nâng cao khả năng kiểm thử:} chuyển sang JUnit 5 và dùng cơ sở dữ liệu nhúng hoặc container tạm thời để toàn bộ bộ kiểm thử chạy được ở mọi máy; tích hợp vào quy trình tích hợp liên tục.
-    \item \textbf{Tối ưu tìm kiếm khi dữ liệu lớn:} dùng chỉ mục toàn văn thay cho tìm kiếm gần đúng thông thường vốn không tận dụng được chỉ mục.
+	\item \textbf{Mở rộng tính năng nghiệp vụ:} Hỗ trợ cấu hình bảng giá phòng linh hoạt theo mùa cao điểm và ngày lễ; tích hợp cổng đặt phòng trực tuyến cho khách hàng; bổ sung chức năng xuất hóa đơn thanh toán và báo cáo thống kê ra tệp định dạng PDF và Excel.
+	\item \textbf{Tối ưu hiệu năng truy vấn dữ liệu lớn:} Thay thế các truy vấn tìm kiếm gần đúng thông thường (vốn không tận dụng được chỉ mục B-Tree khi dữ liệu phình to) bằng cơ chế chỉ mục toàn văn (\textit{Full-Text Index}) để duy trì tốc độ phản hồi ổn định.
 \end{itemize}
