@@ -9,57 +9,57 @@
 Hệ thống được kiểm thử theo hai hướng bổ sung cho nhau, tương ứng với các khái niệm đã trình bày ở Chương~\ref{Chapter2}:
 
 \begin{itemize}
-    \item \textbf{Kiểm thử đơn vị tự động} kiểm tra từng thành phần độc lập: các công thức tính tiền, các quy tắc nghiệp vụ, các thao tác truy cập dữ liệu và cơ chế quản lý kết nối. Các ca kiểm thử được thiết kế theo cả hướng hộp đen (phân hoạch tương đương, giá trị biên) lẫn hộp trắng (đi qua các nhánh hoàn tác, nhánh vi phạm ràng buộc, nhánh tương tranh).
-    \item \textbf{Kiểm thử chức năng hộp đen} được thực hiện thủ công trên giao diện, đóng vai người dùng thật đi qua trọn vẹn từng luồng nghiệp vụ.
+    \item \textbf{Kiểm thử đơn vị tự động :} kiểm tra từng thành phần độc lập: các công thức tính tiền, các quy tắc nghiệp vụ, các thao tác truy cập dữ liệu và cơ chế quản lý kết nối. Các ca kiểm thử (\textit{Test Case}) được thiết kế theo cả hướng hộp đen (phân hoạch tương đương, phân tích giá trị biên) lẫn hộp trắng (đi qua các nhánh hoàn tác, nhánh vi phạm ràng buộc và nhánh tương tranh).
+    \item \textbf{Kiểm thử chức năng hộp đen :} được thực hiện thủ công trực tiếp trên giao diện, đóng vai người dùng thật đi qua trọn vẹn từng luồng nghiệp vụ theo từng chức vụ.
 \end{itemize}
 
-Hai hướng kiểm thử dùng \textbf{hai bộ dữ liệu mẫu riêng biệt}. Bộ dữ liệu kiểm thử đơn vị được thiết kế để kết quả mong đợi của từng ca kiểm thử có thể tính tay chính xác; bộ dữ liệu kiểm thử hộp đen mô phỏng tình huống vận hành thực tế. Việc tách biệt giúp thay đổi dữ liệu của bên này không làm hỏng các ca kiểm thử của bên kia.
+Hai hướng kiểm thử sử dụng hai bộ dữ liệu mẫu riêng biệt. Bộ dữ liệu kiểm thử đơn vị được thiết kế tối giản để kết quả mong đợi của từng ca kiểm thử có thể tính tay chính xác; bộ dữ liệu kiểm thử hộp đen mô phỏng tình huống vận hành thực tế. Việc tách biệt này giúp thay đổi dữ liệu của bên này không làm ảnh hưởng đến các ca kiểm thử của bên kia.
 
-\textbf{Cô lập ca kiểm thử.} Mọi ca kiểm thử có ghi dữ liệu đều chạy bên trong một giao dịch chưa xác nhận và luôn được hoàn tác khi kết thúc, dù ca kiểm thử thành công hay thất bại. Nhờ đó dữ liệu mẫu luôn giữ nguyên trạng thái ban đầu, các ca kiểm thử không ảnh hưởng lẫn nhau và có thể chạy lại bao nhiêu lần cũng cho cùng kết quả. Đây cũng là lý do chức năng đặt phòng và hủy đơn hỗ trợ điểm lưu: khi chạy trong giao dịch của bộ kiểm thử, chúng chỉ hoàn tác phần việc của chính mình.
+\textbf{Cô lập ca kiểm thử :} Mọi ca kiểm thử có thao tác ghi dữ liệu đều chạy bên trong một giao dịch chưa xác nhận và luôn được hoàn tác (\textit{rollback}) khi kết thúc, bất kể ca kiểm thử thành công hay thất bại. Nhờ đó bộ dữ liệu mẫu luôn giữ nguyên trạng thái ban đầu, các ca kiểm thử không ảnh hưởng lẫn nhau và cho kết quả nhất quán khi chạy lặp lại nhiều lần. Đây cũng là lý do chức năng đặt phòng và hủy đơn hỗ trợ điểm lưu (\textit{savepoint}): khi chạy lồng trong giao dịch của bộ kiểm thử, chúng chỉ hoàn tác phần việc của chính mình.
 
 \section{Kiểm thử đơn vị}
 
-Bộ kiểm thử đơn vị gồm \textbf{9 nhóm với tổng cộng 81 ca kiểm thử}, được tổng hợp trong Bảng~\ref{tab:unit_tests}. Hai nhóm đầu không cần cơ sở dữ liệu nên có thể chạy ở bất kỳ máy nào; các nhóm còn lại chạy trực tiếp trên bộ dữ liệu kiểm thử đơn vị.
+Bộ kiểm thử đơn vị gồm 9 nhóm với tổng cộng 81 ca kiểm thử, được tổng hợp trong Bảng~\ref{tab:unit_tests}. Hai nhóm đầu không phụ thuộc cơ sở dữ liệu nên có thể chạy độc lập ở bất kỳ môi trường nào; các nhóm còn lại thực thi trực tiếp trên bộ dữ liệu kiểm thử đơn vị.
 
 \begin{table}[htbp]
 \centering
+\small
 \caption{Tổng hợp bộ kiểm thử đơn vị}
 \label{tab:unit_tests}
-\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.3cm}|>{\centering\arraybackslash}p{0.9cm}|>{\raggedright\arraybackslash}X|}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.3cm}|>{\centering\arraybackslash}p{1.6cm}|>{\raggedright\arraybackslash}X|}
 \hline
-\textbf{Nhóm kiểm thử} & \textbf{Số ca} & \textbf{Nội dung kiểm thử} \\ \hline
+\textbf{Nhóm kiểm thử} & \textbf{Số lượng} & \textbf{Nội dung kiểm thử} \\ \hline
 Công thức tính tiền \newline (không cần CSDL) & 7 & Số đêm lưu trú trong trường hợp chuẩn và các trường hợp biên (thiếu ngày, trả cùng ngày, ngày ngược); thành tiền dịch vụ; thành tiền phòng có dịch vụ và giảm giá; tổng đơn nhiều phòng có giảm giá cấp đơn; đơn rỗng; độ chính xác của phép tính thập phân. \\ \hline
-Quy tắc nghiệp vụ \newline (không cần CSDL) & 14 & Từ chối: giảm giá âm hoặc vượt tạm tính; ngày trả không sau ngày nhận; từ khóa tìm kiếm rỗng; giá phòng, giá dịch vụ âm; thiếu hoặc sai định dạng số giấy tờ; email, số điện thoại sai định dạng; hạng sao ngoài khoảng 1--5; giảm giá dịch vụ vượt thành tiền; số tiền thanh toán không dương; kỳ thống kê ngược. \\ \hline
+Quy tắc nghiệp vụ \newline (không cần CSDL) & 14 & Từ chối: giảm giá âm hoặc vượt tạm tính; ngày trả không sau ngày nhận; từ khóa tìm kiếm rỗng; giá phòng, giá dịch vụ âm; thiếu hoặc sai định dạng số giấy tờ; email, số điện thoại sai định dạng; hạng sao ngoài khoảng $1$--$5$; giảm giá dịch vụ vượt thành tiền; số tiền thanh toán không dương; kỳ thống kê ngược. \\ \hline
 Đăng nhập & 8 & Đăng nhập thành công với vai trò Quản lý và Nhân viên; sai mật khẩu; tài khoản không tồn tại; thiếu thông tin; xác thực mật khẩu băm; tự động nâng cấp mật khẩu cũ; mật khẩu luôn được lưu dạng băm khi thêm hoặc đổi. \\ \hline
 Phòng & 12 & Tìm phòng theo tên (trường hợp chuẩn và ngoại lệ); cập nhật phòng có và không tồn tại; sáu kịch bản tìm phòng trống ứng với các vị trí tương đối của khoảng thời gian (trước, sau, giao đầu, giao cuối, lồng trong, bao trùm). \\ \hline
-Khách hàng & 3 & Tìm khách hàng có và không tồn tại; thêm khách hàng mới và kiểm tra mã được tự sinh. \\ \hline
-Đặt phòng & 23 & Đặt trùng lịch bị từ chối; đặt một phòng, hai phòng thành công; khách hàng hoặc phòng không tồn tại; điểm lưu không phá giao dịch bên ngoài; giữ nguyên giờ phút khi đọc lại; sáu kịch bản tra cứu lượt thuê theo phòng; bảy kịch bản dữ liệu không hợp lệ (cùng ngày, ngày ngược, giá âm, giảm giá âm, giảm giá vượt tổng); \textbf{hai luồng đồng thời đặt cùng các phòng theo thứ tự ngược nhau không gây bế tắc}; hủy đơn đã và chưa nhận phòng. \\ \hline
+Khách hàng & 3 & Tìm khách hàng có và không tồn tại; thêm khách hàng mới và kiểm tra mã khóa chính được tự sinh. \\ \hline
+Đặt phòng & 23 & Đặt trùng lịch bị từ chối; đặt một phòng, hai phòng thành công; khách hàng hoặc phòng không tồn tại; điểm lưu không phá vỡ giao dịch bên ngoài; giữ nguyên giờ phút khi đọc lại; sáu kịch bản tra cứu lượt thuê theo phòng; bảy kịch bản dữ liệu không hợp lệ (cùng ngày, ngày ngược, giá âm, giảm giá âm, giảm giá vượt tổng); hai luồng đồng thời đặt cùng các phòng theo thứ tự ngược nhau không gây deadlock; hủy đơn đã và chưa nhận phòng. \\ \hline
 Thống kê phòng & 7 & Kỳ ngắn, kỳ dài, kỳ không có dữ liệu; số liệu thống kê khớp màn hình chi tiết khi có giảm giá và dịch vụ; nhiều lượt thuê có nhiều dịch vụ không bị nhân dòng; đơn nhiều phòng không bị trừ trùng giảm giá cấp đơn; lượt thuê vắt qua hai kỳ không bị tính lặp giảm giá và dịch vụ. \\ \hline
 Hóa đơn & 4 & Tra cứu hóa đơn theo đơn; thêm hóa đơn mới; từ chối hóa đơn cho đơn không tồn tại. \\ \hline
-Vùng kết nối & 3 & Gọi liên tiếp nhiều lần hơn kích thước vùng mà không rò rỉ kết nối; nhiều truy vấn chạy song song trên nhiều luồng; giao dịch của một luồng không bị luồng khác nhìn thấy khi chưa xác nhận. \\ \hline
+Bể kết nối \newline (Connection Pool) & 3 & Gọi liên tiếp nhiều lần hơn kích thước bể mà không rò rỉ kết nối; nhiều truy vấn chạy song song trên nhiều luồng; giao dịch của một luồng không bị luồng khác nhìn thấy khi chưa xác nhận. \\ \hline
 \textbf{Tổng cộng} & \textbf{81} & \\ \hline
 \end{tabularx}
 \end{table}
 
 \subsection{Một số ca kiểm thử tiêu biểu}
 
-\textbf{Kiểm thử chống bế tắc.} Hai luồng chạy đồng thời: luồng thứ nhất đặt phòng A rồi phòng B, luồng thứ hai đặt phòng B rồi phòng A, cho cùng một khoảng thời gian. Kết quả mong đợi: cả hai luồng đều kết thúc trong thời gian giới hạn (không bị treo), đúng một luồng đặt thành công và luồng còn lại bị từ chối. Ca kiểm thử này xác nhận trực tiếp hiệu quả của kỹ thuật sắp thứ tự tài nguyên.
+\textbf{Kiểm thử chống deadlock :} Hai luồng chạy đồng thời: luồng thứ nhất đặt phòng A rồi phòng B, luồng thứ hai đặt phòng B rồi phòng A trong cùng một khoảng thời gian. Kết quả mong đợi: cả hai luồng đều kết thúc trong thời gian giới hạn (không bị treo), đúng một luồng đặt thành công và luồng còn lại bị từ chối. Ca kiểm thử này xác nhận trực tiếp hiệu quả của kỹ thuật sắp thứ tự tài nguyên.
 
-\textbf{Kiểm thử không tính lặp qua nhiều kỳ.} Tạo một lượt thuê vắt qua ranh giới hai kỳ, có giảm giá và có dùng dịch vụ. Lập báo cáo cho từng kỳ rồi cộng lại. Kết quả mong đợi: tổng hai kỳ bằng đúng doanh thu của lượt thuê --- giảm giá và dịch vụ chỉ xuất hiện ở kỳ chứa ngày nhận phòng.
+\textbf{Kiểm thử không tính lặp qua nhiều kỳ :} Tạo một lượt thuê vắt qua ranh giới hai kỳ thống kê, có áp dụng giảm giá và có sử dụng dịch vụ. Lập báo cáo cho từng kỳ riêng biệt rồi cộng tổng lại. Kết quả mong đợi: tổng số liệu hai kỳ bằng đúng doanh thu thực tế của lượt thuê --- khoản giảm giá và chi phí dịch vụ chỉ được ghi nhận ở kỳ chứa ngày nhận phòng.
 
-\textbf{Kiểm thử phân hoạch tương đương cho giảm giá.} Miền giá trị giảm giá cấp đơn được chia thành ba lớp: âm (không hợp lệ), từ 0 tới tạm tính (hợp lệ), lớn hơn tạm tính (không hợp lệ). Mỗi lớp được chọn một đại diện, kết hợp với các giá trị biên là 0 và đúng bằng tạm tính.
-
+\textbf{Kiểm thử phân hoạch tương đương cho giảm giá :} Miền giá trị giảm giá cấp đơn được chia thành ba lớp tương đương: giá trị âm (không hợp lệ), từ $0$ tới tổng tạm tính (hợp lệ), và lớn hơn tổng tạm tính (không hợp lệ). Mỗi lớp được chọn một giá trị đại diện, kết hợp kiểm tra thêm các giá trị biên tại $0$ và tại đúng mức tổng tạm tính.
 \subsection{Kết quả}
 
-Hai nhóm kiểm thử không phụ thuộc cơ sở dữ liệu (công thức tính tiền và quy tắc nghiệp vụ) được chạy lại khi hoàn thiện báo cáo và đạt \textbf{21/21 ca thành công}, thời gian chạy dưới 0,2 giây. Các nhóm kiểm thử tầng truy cập dữ liệu được chạy trên máy chủ MySQL đã nạp bộ dữ liệu kiểm thử đơn vị.
+Hai nhóm kiểm thử không phụ thuộc cơ sở dữ liệu (công thức tính tiền và quy tắc nghiệp vụ) được chạy lại khi hoàn thiện báo cáo và đạt 21/21 Test Case thành công, thời gian chạy dưới 0,2 giây. Các nhóm kiểm thử tầng truy cập dữ liệu được chạy trên máy chủ MySQL đã nạp bộ dữ liệu kiểm thử đơn vị.
 
 \section{Đặc tả Test Case cho toàn bộ các chức năng}
 \label{sec:all_testcases}
 
-Nhằm đáp ứng yêu cầu kiểm thử toàn diện cho mọi chức năng của hệ thống \cite{ptit2020cnpm}, Bảng~\ref{tab:full_testcases} đặc tả 28 ca kiểm thử chức năng (gồm cả kịch bản chuẩn, giá trị biên và kịch bản ngoại lệ) trải đều trên cả tám nhóm chức năng chính, áp dụng kỹ thuật phân hoạch tương đương và phân tích giá trị biên.
+Nhằm đáp ứng yêu cầu kiểm thử toàn diện cho mọi chức năng của hệ thống \cite{ptit2020cnpm}, Bảng~\ref{tab:full_testcases} đặc tả 28 Test Case chức năng (gồm cả kịch bản chuẩn, giá trị biên và kịch bản ngoại lệ) trải đều trên cả tám nhóm chức năng chính, áp dụng kỹ thuật phân hoạch tương đương và phân tích giá trị biên.
 
 \begin{longtable}{|c|>{\raggedright\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}p{5.1cm}|>{\raggedright\arraybackslash}p{5.0cm}|}
-\caption{Đặc tả các ca kiểm thử chức năng của toàn bộ hệ thống}
+\caption{Đặc tả các Test Case chức năng của toàn bộ hệ thống}
 \label{tab:full_testcases} \\
 \hline
 \textbf{Mã} & \textbf{Chức năng} & \textbf{Đầu vào / Điều kiện kiểm thử} & \textbf{Kết quả mong đợi} \\ \hline
@@ -101,9 +101,9 @@ TC28 & Báo cáo mở rộng & Xem báo cáo Dịch vụ, Khách hàng, Doanh th
 
 \section{Kiểm thử hộp đen và Kiểm thử khói trên giao diện}
 
-Bên cạnh 11 kịch bản kiểm thử hộp đen cốt lõi cho ba phân hệ (Sửa phòng, Đặt phòng, Thống kê), nhóm dự án đã thực hiện \textbf{16 kịch bản kiểm thử khói (Smoke Test)} trực tiếp trên giao diện ứng dụng thực tế chạy cùng MySQL, phủ đầy đủ từ đăng nhập, báo lỗi mất kết nối CSDL, đặt nhiều phòng, thêm khách hàng, kiểm tra giảm giá, check-in, ghi nhận dịch vụ, thanh toán nhiều đợt, hủy đơn cho tới thống kê doanh thu phòng. Kết quả ghi nhận \textbf{16/16 kịch bản đạt}, đồng thời nhật ký hệ thống xác nhận mọi truy vấn CSDL đều chạy trên luồng nền, không gây chặn luồng giao diện. Hình~\ref{fig:smoke_evidence} minh họa bốn màn hình kết quả thực tế tiêu biểu.
+Bên cạnh 11 kịch bản kiểm thử hộp đen cốt lõi cho ba phân hệ (Sửa phòng, Đặt phòng, Thống kê), nhóm dự án đã thực hiện 16 kịch bản kiểm thử khói (Smoke Test) trực tiếp trên giao diện ứng dụng thực tế chạy cùng MySQL, phủ đầy đủ từ đăng nhập, báo lỗi mất kết nối CSDL, đặt nhiều phòng, thêm khách hàng, kiểm tra giảm giá, check-in, ghi nhận dịch vụ, thanh toán nhiều đợt, hủy đơn cho tới thống kê doanh thu phòng. Kết quả ghi nhận 16/16 kịch bản đạt, đồng thời nhật ký hệ thống xác nhận mọi truy vấn CSDL đều chạy trên luồng nền, không gây chặn luồng giao diện. Hình~\ref{fig:smoke_evidence} minh họa bốn màn hình kết quả thực tế tiêu biểu.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \begin{tabular}{cc}
 \includegraphics[width=0.47\textwidth]{Figures/SmokeTest/10-SM08a-cart-two-rooms.png} &

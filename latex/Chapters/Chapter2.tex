@@ -29,7 +29,7 @@ Theo phương pháp phân tích hướng đối tượng trong giáo trình \cit
 
 Ở bước mô hình hóa thực thể, mỗi lớp chỉ thể hiện \textbf{tên lớp và các thuộc tính đặc trưng} (chưa đi sâu vào phương thức cài đặt), kết hợp các mối quan hệ liên kết, hợp thành, kế thừa và bản số giữa chúng. Hình~\ref{fig:entity_class} trình bày sơ đồ lớp thực thể toàn hệ thống theo chuẩn UML.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
@@ -174,26 +174,29 @@ Theo phương pháp phân tích hướng đối tượng trong giáo trình \cit
 
 \subsection{Nguyên lý tách biệt mối quan tâm}
 
-Nguyên lý \textit{tách biệt mối quan tâm} (Separation of Concerns) yêu cầu mỗi thành phần chỉ đảm nhận một loại trách nhiệm. Kết hợp với hai tiêu chí kinh điển của thiết kế phần mềm là \textbf{gắn kết cao} (các phần tử trong một mô-đun cùng phục vụ một mục đích) và \textbf{phụ thuộc thấp} (các mô-đun biết về nhau càng ít càng tốt) \cite{sommerville2016se}, hệ thống được chia thành các tầng như Hình~\ref{fig:architecture}:
+Nguyên lý \textit{tách biệt mối quan tâm} (Separation of Concerns) yêu cầu mỗi thành phần chỉ đảm nhận một loại trách nhiệm rõ ràng. Kết hợp với hai tiêu chí kinh điển trong thiết kế phần mềm là gắn kết cao (các phần tử bên trong một mô-đun cùng hướng tới một mục đích thống nhất) và phụ thuộc thấp (các mô-đun hạn chế tối đa sự phụ thuộc lẫn nhau) \cite{sommerville2016se}, hệ thống được tổ chức theo kiến trúc phân tầng như Hình~\ref{fig:architecture}:
 
 \begin{itemize}
-    \item \textbf{Tầng Giao diện} chỉ lo hiển thị và nhận thao tác. Nó không biết dữ liệu được lưu ở đâu, cũng không tự quyết định quy tắc nghiệp vụ.
-    \item \textbf{Tầng Nghiệp vụ} chứa các quy tắc như ``giảm giá không được vượt quá tổng tiền'', ``số điện thoại phải có 9--15 chữ số'', ``hạng sao từ 1 đến 5''. Khi quy tắc bị vi phạm, tầng này trả về một thông báo lỗi nghiệp vụ có thể hiển thị trực tiếp cho người dùng.
-    \item \textbf{Tầng Truy cập dữ liệu (DAO)} là nơi duy nhất giao tiếp với cơ sở dữ liệu. Mẫu thiết kế \textit{Data Access Object} che giấu toàn bộ chi tiết lưu trữ phía sau một tập thao tác mang ý nghĩa nghiệp vụ như ``tìm phòng trống'', ``thêm đơn đặt phòng'', ``thống kê doanh thu phòng''.
-    \item \textbf{Tầng Thực thể} chứa các đối tượng dữ liệu được truyền qua lại giữa các tầng.
+    \item \textbf{Tầng Giao diện:} Chỉ đảm nhiệm việc hiển thị thông tin và tiếp nhận thao tác từ người dùng; không trực tiếp truy vấn cơ sở dữ liệu cũng như không tự xử lý các quy tắc nghiệp vụ.
+    \item \textbf{Tầng Nghiệp vụ:} Tập trung các quy tắc và ràng buộc nghiệp vụ như ``giảm giá không được vượt quá tổng tiền'', ``số điện thoại phải có 9--15 chữ số'' hay ``hạng sao từ 1 đến 5''. Khi một quy tắc bị vi phạm, tầng này trả về thông báo lỗi nghiệp vụ rõ ràng để giao diện hiển thị cho người dùng.
+    \item \textbf{Tầng Truy cập dữ liệu (DAO):} Là thành phần duy nhất tương tác trực tiếp với cơ sở dữ liệu. Mẫu thiết kế \textit{Data Access Object} đóng gói toàn bộ chi tiết lưu trữ và câu lệnh truy vấn phía sau các phương thức mang ý nghĩa nghiệp vụ như ``tìm phòng trống'', ``thêm đơn đặt phòng'' hay ``thống kê doanh thu phòng''.
+    \item \textbf{Tầng Thực thể:} Chứa các lớp dữ liệu biểu diễn đối tượng nghiệp vụ (như phòng, đơn đặt phòng, khách hàng, dịch vụ) được truyền qua lại giữa các tầng.
 \end{itemize}
+
+Nhờ phân tách trách nhiệm theo hướng tương tác rõ ràng giữa các tầng, hệ thống dễ bảo trì và mở rộng hơn: có thể thay đổi giao diện mà không cần sửa câu lệnh truy vấn, đồng thời kiểm thử độc lập từng tầng—kiểm thử tầng Nghiệp vụ không phụ thuộc vào cơ sở dữ liệu thật và kiểm thử tầng DAO trực tiếp trên bộ dữ liệu mẫu.
 
 Lợi ích của cách tổ chức này là có thể thay đổi một tầng mà không ảnh hưởng tới tầng khác (ví dụ đổi giao diện mà không sửa câu truy vấn), và có thể kiểm thử riêng từng tầng: các quy tắc nghiệp vụ được kiểm thử mà không cần cơ sở dữ liệu, còn tầng DAO được kiểm thử trực tiếp trên dữ liệu mẫu.
 
 \subsection{Phân loại lỗi}
 
-Hệ thống phân biệt rõ ba loại tình huống bất thường, vì mỗi loại cần một cách phản hồi khác nhau:
+Hệ thống phân biệt rõ ba nhóm tình huống bất thường vì mỗi loại đòi hỏi cách xử lý và phản hồi khác nhau:
 \begin{enumerate}
-    \item \textbf{Lỗi nghiệp vụ:} dữ liệu nhập vào vi phạm quy tắc (ví dụ ngày trả phòng trước ngày nhận phòng). Người dùng nhận được thông báo nêu rõ cần sửa gì.
-    \item \textbf{Vi phạm ràng buộc dữ liệu:} ví dụ xóa một phòng đã có lịch sử đặt. Thao tác bị từ chối an toàn và người dùng được giải thích lý do.
-    \item \textbf{Lỗi kỹ thuật:} mất kết nối cơ sở dữ liệu, lỗi hệ thống. Người dùng thấy hộp thoại ``Lỗi cơ sở dữ liệu'', còn chi tiết kỹ thuật được ghi vào tệp nhật ký để đội phát triển tra cứu.
+    \item \textbf{Lỗi nghiệp vụ:} Dữ liệu hoặc thao tác vi phạm quy tắc nghiệp vụ (ví dụ: ngày trả phòng trước ngày nhận phòng, mức giảm giá vượt quá tổng tiền). Hệ thống thông báo rõ ràng để người dùng biết cần điều chỉnh thông tin gì.
+    \item \textbf{Vi phạm ràng buộc dữ liệu:} Phát sinh khi thao tác đụng chạm tới các ràng buộc toàn vẹn hoặc dữ liệu lịch sử (ví dụ: xóa một phòng đã từng có đơn đặt phòng hoặc dịch vụ đã được sử dụng). Hệ thống từ chối thao tác một cách an toàn và giải thích lý do cụ thể cho người dùng.
+    \item \textbf{Lỗi kỹ thuật:} Bao gồm mất kết nối cơ sở dữ liệu, lỗi truy vấn hoặc ngoại lệ hệ thống ngoài dự kiến. Giao diện hiển thị thông báo khái quát như ``Lỗi cơ sở dữ liệu'', đồng thời ghi nhận đầy đủ chi tiết kỹ thuật vào tệp nhật ký (log) để phục vụ đội phát triển kiểm tra và khắc phục.
 \end{enumerate}
-Cách phân loại này giải quyết một vấn đề phổ biến: nếu mọi lỗi đều bị ``nuốt'' và trả về một danh sách rỗng, giao diện sẽ không phân biệt được ``không có dữ liệu'' với ``hệ thống đang hỏng''.
+
+Cách phân loại này khắc phục một nhược điểm phổ biến trong các ứng dụng thông thường: khi mọi ngoại lệ đều bị ``nuốt'' và biến thành giá trị mặc định hay danh sách rỗng, giao diện sẽ không thể phân biệt giữa trường hợp ``không có dữ liệu thỏa mãn'' với ``hệ thống đang gặp sự cố''.
 
 \subsection{Mô hình luồng của giao diện đồ họa}
 
@@ -203,25 +206,24 @@ Thư viện giao diện Swing tuân theo \textbf{mô hình đơn luồng}: mọi
 
 \subsection{Mô hình quan hệ và ràng buộc toàn vẹn}
 
-Mô hình quan hệ biểu diễn dữ liệu dưới dạng các bảng; mỗi dòng là một bản ghi, mỗi cột là một thuộc tính. Tính đúng đắn của dữ liệu được bảo đảm bằng ba loại ràng buộc:
+Mô hình quan hệ biểu diễn dữ liệu dưới dạng các bảng; mỗi dòng là một bản ghi và mỗi cột là một thuộc tính. Tính nhất quán và hợp lệ của dữ liệu được bảo đảm thông qua ba nhóm ràng buộc chính:
 
 \begin{itemize}
-    \item \textbf{Toàn vẹn thực thể:} mỗi bảng có một \textit{khóa chính} (PK) xác định duy nhất từng dòng và không được rỗng. Hệ thống dùng khóa chính dạng số tự tăng.
-    \item \textbf{Toàn vẹn tham chiếu:} \textit{khóa ngoại} (FK) bảo đảm mọi tham chiếu đều trỏ tới một bản ghi có thật. Chẳng hạn, không thể tạo đơn đặt phòng cho một khách hàng không tồn tại, và không thể xóa một phòng đã có lịch sử đặt. Đây chính là cơ sở để chức năng xóa phòng, xóa dịch vụ từ chối an toàn khi dữ liệu đang được tham chiếu.
-    \item \textbf{Toàn vẹn miền:} giá trị của mỗi cột phải thuộc miền hợp lệ (bắt buộc nhập, duy nhất, kiểu dữ liệu). Ví dụ, tên đăng nhập là duy nhất trong toàn hệ thống.
+    \item \textbf{Toàn vẹn thực thể:} Mỗi bảng đều có một \textit{khóa chính} (PK) để định danh duy nhất từng bản ghi và không chấp nhận giá trị rỗng (\texttt{NULL}). Trong hệ thống, các bảng sử dụng khóa chính dạng số tự tăng.
+    \item \textbf{Toàn vẹn tham chiếu:} \textit{Khóa ngoại} (FK) bảo đảm mọi giá trị tham chiếu giữa các bảng đều trỏ tới một bản ghi tồn tại thực tế. Chẳng hạn, hệ thống không cho phép lập đơn đặt phòng cho khách hàng chưa tồn tại, đồng thời chặn thao tác xóa phòng hoặc dịch vụ khi đã phát sinh dữ liệu tham chiếu lịch sử—tạo cơ sở vững chắc để các chức năng xóa từ chối thao tác một cách an toàn.
+    \item \textbf{Toàn vẹn miền:} Giá trị của từng cột phải nằm trong miền hợp lệ theo kiểu dữ liệu, tính bắt buộc nhập, tính duy nhất hoặc điều kiện miền giá trị. Ví dụ, tên đăng nhập phải duy nhất trên toàn hệ thống, đơn giá không được âm và hạng sao khách sạn nằm trong khoảng từ $1$ đến $5$.
 \end{itemize}
 
 \subsection{Chuẩn hóa và lưu ``ảnh chụp'' giá}
 
-Cơ sở dữ liệu được thiết kế theo các dạng chuẩn (tới dạng chuẩn 3) để mỗi thông tin chỉ được lưu ở một nơi, tránh dị thường khi cập nhật. Quan hệ nhiều--nhiều giữa \textit{Đơn đặt phòng} và \textit{Phòng} được tách thành bảng trung gian \textit{Phòng đặt}; tương tự, quan hệ giữa \textit{Phòng đặt} và \textit{Dịch vụ} được tách thành bảng \textit{Dịch vụ đã dùng}.
+Cơ sở dữ liệu được thiết kế tuân thủ các dạng chuẩn quan hệ (tới dạng chuẩn 3 -- 3NF) để mỗi thông tin chỉ được lưu trữ tại một vị trí duy nhất, qua đó hạn chế dị thường khi thêm, sửa hoặc xóa dữ liệu. Các mối quan hệ nhiều--nhiều giữa \textit{Đơn đặt phòng} và \textit{Phòng} được tách thành bảng trung gian \textit{Phòng đặt}; tương tự, mối quan hệ giữa \textit{Phòng đặt} và \textit{Dịch vụ} được tách thành bảng \textit{Dịch vụ đã dùng}.
 
-Có một ngoại lệ có chủ đích: đơn giá phòng và đơn giá dịch vụ được \textbf{sao chép vào bản ghi đặt phòng/sử dụng dịch vụ tại thời điểm phát sinh}. Lý do là giá niêm yết có thể thay đổi theo thời gian, nhưng một giao dịch đã xảy ra phải giữ nguyên giá tại thời điểm đó. Nếu chỉ tham chiếu tới giá hiện hành, việc Quản lý tăng giá phòng hôm nay sẽ làm sai lệch toàn bộ doanh thu của các tháng trước.
-
+Bên cạnh đó, hệ thống áp dụng một ngoại lệ có chủ đích: đơn giá phòng và đơn giá dịch vụ được sao chép vào bản ghi đặt phòng hoặc bản ghi sử dụng dịch vụ tại thời điểm giao dịch phát sinh. Lý do là giá niêm yết có thể thay đổi theo thời gian, trong khi một giao dịch đã phát sinh phải giữ nguyên mức giá áp dụng tại thời điểm đó để bảo đảm tính minh bạch và chính xác cho hóa đơn lẫn báo cáo. Nếu chỉ tham chiếu trực tiếp tới giá hiện hành, việc quản lý điều chỉnh tăng hoặc giảm giá phòng ở thời điểm hiện tại sẽ làm sai lệch toàn bộ số liệu doanh thu của các kỳ trước.
 \subsection{Lược đồ cơ sở dữ liệu}
 
 Cơ sở dữ liệu gồm 9 bảng, quan hệ giữa chúng được thể hiện trên Hình~\ref{fig:erd} và ý nghĩa của từng bảng được mô tả trong Bảng~\ref{tab:db_tables}.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \begin{tikzpicture}[
     node distance=0.9cm and 1.2cm,
@@ -299,11 +301,11 @@ Hóa đơn & PK: mã hóa đơn \newline FK $\rightarrow$ Đơn đặt phòng, N
 
 \subsection{Chỉ mục}
 
-Chỉ mục (\textit{index}) là cấu trúc dữ liệu phụ, thường là cây B+, giúp tìm kiếm nhanh mà không phải duyệt toàn bộ bảng. Hệ thống đặt một \textbf{chỉ mục kết hợp} trên bảng \textit{Phòng đặt} theo thứ tự: phòng, trạng thái nhận phòng, ngày nhận, ngày trả --- đúng với các điều kiện lọc của hai truy vấn được dùng nhiều nhất là tìm phòng trống và thống kê doanh thu. Thứ tự cột trong chỉ mục kết hợp quan trọng vì cây chỉ mục chỉ khai thác được hiệu quả các điều kiện theo tiền tố từ trái sang phải. Cũng cần lưu ý rằng tìm kiếm gần đúng kiểu ``chứa chuỗi'' (có ký tự đại diện ở đầu) không tận dụng được chỉ mục, vì cây chỉ mục được sắp xếp theo các ký tự đầu tiên.
+Chỉ mục (\textit{index}) là cấu trúc dữ liệu phụ, thường là cây B+, giúp tìm kiếm nhanh mà không phải duyệt toàn bộ bảng. Hệ thống đặt một chỉ mục kết hợp trên bảng \textit{Phòng đặt} theo thứ tự: phòng, trạng thái nhận phòng, ngày nhận, ngày trả --- đúng với các điều kiện lọc của hai truy vấn được dùng nhiều nhất là tìm phòng trống và thống kê doanh thu. Thứ tự cột trong chỉ mục kết hợp quan trọng vì cây chỉ mục chỉ khai thác được hiệu quả các điều kiện theo tiền tố từ trái sang phải. Cũng cần lưu ý rằng tìm kiếm gần đúng kiểu ``chứa chuỗi'' (có ký tự đại diện ở đầu) không tận dụng được chỉ mục, vì cây chỉ mục được sắp xếp theo các ký tự đầu tiên.
 
-\section{Giao dịch và tính chất ACID}
+\section{Quản lý giao dịch và bảo toàn dữ liệu}
 
-\textbf{Giao dịch} (\textit{transaction}) là một dãy thao tác được coi như một đơn vị công việc không thể chia cắt. Hệ quản trị cơ sở dữ liệu bảo đảm bốn tính chất ACID:
+Để bảo toàn tính toàn vẹn dữ liệu trong các thao tác cập nhật nhiều bước, hệ thống tổ chức các nhóm thao tác liên quan thành từng \textbf{giao dịch} (\textit{transaction})---một đơn vị công việc không thể chia cắt. Hệ quản trị cơ sở dữ liệu bảo đảm bốn tính chất ACID cho mỗi giao dịch:
 
 \begin{itemize}
     \item \textbf{Nguyên tử (Atomicity):} hoặc tất cả thao tác thành công, hoặc không thao tác nào có hiệu lực. Nếu có lỗi, giao dịch được \textit{hoàn tác} (rollback).
@@ -312,31 +314,31 @@ Chỉ mục (\textit{index}) là cấu trúc dữ liệu phụ, thường là c�
     \item \textbf{Bền vững (Durability):} một khi đã \textit{xác nhận} (commit), kết quả được lưu vĩnh viễn kể cả khi hệ thống gặp sự cố.
 \end{itemize}
 
-Trong hệ thống, việc lập một đơn đặt phòng gồm ghi một bản ghi \textit{Đơn đặt phòng} và nhiều bản ghi \textit{Phòng đặt}. Nếu không có giao dịch, một lỗi xảy ra giữa chừng có thể để lại một đơn ``mồ côi'' không có phòng nào, hoặc một đơn chỉ có một nửa số phòng. Tương tự, việc hủy đơn phải xóa dịch vụ đã dùng, các phòng đặt và chính đơn đó trong cùng một giao dịch.
+Trong hệ thống, việc lập một đơn đặt phòng gồm ghi một bản ghi \textit{Đơn đặt phòng} và nhiều bản ghi \textit{Phòng đặt}. Nếu không quản lý theo giao dịch, một lỗi xảy ra giữa chừng có thể để lại một đơn ``mồ côi'' không có phòng nào, hoặc một đơn chỉ có một nửa số phòng. Tương tự, việc hủy đơn phải xóa các bản ghi \textit{Dịch vụ đã dùng}, các bản ghi \textit{Phòng đặt} và bản ghi \textit{Đơn đặt phòng} trong cùng một giao dịch (theo thứ tự từ bảng phụ thuộc đến bảng chính để bảo toàn ràng buộc khóa ngoại).
 
 \textbf{Điểm lưu (Savepoint)} cho phép hoàn tác về một mốc ở giữa giao dịch thay vì hoàn tác toàn bộ. Khi thao tác đặt phòng được gọi bên trong một giao dịch lớn hơn (ví dụ khi chạy kiểm thử), hệ thống chỉ hoàn tác phần việc của chính nó về điểm lưu, không phá hỏng các thao tác trước đó của bên gọi.
 
-\section{Điều khiển tương tranh}
+\section{Xử lý truy cập đồng thời}
 
-\subsection{Điều kiện tranh chấp ``kiểm tra rồi hành động''}
+\subsection{Điều kiện tranh chấp}
 
-Giả sử hai nhân viên cùng lúc đặt phòng 202 cho cùng một đêm. Nếu mỗi luồng xử lý đều làm hai bước ``(1) kiểm tra phòng còn trống; (2) ghi đơn đặt'', thì có thể xảy ra trình tự: cả hai cùng kiểm tra thấy phòng trống, rồi cả hai cùng ghi đơn --- kết quả là phòng bị đặt trùng. Đây là dạng \textbf{điều kiện tranh chấp} (\textit{race condition}) điển hình kiểu \textit{check-then-act}: khoảng hở thời gian giữa bước kiểm tra và bước hành động khiến kết quả kiểm tra không còn đúng.
+Khi nhiều nhân viên hoặc nhiều tiến trình cùng thao tác trên dữ liệu chung, hệ thống cần cơ chế xử lý truy cập đồng thời để tránh xung đột và sai lệch nghiệp vụ. Giả sử hai nhân viên cùng lúc đặt phòng 202 cho cùng một đêm. Nếu mỗi luồng xử lý đều làm hai bước ``(1) kiểm tra phòng còn trống; (2) ghi đơn đặt'', thì có thể xảy ra trình tự: cả hai cùng kiểm tra thấy phòng trống, rồi cả hai cùng ghi đơn --- kết quả là phòng bị đặt trùng. Đây là dạng \textbf{điều kiện tranh chấp} (\textit{race condition}) điển hình kiểu \textit{check-then-act}: khoảng hở thời gian giữa bước kiểm tra và bước hành động khiến kết quả kiểm tra không còn đúng.
 
-\subsection{Khóa bi quan mức dòng}
+\subsection{Khóa bản ghi trước khi cập nhật}
 
-Có hai chiến lược kiểm soát tương tranh: \textit{lạc quan} (cứ làm, khi ghi mới kiểm tra xem có xung đột không) và \textit{bi quan} (khóa tài nguyên trước rồi mới làm). Với nghiệp vụ đặt phòng, xung đột tuy hiếm nhưng hậu quả nghiêm trọng, nên hệ thống chọn \textbf{khóa bi quan mức dòng}: trước khi kiểm tra lịch, giao dịch khóa độc quyền bản ghi của từng phòng cần đặt. Giao dịch thứ hai muốn đặt cùng phòng sẽ phải chờ cho tới khi giao dịch thứ nhất kết thúc; lúc đó nó kiểm tra lại và thấy phòng đã có người đặt, nên từ chối. Bước kiểm tra và bước ghi vì thế trở thành một khối liền mạch đối với các giao dịch khác.
+Có hai chiến lược kiểm soát truy cập đồng thời: \textit{lạc quan} (cứ thực hiện, khi ghi mới kiểm tra xem có xung đột không) và \textit{bi quan} (khóa tài nguyên trước rồi mới xử lý). Với nghiệp vụ đặt phòng, xung đột tuy hiếm nhưng hậu quả nghiêm trọng, nên hệ thống chọn chiến lược khóa bản ghi trước khi cập nhật (\textit{pessimistic row-level locking}): trước khi kiểm tra lịch, giao dịch khóa độc quyền bản ghi của từng phòng cần đặt. Giao dịch thứ hai muốn đặt cùng phòng sẽ phải chờ cho tới khi giao dịch thứ nhất kết thúc; lúc đó nó kiểm tra lại và thấy phòng đã có người đặt, nên từ chối. Bước kiểm tra và bước ghi vì thế trở thành một khối liền mạch đối với các giao dịch khác.
 
 Cơ chế tương tự được áp dụng cho chức năng hủy đơn: đơn, các phòng đặt và các hóa đơn liên quan đều được khóa trước khi kiểm tra điều kiện ``chưa nhận phòng, chưa thanh toán'', để tránh trường hợp lễ tân A đang hủy đơn đúng lúc lễ tân B làm thủ tục nhận phòng hoặc thu tiền cho chính đơn đó.
 
-\subsection{Bế tắc và cách phòng ngừa}
+\subsection{Tránh xung đột vòng lặp khóa tài nguyên}
 
-Khóa giải quyết được tranh chấp nhưng lại có thể gây \textbf{bế tắc} (\textit{deadlock}). Theo Coffman, bế tắc chỉ xảy ra khi hội đủ bốn điều kiện: (1) loại trừ tương hỗ, (2) giữ và chờ, (3) không thể tước đoạt, và (4) \textit{chờ vòng}. Ví dụ: nhân viên A đặt phòng 201 và 202, nhân viên B đặt phòng 202 và 201. Nếu A khóa 201 rồi chờ 202, trong khi B đã khóa 202 và chờ 201, thì hai bên chờ nhau mãi mãi.
+Cơ chế khóa giải quyết được tình trạng tranh chấp nhưng lại có thể làm phát sinh xung đột vòng lặp khóa tài nguyên (hay \textit{deadlock}). Theo Coffman, tình trạng này chỉ xảy ra khi hội đủ bốn điều kiện: (1) loại trừ tương hỗ, (2) giữ và chờ, (3) không thể tước đoạt, và (4) \textit{chờ vòng}. Ví dụ: nhân viên A đặt phòng 201 và 202, trong khi nhân viên B đặt phòng 202 và 201. Nếu A khóa phòng 201 rồi chờ khóa 202, đồng thời B đã khóa phòng 202 và chờ khóa 201, thì hai giao dịch sẽ rơi vào trạng thái chờ nhau vô thời hạn.
 
-Hệ thống phá điều kiện \textit{chờ vòng} bằng kỹ thuật \textbf{sắp thứ tự tài nguyên}: trước khi khóa, danh sách phòng luôn được sắp xếp tăng dần theo mã phòng. Khi mọi giao dịch đều khóa theo cùng một thứ tự toàn phần, không thể hình thành chu trình chờ, do đó bế tắc không thể xảy ra. Ngoài ra, các phòng được khóa \textit{trước} khi ghi bản ghi đơn đặt phòng, nhờ vậy một đơn bị từ chối sẽ không sinh ra mã đơn bị bỏ phí.
+Hệ thống triệt tiêu điều kiện \textit{chờ vòng} bằng kỹ thuật sắp xếp thứ tự tài nguyên: trước khi tiến hành khóa, danh sách các phòng cần đặt luôn được sắp xếp tăng dần theo mã phòng. Khi mọi giao dịch đều thực hiện khóa theo cùng một thứ tự toàn phần, chu trình chờ lẫn nhau sẽ không thể hình thành. Ngoài ra, các bản ghi phòng được khóa \textit{trước} khi ghi bản ghi đơn đặt phòng, nhờ đó một đơn bị từ chối do trùng lịch sẽ không tạo ra mã đơn tự tăng bị bỏ phí.
 
-\subsection{Vùng kết nối dùng lại}
+\subsection{Quản lý và tái sử dụng kết nối cơ sở dữ liệu}
 
-Mở một kết nối tới cơ sở dữ liệu là thao tác tốn kém (bắt tay mạng, xác thực). Một kết nối dùng chung cho toàn ứng dụng thì lại không an toàn khi nhiều luồng cùng sử dụng và dễ hỏng khi máy chủ tự ngắt kết nối nhàn rỗi. Giải pháp là \textbf{vùng kết nối} (\textit{connection pool}): duy trì sẵn một số kết nối, mỗi thao tác ``mượn'' một kết nối rồi ``trả lại'' ngay khi xong. Khi nhiều thao tác cần chạy trong cùng một giao dịch, kết nối được gắn với luồng đang thực hiện giao dịch đó để các thao tác dùng chung, đồng thời các luồng khác không nhìn thấy dữ liệu chưa xác nhận.
+Việc mở mới một kết nối tới cơ sở dữ liệu là thao tác tốn kém về tài nguyên và thời gian (do phải thực hiện bắt tay mạng và xác thực). Ngược lại, dùng chung một kết nối duy nhất cho toàn bộ ứng dụng lại không an toàn khi nhiều luồng cùng truy xuất và dễ phát sinh lỗi khi máy chủ tự ngắt các kết nối nhàn rỗi. Giải pháp được áp dụng là cơ chế bể kết nối (\textit{connection pool}) nhằm quản lý và tái sử dụng kết nối hiệu quả: hệ thống duy trì sẵn một tập kết nối mở, mỗi thao tác truy vấn ``mượn'' một kết nối rảnh rồi ``trả lại'' bể ngay sau khi hoàn tất. Khi nhiều thao tác cần thực thi trong cùng một giao dịch, kết nối đó được gắn với luồng đang xử lý để các bước dùng chung, đồng thời bảo đảm các luồng khác không nhìn thấy dữ liệu chưa xác nhận.
 
 \section{Bảo mật}
 
@@ -358,20 +360,21 @@ Chuỗi lưu vào cơ sở dữ liệu gồm tên thuật toán, số vòng lặ
 
 \subsection{Chống tấn công đo thời gian}
 
-Nếu việc so sánh hai giá trị băm dừng lại ngay ở byte khác nhau đầu tiên, thời gian phản hồi sẽ tiết lộ có bao nhiêu byte đầu trùng khớp; kẻ tấn công đo thời gian có thể dần dần suy ra giá trị đúng. Hệ thống dùng phép \textbf{so sánh thời gian hằng}, luôn duyệt hết toàn bộ chuỗi bất kể khác nhau ở đâu. Ngoài ra, thông báo lỗi đăng nhập luôn chung chung (``sai tên đăng nhập hoặc mật khẩu'') để không giúp kẻ tấn công biết một tên đăng nhập có tồn tại hay không.
+Nếu việc so sánh hai giá trị băm dừng lại ngay ở byte khác nhau đầu tiên, thời gian phản hồi sẽ tiết lộ có bao nhiêu byte đầu trùng khớp; kẻ tấn công đo thời gian có thể dần dần suy ra giá trị đúng. Hệ thống dùng phép so sánh thời gian hằng, luôn duyệt hết toàn bộ chuỗi bất kể khác nhau ở đâu. Ngoài ra, thông báo lỗi đăng nhập luôn chung chung (``sai tên đăng nhập hoặc mật khẩu'') để không giúp kẻ tấn công biết một tên đăng nhập có tồn tại hay không.
 
 \subsection{Chống chèn mã truy vấn}
 
-Tấn công \textbf{chèn mã truy vấn} (\textit{SQL Injection}) xảy ra khi dữ liệu người dùng nhập được ghép trực tiếp vào câu truy vấn, khiến dữ liệu bị hiểu nhầm thành lệnh. Hệ thống dùng \textbf{truy vấn tham số hóa}: cấu trúc câu truy vấn được gửi tới cơ sở dữ liệu trước, các giá trị người dùng nhập được gửi riêng sau và luôn được coi là dữ liệu thuần túy, không bao giờ được thực thi như lệnh. Với chức năng tìm kiếm gần đúng, các ký tự đại diện như ``\%'' và ``\_'' trong từ khóa còn được \textit{thoát} để chúng được tìm đúng nghĩa đen thay vì khớp với mọi chuỗi.
+Tấn công chèn mã truy vấn (\textit{SQL Injection}) xảy ra khi dữ liệu người dùng nhập được ghép trực tiếp vào câu truy vấn, khiến dữ liệu bị hiểu nhầm thành lệnh. \\
+\indent Hệ thống dùng truy vấn tham số hóa: cấu trúc câu truy vấn được gửi tới cơ sở dữ liệu trước, các giá trị người dùng nhập được gửi riêng sau và luôn được coi là dữ liệu thuần túy, không bao giờ được thực thi như lệnh. Với chức năng tìm kiếm gần đúng, các ký tự đại diện như ``\%'' và ``\_'' trong từ khóa còn được \textit{thoát} để chúng được tìm đúng nghĩa đen thay vì khớp với mọi chuỗi.
 
 \section{Biểu diễn số tiền}
 
-Số thực dấu phẩy động nhị phân (như kiểu \textit{float}, \textit{double}) không biểu diễn chính xác được hầu hết các số thập phân; chẳng hạn $0{,}1$ trong hệ nhị phân là một phân số vô hạn tuần hoàn. Sai số nhỏ ở mỗi phép tính sẽ tích lũy khi cộng dồn hàng nghìn giao dịch, dẫn tới những kết quả như $0{,}1 + 0{,}2 \neq 0{,}3$. Vì vậy, mọi giá trị tiền trong hệ thống --- cả trong cơ sở dữ liệu lẫn trong chương trình --- đều dùng \textbf{kiểu số thập phân chính xác} với hai chữ số sau dấu phẩy, bảo đảm phép cộng, trừ, nhân cho kết quả đúng tuyệt đối như khi tính tay.
+Số thực dấu phẩy động nhị phân (như kiểu \textit{float}, \textit{double}) không biểu diễn chính xác được hầu hết các số thập phân; chẳng hạn $0{,}1$ trong hệ nhị phân là một phân số vô hạn tuần hoàn. Sai số nhỏ ở mỗi phép tính sẽ tích lũy khi cộng dồn hàng nghìn giao dịch, dẫn tới những kết quả như $0{,}1 + 0{,}2 \neq 0{,}3$. Vì vậy, mọi giá trị tiền trong hệ thống - cả trong cơ sở dữ liệu lẫn trong chương trình - đều dùng kiểu số thập phân chính xác với hai chữ số sau dấu phẩy, bảo đảm phép cộng, trừ, nhân cho kết quả đúng tuyệt đối như khi tính tay.
 
 \section{Mô hình khoảng thời gian nửa mở}
 \label{sec:interval}
 
-Mỗi lượt lưu trú được biểu diễn bằng một \textbf{khoảng nửa mở} $[\,t_{in},\, t_{out})$: khách chiếm phòng kể từ thời điểm nhận phòng cho tới \textit{ngay trước} thời điểm trả phòng. Lựa chọn này có hai ưu điểm. Thứ nhất, hai lượt nối tiếp nhau --- khách trước trả phòng ngày 5, khách sau nhận phòng cũng ngày 5 --- không bị coi là chồng lấn, phù hợp thực tế khách sạn. Thứ hai, số đêm lưu trú đơn giản là hiệu số ngày $t_{out} - t_{in}$.
+Mỗi lượt lưu trú được biểu diễn bằng một khoảng nửa mở $[\,t_{in},\, t_{out})$: khách chiếm phòng kể từ thời điểm nhận phòng cho tới \textit{ngay trước} thời điểm trả phòng. Lựa chọn này có hai ưu điểm. Thứ nhất, hai lượt nối tiếp nhau --- khách trước trả phòng ngày 5, khách sau nhận phòng cũng ngày 5 --- không bị coi là chồng lấn, phù hợp thực tế khách sạn. Thứ hai, số đêm lưu trú đơn giản là hiệu số ngày $t_{out} - t_{in}$.
 
 \textbf{Định lý giao khoảng.} Hai khoảng nửa mở $[a_1, b_1)$ và $[a_2, b_2)$ (với $a_i < b_i$) có phần giao khác rỗng khi và chỉ khi:
 \begin{equation}
@@ -382,7 +385,7 @@ Mỗi lượt lưu trú được biểu diễn bằng một \textbf{khoảng n�
 
 Điều kiện chỉ gồm hai phép so sánh này bao quát gọn mọi trường hợp chồng lấn (lồng nhau, giao đầu, giao cuối, trùng khít), và là nền tảng của cả chức năng tìm phòng trống lẫn chức năng thống kê.
 
-Khi giao nhau, \textbf{độ dài phần giao} được tính bằng:
+Khi giao nhau, độ dài phần giao được tính bằng:
 \begin{equation}
     \big|[a_1, b_1) \cap [a_2, b_2)\big| = \min(b_1, b_2) - \max(a_1, a_2)
     \label{eq:intersection}
@@ -391,13 +394,18 @@ Công thức này được dùng để chỉ tính phần thời gian lưu trú 
 
 \section{Kiểm thử phần mềm}
 
-Kiểm thử là quá trình thực thi chương trình với mục đích tìm ra lỗi \cite{pressman2019se}. Hệ thống áp dụng các khái niệm sau:
+Kiểm thử phần mềm là quá trình thực thi chương trình một cách có hệ thống nhằm phát hiện sai sót và đánh giá mức độ đáp ứng của hệ thống so với đặc tả yêu cầu \cite{pressman2019se}. Trong phạm vi đề tài, quy trình bảo đảm chất lượng kết hợp nhiều mức độ và kỹ thuật kiểm thử sau:
 
 \begin{itemize}
-    \item \textbf{Kiểm thử đơn vị:} kiểm tra từng thành phần nhỏ nhất (một phép tính, một thao tác truy cập dữ liệu, một quy tắc nghiệp vụ) một cách độc lập và tự động.
-    \item \textbf{Kiểm thử hộp đen:} kiểm tra chức năng dựa trên đặc tả, không quan tâm cấu trúc bên trong; người kiểm thử thao tác trên giao diện như người dùng thật và so sánh kết quả với kết quả mong đợi.
-    \item \textbf{Kiểm thử hộp trắng:} thiết kế ca kiểm thử dựa trên cấu trúc bên trong, nhằm đi qua các nhánh xử lý quan trọng (ví dụ nhánh hoàn tác khi đặt phòng thất bại).
-    \item \textbf{Phân hoạch tương đương:} chia miền đầu vào thành các lớp mà mọi giá trị trong một lớp được kỳ vọng xử lý giống nhau, rồi chọn một đại diện cho mỗi lớp (ví dụ: giảm giá âm / trong khoảng hợp lệ / vượt tổng tiền).
-    \item \textbf{Phân tích giá trị biên:} lỗi thường tập trung ở ranh giới, nên chọn giá trị ngay tại và sát biên (ví dụ: ngày trả phòng trùng ngày nhận phòng, lượt thuê bắt đầu đúng ngày đầu kỳ thống kê).
-    \item \textbf{Cô lập ca kiểm thử:} mỗi ca kiểm thử phải độc lập và lặp lại được. Các ca kiểm thử có ghi dữ liệu đều chạy trong một giao dịch và luôn được hoàn tác khi kết thúc, nên dữ liệu mẫu không bao giờ bị thay đổi giữa các lần chạy.
+    \item \textbf{Kiểm thử đơn vị (\textit{Unit Testing}):} Tập trung xác minh tính đúng đắn của từng thành phần nhỏ nhất trong hệ thống (như một hàm tính toán tiền phòng, một phương thức truy cập dữ liệu ở tầng DAO, hoặc một quy tắc kiểm tra hợp lệ ở tầng Nghiệp vụ) một cách độc lập và tự động. Việc tách tầng kiến trúc cho phép kiểm thử riêng từng mô-đun mà không cần khởi chạy giao diện người dùng.
+
+    \item \textbf{Kiểm thử hộp đen (\textit{Black-box Testing}):} Đánh giá hành vi chức năng của hệ thống dựa hoàn toàn trên đặc tả đầu vào -- đầu ra mà không phụ thuộc vào cấu trúc mã nguồn bên trong. Người kiểm thử đóng vai trò như người dùng cuối theo từng chức vụ (Quản lý, Lễ tân, Nhân viên bán hàng), thực hiện các luồng thao tác trực tiếp trên giao diện và đối chiếu kết quả hiển thị thực tế với kết quả kỳ vọng.
+
+    \item \textbf{Kiểm thử hộp trắng (\textit{White-box Testing}):} Thiết kế các ca kiểm thử (\textit{Test Case}) dựa trên việc phân tích cấu trúc mã nguồn và luồng điều khiển bên trong, nhằm bảo đảm độ bao phủ qua các nhánh xử lý quan trọng và các tình huống ngoại lệ (ví dụ: nhánh hoàn tác giao dịch khi một phòng bị đặt trùng giữa chừng, hoặc nhánh từ chối xóa phòng đã có lịch sử đặt).
+
+    \item \textbf{Phân hoạch tương đương (\textit{Equivalence Partitioning}):} Chia miền dữ liệu đầu vào thành các lớp tương đương sao cho mọi giá trị trong cùng một lớp được kỳ vọng có cùng cách xử lý và kết quả đầu ra, từ đó chọn giá trị đại diện cho mỗi lớp để tối ưu số lượng ca kiểm thử. Chẳng hạn, với trường mức giảm giá, miền giá trị được chia thành ba lớp: giá trị âm (không hợp lệ), giá trị nằm trong khoảng từ $0$ đến tổng tiền (hợp lệ), và giá trị vượt quá tổng tiền (không hợp lệ).
+
+    \item \textbf{Phân tích giá trị biên (\textit{Boundary Value Analysis}):} Tập trung kiểm tra các giá trị nằm ngay tại ranh giới và sát ranh giới giữa các miền dữ liệu, bởi sai sót lập trình thường tập trung ở các điều kiện so sánh biên. Các tình huống biên điển hình trong hệ thống bao gồm: ngày trả phòng trùng hoặc liền kề ngày nhận phòng, hạng sao khách sạn bằng $1$ và $5$ (cũng như $0$ và $6$), hoặc lượt thuê có thời gian bắt đầu/kết thúc trùng đúng với ngày đầu kỳ và ngày cuối kỳ thống kê.
+
+    \item \textbf{Cô lập ca kiểm thử (\textit{Test Case Isolation}):} Mỗi ca kiểm thử phải hoạt động độc lập, không phụ thuộc vào thứ tự thực thi và cho kết quả nhất quán khi chạy lặp lại nhiều lần. Đối với các ca kiểm thử tự động có thao tác thêm, sửa hoặc xóa trên cơ sở dữ liệu, toàn bộ quá trình chạy được đặt trong một giao dịch riêng và tự động hoàn tác (\textit{rollback}) ngay khi kết thúc ca kiểm thử, bảo đảm bộ dữ liệu mẫu luôn giữ nguyên trạng thái ban đầu giữa các lần chạy.
 \end{itemize}

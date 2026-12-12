@@ -13,8 +13,8 @@ Qua quá trình phân tích, thiết kế, cài đặt và kiểm thử, đề t
     \item \textbf{Về kiến trúc:} tổ chức hệ thống theo kiến trúc phân tầng (giao diện -- nghiệp vụ -- truy cập dữ liệu -- thực thể) dựa trên nguyên lý tách biệt mối quan tâm, gắn kết cao và phụ thuộc thấp; phân loại rõ lỗi nghiệp vụ và lỗi kỹ thuật; giao diện không bị đóng băng nhờ xử lý truy vấn ở luồng nền.
     \item \textbf{Về tính đúng đắn của dữ liệu:} vận dụng mô hình khoảng thời gian nửa mở để xác định chính xác phòng trống; giao dịch ACID và điểm lưu để bảo đảm tính nguyên tử; khóa bi quan mức dòng để loại bỏ đặt trùng khi thao tác đồng thời; sắp thứ tự tài nguyên để phòng bế tắc; số thập phân chính xác cho mọi giá trị tiền; quy tắc cắt theo kỳ, phân bổ giảm giá và quy kết khoản một lần để thống kê không tính lặp.
     \item \textbf{Về bảo mật:} lưu mật khẩu bằng PBKDF2 có muối và kéo giãn khóa, so sánh thời gian hằng, truy vấn tham số hóa chống chèn mã.
-    \item \textbf{Về đầy đủ hồ sơ phân tích -- thiết kế:} hoàn thiện trọn vẹn sáu hạng mục yêu cầu theo giáo trình \cite{ptit2020cnpm}: sơ đồ ca sử dụng tổng quát và phân rã chi tiết; trích lớp và sơ đồ lớp thực thể; kịch bản chuẩn/ngoại lệ, trích lớp MVC và sơ đồ tuần tự; thiết kế CSDL 9 bảng; sơ đồ lớp chi tiết và sơ đồ hoạt động; cùng bộ đặc tả 28 ca kiểm thử chức năng.
-    \item \textbf{Về chất lượng:} xây dựng 81 ca kiểm thử đơn vị tự động có cơ chế cô lập bằng hoàn tác giao dịch, bộ đặc tả 28 ca kiểm thử chức năng cho toàn bộ 8 nhóm nghiệp vụ, và 16 kịch bản kiểm thử khói trên giao diện thực tế (đạt 16/16).
+    \item \textbf{Về đầy đủ hồ sơ phân tích -- thiết kế:} hoàn thiện trọn vẹn sáu hạng mục yêu cầu theo giáo trình \cite{ptit2020cnpm}: sơ đồ Use Case tổng quát và phân rã chi tiết; trích lớp và sơ đồ lớp thực thể; kịch bản chuẩn/ngoại lệ, trích lớp MVC và sơ đồ tuần tự; thiết kế CSDL 9 bảng; sơ đồ lớp chi tiết và sơ đồ hoạt động; cùng bộ đặc tả 28 Test Case chức năng.
+    \item \textbf{Về chất lượng:} xây dựng 81 Test Case đơn vị tự động có cơ chế cô lập bằng hoàn tác giao dịch, bộ đặc tả 28 Test Case chức năng cho toàn bộ 8 nhóm nghiệp vụ, và 16 kịch bản kiểm thử khói trên giao diện thực tế (đạt 16/16).
 \end{itemize}
 
 Bên cạnh sản phẩm, đề tài giúp nhóm vận dụng tổng hợp kiến thức của nhiều môn học: công nghệ phần mềm (quy trình, phân tích yêu cầu, kiểm thử), lập trình hướng đối tượng, cơ sở dữ liệu (thiết kế quan hệ, giao dịch, tương tranh) và an toàn thông tin.
@@ -35,7 +35,7 @@ Qua rà soát, hệ thống vẫn còn một số hạn chế cần khắc phụ
 \section{Hướng phát triển}
 
 \begin{itemize}
-    \item \textbf{Đồng nhất công thức doanh thu} cho mọi báo cáo bằng cách tách quy tắc phân bổ thành một thành phần dùng chung, kèm các ca kiểm thử đối chiếu chéo giữa các báo cáo (tổng doanh thu theo phòng phải bằng tổng doanh thu theo kỳ).
+    \item \textbf{Đồng nhất công thức doanh thu} cho mọi báo cáo bằng cách tách quy tắc phân bổ thành một thành phần dùng chung, kèm các Test Case đối chiếu chéo giữa các báo cáo (tổng doanh thu theo phòng phải bằng tổng doanh thu theo kỳ).
     \item \textbf{Kiểm tra quyền ở tầng nghiệp vụ} theo mô hình RBAC đầy đủ, và bổ sung màn hình quản trị người dùng.
     \item \textbf{Hoàn thiện vòng đời đơn:} thêm trạng thái đã trả phòng, ghi thời điểm trả thực tế, dùng \textit{xóa mềm} cho đơn bị hủy, xử lý no-show và chính sách phí hủy.
     \item \textbf{Mở rộng nghiệp vụ:} giá phòng theo mùa và ngày lễ, đặt phòng trực tuyến, xuất hóa đơn và báo cáo ra tệp PDF/Excel.
